@@ -10,7 +10,7 @@ import { C } from '../lib/colors'
 import KoshaLogo from '../components/brand/KoshaLogo'
 import { CHANGELOG } from '../lib/changelog'
 import Divider from '../components/common/Divider'
-import { createFadeUp, createStagger, M3_EASE_DECELERATE } from '../lib/animations'
+import { M3_EASE_DECELERATE } from '../lib/animations'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import Button from '../components/ui/Button'
 import { copyToClipboard } from '../lib/share'
@@ -20,9 +20,6 @@ import { useSafeTimeout } from '../hooks/useSafeTimeout'
 function isAndroid() {
   return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 }
-
-const fadeUp = createFadeUp()
-const stagger = createStagger()
 
 const UPI_ID = 'kumar.pavan.pk96@okicici'
 const REPO_URL = 'https://github.com/pavannauhwar-git/kosha'
@@ -138,8 +135,8 @@ export default function About() {
         </button>
       )}
     >
-      <motion.div variants={stagger} initial="hidden" animate="show" className="page-stack flex flex-col gap-5 sm:gap-6 !space-y-0">
-        <motion.div variants={fadeUp} className="card p-0 overflow-hidden">
+      <div className="page-stack flex flex-col gap-5 sm:gap-6 !space-y-0">
+        <div className="fade-up fade-up-1 card p-0 overflow-hidden">
           <div className="px-4 py-5 bg-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
             <div className="flex flex-col items-start text-left min-w-0">
               <div className="flex items-center gap-2 mb-1.5">
@@ -171,9 +168,9 @@ export default function About() {
               </Button>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-2">
           <SectionLabel>How Kosha Works</SectionLabel>
           <div className="card overflow-hidden p-0">
             <StoryRow
@@ -197,11 +194,11 @@ export default function About() {
               tone="invest"
             />
           </div>
-        </motion.div>
+        </div>
 
 
 
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-3">
           <SectionLabel>Connect</SectionLabel>
           <div className="card overflow-hidden p-0">
             <ConnectRow
@@ -298,9 +295,9 @@ export default function About() {
               </AnimatePresence>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={fadeUp} id="privacy" className="scroll-mt-20">
+        <div id="privacy" className="fade-up fade-up-4 scroll-mt-20">
           <SectionLabel>Privacy And Stack</SectionLabel>
           <div className="card p-4 space-y-3">
             <div className="flex items-start gap-3">
@@ -334,19 +331,19 @@ export default function About() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={fadeUp}
-          className="flex items-center justify-center gap-1.5 pt-2 pb-2"
+        <div
+          className="fade-up fade-up-5 flex items-center justify-center gap-1.5 pt-2 pb-2"
         >
           <p className="text-caption text-ink-3">
             v{latestVersion} · Made with
           </p>
           <HeartIcon size={12} weight="fill" color={C.expense} />
           <p className="text-caption text-ink-3">in India</p>
-        </motion.div>
+        </div>
 
-      </motion.div>
+      </div>
 
 
     </PageBackHeaderPage>

@@ -257,7 +257,7 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
 
       <div className="rounded-card bg-kosha-surface-2 p-3 mb-2.5">
         <p className="text-[11px] text-ink-3 mb-1.5">Metric comparison: {currentYear} vs {compareYear}</p>
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={220} initialDimension={{ width: 320, height: 220 }}>
           <BarChart data={comparisonChartRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--ds-border)" />
             <XAxis
@@ -282,7 +282,7 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
 
       <div className="rounded-card bg-kosha-surface-2 p-2.5">
         <p className="text-[11px] text-ink-3 mb-1.5">Net trend by year</p>
-        <ResponsiveContainer width="100%" height={168}>
+        <ResponsiveContainer width="100%" height={168} initialDimension={{ width: 320, height: 168 }}>
           <BarChart data={trendRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--ds-border)" />
             <XAxis

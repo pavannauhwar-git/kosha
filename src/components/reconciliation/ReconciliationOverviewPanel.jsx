@@ -79,7 +79,7 @@ export default function ReconciliationOverviewPanel({
           </div>
 
           <div className="mini-panel p-2.5">
-            <ResponsiveContainer width="100%" height={168}>
+            <ResponsiveContainer width="100%" height={168} initialDimension={{ width: 320, height: 168 }}>
               <FunnelChart>
                 <RechartsTooltip content={<ReconciliationFunnelTooltip />} />
                 <Funnel dataKey="value" data={reconciliationFunnel} isAnimationActive>
@@ -104,7 +104,7 @@ export default function ReconciliationOverviewPanel({
           </div>
 
           <div className="mini-panel p-2.5">
-            <ResponsiveContainer width="100%" height={172}>
+            <ResponsiveContainer width="100%" height={172} initialDimension={{ width: 320, height: 172 }}>
               <BarChart data={turnaroundDistribution.buckets} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--ds-border)" />
                 <XAxis

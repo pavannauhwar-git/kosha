@@ -1,10 +1,8 @@
 import { memo } from 'react'
-import { motion } from 'framer-motion'
 import { fmt, splitFmtAmount, toDisplayAmount } from '../../../lib/utils'
 import { savingsRate, formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
 import { MONTH_NAMES } from '../../../lib/constants'
-import { M3_SPRING_EXPRESSIVE } from '../../../lib/animations'
 import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
@@ -41,12 +39,7 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
   const barPct = Math.max(0, Math.min(100, rate ?? 0)) / 100
 
   return (
-    <motion.div
-      className="card-hero p-5 sm:p-6 relative overflow-hidden"
-      initial={{ opacity: 0, y: 12, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={M3_SPRING_EXPRESSIVE}
-    >
+    <div className="card-hero p-5 sm:p-6 relative overflow-hidden">
       <div className="flex items-center justify-between mb-3.5">
         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: heroAccentStrong }}>
           {MONTH_NAMES[safeMonth - 1].slice(0, 3)} {year}
@@ -135,7 +128,7 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
           />
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })
 

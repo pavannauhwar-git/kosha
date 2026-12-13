@@ -1,5 +1,5 @@
 import { useCategoryLabel } from '../hooks/useUserCategories'
-import { lazy, Suspense, useState, useMemo, useEffect } from 'react'
+import { lazy, Suspense, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useYearSummary, useYearDailyExpenseTotals, useBalanceAsOf } from '../hooks/useTransactions'
@@ -16,7 +16,6 @@ import EmptyState from '../components/common/EmptyState'
 import LoadErrorCard from '../components/common/LoadErrorCard'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
-import { useSafeTimeout } from '../hooks/useSafeTimeout'
 import CalendarHeatmap from '../components/cards/analytics/CalendarHeatmap'
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
 
@@ -56,12 +55,6 @@ export default function Analytics() {
   const currentYear = now.getFullYear()
   const [year, setYear] = useState(currentYear)
   const [pageDirection, setPageDirection] = useState(0)
-  const { setSafeTimeout } = useSafeTimeout()
-  const [heavyReady, setHeavyReady] = useState(false)
-
-  useEffect(() => {
-    setSafeTimeout(() => setHeavyReady(true), 260)
-  }, [setSafeTimeout])
 
   const { data, loading, error: yearError, refetch: refetchYear } = useYearSummary(year)
   const { data: yearDailyTotals, loading: yearDailyLoading } = useYearDailyExpenseTotals(year)
@@ -350,7 +343,7 @@ export default function Analytics() {
 
               {Number(data?.totalInvestment || 0) > 0 && (
                 <div className="fade-up fade-up-4">
-                  <Suspense fallback={<ChartSkeleton height="h-[200px]" />}>
+                  <Suspense fallback={<ChartSkeleton height="h-[340px]" />}>
                     <YearlyPortfolioSnapshotCard data={data} vehicleData={vehicleData} isViewingPartner={isViewingPartner} />
                   </Suspense>
                 </div>
@@ -358,9 +351,9 @@ export default function Analytics() {
 
 
               {/* ── 2. Year-over-year context ───────────────────────── */}
-              {heavyReady && yoyYears.length >= 2 && (
+              {yoyYears.length >= 2 && (
                 <div className="fade-up fade-up-5">
-                  <Suspense fallback={<ChartSkeleton height="h-[320px]" />}>
+                  <Suspense fallback={<ChartSkeleton height="h-[380px]" />}>
                     <YearOverYearCards years={yoyYears} currentYear={year} enabled />
                   </Suspense>
                 </div>
@@ -368,7 +361,7 @@ export default function Analytics() {
 
               {/* ── 3. Performance trends ─────────────────────────────── */}
               <div className="fade-up fade-up-6">
-                <Suspense fallback={<ChartSkeleton height="h-[220px]" />}>
+                <Suspense fallback={<ChartSkeleton height="h-[280px]" />}>
                   <CashFlowChart
                     chartData={flowTrendData}
                     totalIncome={data?.totalIncome}
@@ -376,7 +369,7 @@ export default function Analytics() {
                 </Suspense>
               </div>
               <div className="fade-up fade-up-7">
-                <Suspense fallback={<ChartSkeleton height="h-[220px]" />}>
+                <Suspense fallback={<ChartSkeleton height="h-[280px]" />}>
                   <CashflowWaterfallChart
                     flowData={flowTrendData}
                     totalIncome={data?.totalIncome}
@@ -388,21 +381,21 @@ export default function Analytics() {
                 </Suspense>
               </div>
               <div className="fade-up fade-up-8">
-                <Suspense fallback={<ChartSkeleton height="h-[200px]" />}>
+                <Suspense fallback={<ChartSkeleton height="h-[250px]" />}>
                   <SurplusTrajectoryChart netData={surplusData} />
                 </Suspense>
               </div>
 
               {Number(data?.totalInvestment || 0) > 0 && (
                 <div className="fade-up fade-up-9">
-                  <Suspense fallback={<ChartSkeleton height="h-[200px]" />}>
+                  <Suspense fallback={<ChartSkeleton height="h-[260px]" />}>
                     <InvestmentConsistencyCard monthlyData={data?.monthly} year={year} />
                   </Suspense>
                 </div>
               )}
 
               <div className="fade-up fade-up-9">
-                <Suspense fallback={<ChartSkeleton height="h-[200px]" />}>
+                <Suspense fallback={<ChartSkeleton height="h-[270px]" />}>
                   <RunwayCoverageChart
                     flowData={flowTrendData}
                     currentBalance={currentBalance}
@@ -412,7 +405,7 @@ export default function Analytics() {
 
               {Number(data?.totalExpense || 0) > 0 && (
                 <div className="fade-up fade-up-9">
-                  <Suspense fallback={<ChartSkeleton height="h-[200px]" />}>
+                  <Suspense fallback={<ChartSkeleton height="h-[310px]" />}>
                     <WhatIfSimulatorCard
                       categories={scenarioCategories}
                       totalIncome={data?.totalIncome}

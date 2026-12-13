@@ -600,7 +600,7 @@ export default function Dashboard() {
 
         {/* ── Hero card ─────────────────────────────────────────────── */}
         {!isNewUser && (
-          <div className="fade-up fade-up-2">
+          <div>
             <DashboardHeroCard
               loading={heroLoading}
               runningBalance={runningBalance}
@@ -613,6 +613,28 @@ export default function Dashboard() {
               heroMode={heroMode}
               onSetHeroMode={handleHeroModeChange}
             />
+          </div>
+        )}
+
+        {heroLoading && !isNewUser && (
+          <div className="space-y-3" aria-hidden="true">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="card p-3.5 border-0 h-[86px]">
+                <div className="h-3 w-24 rounded-full shimmer opacity-65" />
+                <div className="mt-3 h-5 w-20 rounded-full shimmer opacity-80" />
+                <div className="mt-2 h-2.5 w-24 rounded-full shimmer opacity-55" />
+              </div>
+              <div className="card p-3.5 border-0 h-[86px]">
+                <div className="h-3 w-20 rounded-full shimmer opacity-65" />
+                <div className="mt-3 h-5 w-16 rounded-full shimmer opacity-80" />
+                <div className="mt-2 h-2.5 w-24 rounded-full shimmer opacity-55" />
+              </div>
+            </div>
+            <div className="card p-3.5 border-0 h-[126px]">
+              <div className="h-3 w-28 rounded-full shimmer opacity-65" />
+              <div className="mt-3 h-2 w-full rounded-pill shimmer opacity-75" />
+              <div className="mt-3 h-2 w-4/5 rounded-pill shimmer opacity-65" />
+            </div>
           </div>
         )}
 

@@ -121,7 +121,7 @@ export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, drif
           <p className="text-[11px] text-ink-3">Blue line = 4W median</p>
         </div>
 
-        <ResponsiveContainer width="100%" height={132}>
+        <ResponsiveContainer width="100%" height={132} initialDimension={{ width: 320, height: 132 }}>
           <BarChart data={driftData.weeks} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--ds-border)" />
             <XAxis

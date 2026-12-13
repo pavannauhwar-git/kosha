@@ -207,7 +207,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={chartH}>
+      <ResponsiveContainer width="100%" height={chartH} initialDimension={{ width: 320, height: chartH || 190 }}>
         <BarChart data={safeData} margin={{ top: 8, right: 12, left: 12, bottom: 0 }}>
           <XAxis dataKey="name"
             tick={{ fontSize: 11, fill: 'var(--ds-text-tertiary)', fontWeight: 500 }}
@@ -422,7 +422,7 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
         </span>
       </div>
 
-      <ResponsiveContainer width="100%" height={188}>
+      <ResponsiveContainer width="100%" height={188} initialDimension={{ width: 320, height: 188 }}>
         <BarChart data={waterfallRows} margin={{ top: 8, right: 12, left: 12, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="2 3" stroke={C.chartGrid} />
           <XAxis
@@ -528,7 +528,7 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={190}>
+      <ResponsiveContainer width="100%" height={190} initialDimension={{ width: 320, height: 190 }}>
         <LineChart data={cumulativeData} margin={{ top: 6, right: 12, left: 12, bottom: 0 }}>
           <XAxis
             dataKey="name"
@@ -861,7 +861,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
         />
       </div>
 
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={200} initialDimension={{ width: 320, height: 200 }}>
         <BarChart data={scenarioData} margin={{ top: 6, right: 12, left: 12, bottom: 0 }}>
           <XAxis
             dataKey="short"

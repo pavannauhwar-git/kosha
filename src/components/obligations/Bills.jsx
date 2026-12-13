@@ -677,9 +677,9 @@ export default function Bills({
 
       <motion.div
         key={tab}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
         className="space-y-3"
       >
 

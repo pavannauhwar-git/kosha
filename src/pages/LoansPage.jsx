@@ -1,16 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { House, Plus } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
 import Loans from '../components/obligations/Loans'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
-import { createFadeUp, createStagger } from '../lib/animations'
-
-const fadeUp = createFadeUp()
-const stagger = createStagger()
 
 export default function LoansPage() {
   const navigate = useNavigate()
@@ -34,28 +29,26 @@ export default function LoansPage() {
         </button>
       )}
     >
-      <motion.div variants={stagger} initial="hidden" animate="show" className="page-stack h-full">
-        <motion.div variants={fadeUp} className="h-full">
+      <div className="page-stack h-full">
+        <div className="h-full">
           <Loans
             embedded
             showAddExternal={showAdd}
             onShowAddChange={setShowAdd}
             isViewingPartner={isViewingPartner}
           />
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       {!isViewingPartner && (
-        <motion.button
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
+        <button
+          type="button"
           className="fab"
           aria-label="Add loan"
           onClick={() => setShowAdd(true)}
         >
           <Plus size={24} className="text-brand-on" />
-        </motion.button>
+        </button>
       )}
       <PartnerViewBanner />
     </PageBackHeaderPage>
