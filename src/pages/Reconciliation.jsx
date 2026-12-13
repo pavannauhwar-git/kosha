@@ -607,7 +607,7 @@ export default function Reconciliation() {
           <House size={16} className="text-ink-2" />
         </button>
       )}
-      contentClassName="page"
+      contentClassName="page page--no-nav min-h-0"
     >
       <div className="page-stack">
 

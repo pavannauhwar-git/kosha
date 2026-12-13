@@ -8,7 +8,7 @@ export default function PageBackHeaderPage({
   rootClassName = 'min-h-dvh bg-kosha-bg',
   rootStyle,
   headerClassName = 'mb-2',
-  contentClassName = 'page min-h-0',
+  contentClassName = 'page page--no-nav min-h-0',
 }) {
   return (
     <div className={rootClassName} style={rootStyle}>

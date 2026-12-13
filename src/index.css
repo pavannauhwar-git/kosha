@@ -1433,10 +1433,18 @@ a,
     padding-left: 1rem;
     padding-right: 1rem;
     padding-top: 1rem;
-    padding-bottom: calc(var(--nav-height) + 1.15rem);
+    padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 1.15rem);
     max-width: var(--app-shell-max);
     margin-left: auto;
     margin-right: auto;
+  }
+
+  .page--no-nav {
+    --page-nav-clearance: var(--ds-safe-bottom);
+  }
+
+  .page--with-bar {
+    --page-nav-clearance: calc(4rem + var(--ds-safe-bottom));
   }
 
   .card.p-4 {
@@ -1452,7 +1460,7 @@ a,
       padding-left: 1.5rem;
       padding-right: 1.5rem;
       padding-top: 1.25rem;
-      padding-bottom: calc(var(--nav-height) + 1.5rem);
+      padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 1.5rem);
     }
 
     .page-stack {
@@ -1718,7 +1726,7 @@ a,
     padding-top: 0.75rem;
     padding-left: 0.875rem;
     padding-right: 0.875rem;
-    padding-bottom: calc(var(--nav-height) + 0.75rem);
+    padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 0.75rem);
   }
 
   .page-stack {

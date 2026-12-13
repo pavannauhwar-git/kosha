@@ -279,7 +279,7 @@ export default function ReportBug() {
           <House size={16} className="text-ink-2" />
         </button>
       )}
-      rootStyle={{ paddingBottom: 'env(safe-area-inset-bottom, 0.75rem)' }}
+      contentClassName={submitted ? 'page page--no-nav min-h-0' : 'page page--with-bar min-h-0'}
     >
 
       <div className="page-stack">
