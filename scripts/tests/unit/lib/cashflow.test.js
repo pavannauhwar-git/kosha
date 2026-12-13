@@ -32,9 +32,11 @@ describe('savingsRate', () => {
 })
 
 describe('netCashflow', () => {
-  it('counts repayments received as inflow', () => {
+  it('counts repayments received as inflow without float paise drift', () => {
     expect(netCashflow({ income: 0, repayments: 4000, expense: 6000, investment: 0 })).toBe(-2000)
     expect(netCashflow({ income: 100000, repayments: 2000, expense: 30000, investment: 10000 })).toBe(62000)
+    expect(netCashflow({ income: 0.1, repayments: 0.2, expense: 0.3, investment: 0 })).toBe(0)
+    expect(sumAmounts([{ amount: 19.99 }, { amount: 0.01 }, { amount: 0.005 }])).toBe(20.01)
   })
 })
 

@@ -4,11 +4,12 @@ import { queryClient, SEARCH_QUERY_GC_TIME } from '../lib/queryClient'
 import {
   runInBackground,
   snapshotCacheFamilies,
-  restoreCacheSnapshot,
+  recoverOrRollbackOptimisticMutation,
 } from '../lib/queryCacheHelpers'
 import { getAuthUserId } from '../lib/authStore';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore'
-import { suppress } from '../lib/mutationGuard'
+import { suppress, withOptimisticGuard } from '../lib/mutationGuard'
+import { fromRupees, toRupees } from '../lib/paise'
 import { traceQuery } from '../lib/queryTrace'
 import { todayStr } from '../lib/utils'
 import { averageSavingsRate } from '../lib/cashflow'
@@ -1137,11 +1138,11 @@ function updateTodayExpenseCache({ id, payload, existingTxn, targetUserId }) {
     if (typeof currentTotal !== 'number') continue
     if (key?.[1] !== todayISO || key?.[2] !== targetUserId) continue
     if (id) {
-      const oldAmt = affectsTodayBefore ? Number(existingTxn?.amount || 0) : 0
-      const newAmt = affectsTodayAfter ? Number(after?.amount || 0) : 0
-      queryClient.setQueryData(key, currentTotal - oldAmt + newAmt)
+      const oldAmt = affectsTodayBefore ? existingTxn?.amount : 0
+      const newAmt = affectsTodayAfter ? after?.amount : 0
+      queryClient.setQueryData(key, toRupees(fromRupees(currentTotal) - fromRupees(oldAmt) + fromRupees(newAmt)))
     } else {
-      queryClient.setQueryData(key, currentTotal + Number(payload?.amount || 0))
+      queryClient.setQueryData(key, toRupees(fromRupees(currentTotal) + fromRupees(payload?.amount)))
     }
   }
 }
@@ -1175,50 +1176,61 @@ export async function saveTransactionMutation({ id, clientId, payload, __testOve
     return null
   }
 
-  const snapshot = snapshotCacheFamilies([
-    ['transactions'],
-    ['transactionsRecent'],
-    ['todayExpenses'],
-    ['month'],
-    ['balance'],
-  ])
+  return withOptimisticGuard(['transactions'], async (tempId) => {
+    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-  suppress('transactions')
+    const snapshot = snapshotCacheFamilies([
+      ['transactions'],
+      ['transactionsRecent'],
+      ['todayExpenses'],
+      ['month'],
+      ['balance'],
+    ])
 
-  const nowIso = new Date().toISOString()
-  const optimisticId = id || clientId || `optimistic-txn-${Date.now()}`
-  const existingTxn = id ? getTransactionFromCacheById(id) : null
+    suppress('transactions')
 
-  applyOptimisticSaveCache({ id, payload, existingTxn, optimisticId, nowIso, targetUserId })
-  updateTodayExpenseCache({ id, payload, existingTxn, targetUserId })
+    const nowIso = new Date().toISOString()
+    const optimisticId = id || clientId || tempId
+    const existingTxn = id ? getTransactionFromCacheById(id) : null
 
-  try {
+    applyOptimisticSaveCache({ id, payload, existingTxn, optimisticId, nowIso, targetUserId })
+    updateTodayExpenseCache({ id, payload, existingTxn, targetUserId })
+
     const updateFn = __testOverrides?.updateTransaction || updateTransaction
     const addFn = __testOverrides?.addTransaction || addTransaction
     const invalidateFn = __testOverrides?.invalidateCache || invalidateCache
+    let serverCommitted = false
 
-    const savedTxn = id
-      ? await updateFn(id, payload, targetUserId)
-      : await addFn(payload, targetUserId, clientId)
+    try {
+      const savedTxn = id
+        ? await updateFn(id, payload, targetUserId)
+        : await addFn(payload, targetUserId, optimisticId)
+      serverCommitted = true
 
-    await Promise.all([
-      queryClient.cancelQueries({ queryKey: ['transactions'] }),
-      queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
-    ])
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['transactions'] }),
+        queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
+      ])
 
-    if (!id) {
-      optimisticallyDeleteTransactionFromCache(optimisticId, targetUserId)
+      if (!id) {
+        optimisticallyDeleteTransactionFromCache(optimisticId, targetUserId)
+      }
+      optimisticallyUpsertTransactionInCache(savedTxn, targetUserId)
+
+      refreshTransactionCachesInBackground(invalidateFn, 'transactions post-mutation refresh')
+
+      return savedTxn
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        onRollback: () => optimisticAggregateRows.delete(optimisticId),
+        invalidators: [invalidateFn],
+        scope: 'transactions save',
+      })
     }
-    optimisticallyUpsertTransactionInCache(savedTxn, targetUserId)
-
-    refreshTransactionCachesInBackground(invalidateFn, 'transactions post-mutation refresh')
-
-    return savedTxn
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    optimisticAggregateRows.delete(optimisticId)
-    throw error
-  }
+  })
 }
 
 export async function removeTransactionMutation(id, __testOverrides = null) {
@@ -1230,36 +1242,47 @@ export async function removeTransactionMutation(id, __testOverrides = null) {
     return false
   }
 
-  const cachedTxn = getTransactionFromCacheById(id)
-  const snapshot = snapshotCacheFamilies([
-    ['transactions'],
-    ['transactionsRecent'],
-    ['todayExpenses'],
-    ['month'],
-    ['balance'],
-  ])
+  return withOptimisticGuard(['transactions'], async () => {
+    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-  suppress('transactions')
-  optimisticallyDeleteTransactionFromCache(id, targetUserId)
-
-  try {
-    const deleteFn = __testOverrides?.deleteTransaction || deleteTransaction
-    const invalidateFn = __testOverrides?.invalidateCache || invalidateCache
-
-    await deleteFn(id, cachedTxn, targetUserId)
-    await Promise.all([
-      queryClient.cancelQueries({ queryKey: ['transactions'] }),
-      queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
+    const cachedTxn = getTransactionFromCacheById(id)
+    const snapshot = snapshotCacheFamilies([
+      ['transactions'],
+      ['transactionsRecent'],
+      ['todayExpenses'],
+      ['month'],
+      ['balance'],
     ])
 
+    suppress('transactions')
     optimisticallyDeleteTransactionFromCache(id, targetUserId)
 
-    refreshTransactionCachesInBackground(invalidateFn, 'transactions post-delete refresh')
+    const deleteFn = __testOverrides?.deleteTransaction || deleteTransaction
+    const invalidateFn = __testOverrides?.invalidateCache || invalidateCache
+    let serverCommitted = false
 
-    return true
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    inFlightDeletedTxnIds.delete(id)
-    throw error
-  }
+    try {
+      await deleteFn(id, cachedTxn, targetUserId)
+      serverCommitted = true
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['transactions'] }),
+        queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
+      ])
+
+      optimisticallyDeleteTransactionFromCache(id, targetUserId)
+
+      refreshTransactionCachesInBackground(invalidateFn, 'transactions post-delete refresh')
+
+      return true
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        onRollback: () => inFlightDeletedTxnIds.delete(id),
+        invalidators: [invalidateFn],
+        scope: 'transactions delete',
+      })
+    }
+  })
 }

@@ -76,6 +76,19 @@ describe('computeWeeklySpendDrift', () => {
     expect(r).toMatchObject({ hasData: true, driftPct: null, wowPct: null, status: 'healthy' })
     expect(r.guidance).toContain('Build a few active weeks')
   })
+
+  it('counts all 7 days including Sunday across a spring-forward DST week', () => {
+    const dstSunday = new Date(2026, 2, 29, 9, 30)
+    const r = computeWeeklySpendDrift(totals([
+      ['2026-03-02', 1000],
+      ['2026-03-09', 1000],
+      ['2026-03-16', 1000],
+      ['2026-03-23', 200],
+      ['2026-03-29', 800],
+    ]), dstSunday)
+    expect(r.currentWeekDays).toBe(7)
+    expect(r.currentWeekTotal).toBe(1000)
+  })
 })
 
 describe('countsTowardWeeklyDrift', () => {

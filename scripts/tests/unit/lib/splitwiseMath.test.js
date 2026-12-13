@@ -162,6 +162,12 @@ describe('splitwiseMath', () => {
         { member_id: 'a', share: 33.33 },
         { member_id: 'b', share: 66.67 },
       ])
+
+      const decimalInputs = { a: { enabled: true, exact: '0.1' }, b: { enabled: true, exact: '0.2' } }
+      expect(buildSplitsFromInputs('exact', 0.3, ids, decimalInputs)).toEqual([
+        { member_id: 'a', share: 0.1 },
+        { member_id: 'b', share: 0.2 },
+      ])
     })
 
     it('needs percentages to total 100', () => {

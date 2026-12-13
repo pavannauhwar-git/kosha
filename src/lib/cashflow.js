@@ -1,11 +1,12 @@
-import { round2 } from './paise.js'
+import { fromRupees, toRupees } from './paise.js'
 
 // Savings rate = (income − expenses) ÷ income. Investments count as saved;
 // repayments are not income. Returns null when there is no income.
 export function savingsRate(income, expense) {
-  const inc = Number(income) || 0
-  if (inc <= 0) return null
-  return Math.min(100, Math.round(((inc - (Number(expense) || 0)) / inc) * 100))
+  const incPaise = fromRupees(income)
+  if (incPaise <= 0n) return null
+  const expPaise = fromRupees(expense)
+  return Math.min(100, Math.round((Number(incPaise - expPaise) / Number(incPaise)) * 100))
 }
 
 export function formatSavingsRate(rate) {
@@ -24,7 +25,9 @@ export function averageSavingsRate(monthlyRows) {
 
 // Net = income + repayments received − expenses − investments.
 export function netCashflow({ income = 0, repayments = 0, expense = 0, investment = 0 } = {}) {
-  return round2((Number(income) || 0) + (Number(repayments) || 0) - (Number(expense) || 0) - (Number(investment) || 0))
+  return toRupees(
+    fromRupees(income) + fromRupees(repayments) - fromRupees(expense) - fromRupees(investment)
+  )
 }
 
 export function endOfMonthISO(now = new Date()) {
@@ -41,7 +44,11 @@ export function billsDueByMonthEnd(bills, now = new Date()) {
 }
 
 export function sumAmounts(rows) {
-  return round2((Array.isArray(rows) ? rows : []).reduce((sum, row) => sum + (Number(row?.amount) || 0), 0))
+  const totalPaise = (Array.isArray(rows) ? rows : []).reduce(
+    (sum, row) => sum + fromRupees(row?.amount),
+    0n
+  )
+  return toRupees(totalPaise)
 }
 
 export const FIXED_EXPENSE_CATEGORIES = new Set([
@@ -63,20 +70,22 @@ export function projectMonthClose({
 } = {}) {
   const days = Math.max(1, Number(daysInMonth) || 1)
   const elapsed = Math.min(days, Math.max(1, Number(daysElapsed) || 1))
-  let fixedSpent = 0
+  let fixedPaise = 0n
   for (const [categoryId, amount] of Object.entries(byCategory || {})) {
-    if (FIXED_EXPENSE_CATEGORIES.has(categoryId)) fixedSpent += Number(amount) || 0
+    if (FIXED_EXPENSE_CATEGORIES.has(categoryId)) fixedPaise += fromRupees(amount)
   }
-  const variableSpent = Math.max(0, (Number(expense) || 0) - fixedSpent)
-  const projectedVariable = (variableSpent / elapsed) * days
-  const projectedOutflow = round2(fixedSpent + (Number(investment) || 0) + projectedVariable + (Number(unpaidBillsDue) || 0))
-  const inflow = round2((Number(income) || 0) + (Number(repayments) || 0))
+  const expensePaise = fromRupees(expense)
+  const variablePaise = expensePaise > fixedPaise ? expensePaise - fixedPaise : 0n
+  const projectedVariablePaise = BigInt(Math.round((Number(variablePaise) * days) / elapsed))
+  const projectedOutflowPaise =
+    fixedPaise + fromRupees(investment) + projectedVariablePaise + fromRupees(unpaidBillsDue)
+  const inflowPaise = fromRupees(income) + fromRupees(repayments)
   return {
-    inflow,
-    fixedSpent: round2(fixedSpent),
-    variableSpent: round2(variableSpent),
-    projectedOutflow,
-    netAtClose: round2(inflow - projectedOutflow),
+    inflow: toRupees(inflowPaise),
+    fixedSpent: toRupees(fixedPaise),
+    variableSpent: toRupees(variablePaise),
+    projectedOutflow: toRupees(projectedOutflowPaise),
+    netAtClose: toRupees(inflowPaise - projectedOutflowPaise),
     early: elapsed < PROJECTION_MIN_DAYS,
   }
 }

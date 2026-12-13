@@ -1,7 +1,28 @@
-export function dayKey(dateInput) {
+function parseLocalDateInput(dateInput) {
   if (!dateInput) return null;
+  if (typeof dateInput === 'string') {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateInput.trim());
+    if (match) {
+      const y = Number(match[1]);
+      const mo = Number(match[2]) - 1;
+      const d = Number(match[3]);
+      // Parse YYYY-MM-DD in local time rather than JS's default UTC midnight
+      // so negative-UTC timezones don't shift dates backward by one day.
+      const local = new Date(y, mo, d, 12, 0, 0, 0);
+      if (local.getFullYear() !== y || local.getMonth() !== mo || local.getDate() !== d) {
+        return null;
+      }
+      return local;
+    }
+  }
   const date = new Date(dateInput);
   if (Number.isNaN(date.getTime())) return null;
+  return date;
+}
+
+export function dayKey(dateInput) {
+  const date = parseLocalDateInput(dateInput);
+  if (!date) return null;
 
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -10,14 +31,14 @@ export function dayKey(dateInput) {
 }
 
 export function dateDistanceDays(a, b) {
-  const da = new Date(a);
-  const db = new Date(b);
-  if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return NaN;
-  
-  da.setHours(12, 0, 0, 0);
-  db.setHours(12, 0, 0, 0);
-  
-  return Math.round((db - da) / (1000 * 60 * 60 * 24));
+  const da = parseLocalDateInput(a);
+  const db = parseLocalDateInput(b);
+  if (!da || !db) return NaN;
+
+  const utcA = Date.UTC(da.getFullYear(), da.getMonth(), da.getDate());
+  const utcB = Date.UTC(db.getFullYear(), db.getMonth(), db.getDate());
+
+  return Math.round((utcB - utcA) / (1000 * 60 * 60 * 24));
 }
 
 export function groupByDate(transactions) {
@@ -27,14 +48,9 @@ export function groupByDate(transactions) {
     if (!t || typeof t !== 'object') continue;
     const val = t.date || t.created_at;
     if (!val) continue;
-    
-    // For ISO strings that are already YYYY-MM-DD, prefer to just use the prefix directly if possible
-    // Wait, let's use dayKey. However, if it's "2024-05-12T10:00:00Z", dayKey(val) will parse it to local time
-    // and extract local YYYY-MM-DD. Which is usually what we want for local display.
-    const key = typeof val === 'string' && val.length >= 10 && val.indexOf('T') === -1
-      ? val.slice(0, 10) 
-      : dayKey(val);
-      
+
+    const key = dayKey(val);
+
     if (!key) continue;
     if (!groups[key]) groups[key] = [];
     groups[key].push(t);

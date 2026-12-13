@@ -79,6 +79,27 @@ describe('transaction mutations roll back the cache when the server call fails',
     })
     expect(queryClient.getQueryData(['transactionsRecent', UID])).toEqual([])
   })
+
+  it('rejects overlapping transaction writes with OPTIMISTIC_BUSY while saving', async () => {
+    let releaseSave
+    const first = saveTransactionMutation({
+      clientId: 'client-lock',
+      payload: { ...TXN, id: undefined, amount: 50 },
+      __testOverrides: {
+        addTransaction: () => new Promise((resolve) => { releaseSave = resolve }),
+        invalidateCache: vi.fn(),
+      },
+    })
+
+    await Promise.resolve()
+    await expect(removeTransactionMutation(TXN.id, {
+      deleteTransaction: vi.fn(),
+      invalidateCache: vi.fn(),
+    })).rejects.toThrow('OPTIMISTIC_BUSY')
+
+    releaseSave({ ...TXN, id: 'client-lock', amount: 50 })
+    await first
+  })
 })
 
 describe('bill mutations roll back the cache when the server call fails', () => {

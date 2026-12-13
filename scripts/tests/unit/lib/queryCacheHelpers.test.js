@@ -5,6 +5,7 @@ import {
   restoreCacheSnapshot,
   snapshotEntityAndTransactionCaches,
   refreshCachesInBackground,
+  recoverOrRollbackOptimisticMutation,
 } from '../../../../src/lib/queryCacheHelpers'
 
 const UID = '11111111-1111-4111-8111-111111111111'
@@ -67,6 +68,64 @@ describe('queryCacheHelpers', () => {
       '[Kosha] test-scope background refresh failed',
       expect.any(Error),
     )
+    warnSpy.mockRestore()
+  })
+
+  it('preserves undefined for unloaded queries and removes optimistically inserted entries on rollback', () => {
+    const unloadedPrimary = ['loans', 'settled', UID]
+    const unloadedTxn = ['transactions', { limit: 10 }, UID]
+
+    queryClient.setQueryDefaults(unloadedTxn, { retry: false })
+    const snapshot = snapshotEntityAndTransactionCaches({
+      primaryKeys: [unloadedPrimary],
+      targetUserId: UID,
+    })
+
+    expect(snapshot[0]).toEqual([unloadedPrimary, undefined])
+
+    queryClient.setQueryData(unloadedPrimary, [{ id: 'optimistic-1' }])
+    queryClient.setQueryData(unloadedTxn, [{ id: 'txn-optimistic' }])
+    const fullSnap = [[unloadedPrimary, undefined], [unloadedTxn, undefined]]
+
+    restoreCacheSnapshot(fullSnap)
+
+    expect(queryClient.getQueryData(unloadedPrimary)).toBeUndefined()
+    expect(queryClient.getQueryData(unloadedTxn)).toBeUndefined()
+  })
+
+  it('recoverOrRollbackOptimisticMutation rolls back only when serverCommitted is false', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const key = ['liabilities', 'pending', UID]
+    queryClient.setQueryData(key, [{ id: 'after' }])
+    const snapshot = [[key, [{ id: 'before' }]]]
+    const invalidate = vi.fn().mockResolvedValue(undefined)
+    const onRollback = vi.fn()
+
+    expect(() => recoverOrRollbackOptimisticMutation({
+      error: new Error('network failed'),
+      serverCommitted: false,
+      snapshot,
+      onRollback,
+      invalidators: [invalidate],
+      scope: 'test-uncommitted',
+    })).toThrow('network failed')
+    expect(queryClient.getQueryData(key)).toEqual([{ id: 'before' }])
+    expect(onRollback).toHaveBeenCalledTimes(1)
+    expect(invalidate).not.toHaveBeenCalled()
+
+    queryClient.setQueryData(key, [{ id: 'committed' }])
+    const res = recoverOrRollbackOptimisticMutation({
+      error: new Error('post-commit failed'),
+      serverCommitted: true,
+      snapshot,
+      onRollback,
+      invalidators: [invalidate],
+      scope: 'test-committed',
+    })
+    expect(res).toBeNull()
+    expect(queryClient.getQueryData(key)).toEqual([{ id: 'committed' }])
+    expect(onRollback).toHaveBeenCalledTimes(1)
+    expect(invalidate).toHaveBeenCalledTimes(1)
     warnSpy.mockRestore()
   })
 })
