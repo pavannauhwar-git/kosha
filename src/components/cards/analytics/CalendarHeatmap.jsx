@@ -1,6 +1,8 @@
 import { memo, useMemo, useState, useCallback, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { dayKey } from '../../../lib/dayKey'
+import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -51,7 +53,7 @@ function MonthSparkline({ monthTotals }) {
   const max = Math.max(...monthTotals.map((m) => m.total), 1)
   return (
     <div className="flex items-end gap-[3px] mt-3" style={{ height: 32 }}>
-      {monthTotals.map((m) => {
+      {monthTotals.map((m, idx) => {
         const pct = Math.max(2, Math.round((m.total / max) * 100))
         const hasSpend = m.total > 0
         return (
@@ -60,7 +62,11 @@ function MonthSparkline({ monthTotals }) {
             className="flex-1 flex flex-col items-center justify-end gap-0.5 group"
             title={`${MONTH_SHORT[m.month]}: ${fmt(Math.round(m.total))}`}
           >
-            <div
+            <motion.div
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.4, delay: Math.min(idx * 0.018, 0.2), ease: M3_EASE_DECELERATE }}
+              className="origin-bottom will-change-transform"
               style={{
                 height: `${pct}%`,
                 minHeight: hasSpend ? 3 : 0,
@@ -70,7 +76,6 @@ function MonthSparkline({ monthTotals }) {
                   : 'var(--ds-surface-bright)',
                 border: `1px solid ${hasSpend ? 'var(--ds-primary-dark)' : 'var(--ds-border)'}`,
                 opacity: hasSpend ? 0.85 : 0.4,
-                transition: 'height 300ms cubic-bezier(0.05,0.7,0.1,1)',
                 width: '100%',
               }}
             />
