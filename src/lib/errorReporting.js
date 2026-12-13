@@ -67,12 +67,15 @@ function scrubBreadcrumb(crumb) {
   return crumb
 }
 
+function scrubTextOrRoute(value) {
+  if (typeof value !== 'string') return value
+  return value.startsWith('/') ? sanitizeUrl(value) : sanitizeUrlsInText(value)
+}
+
 export function scrubTransaction(event) {
   if (!event) return event
   if (typeof event.transaction === 'string') {
-    event.transaction = event.transaction.startsWith('/')
-      ? sanitizeUrl(event.transaction)
-      : sanitizeUrlsInText(event.transaction)
+    event.transaction = scrubTextOrRoute(event.transaction)
   }
   if (event.request?.url) event.request.url = sanitizeUrl(event.request.url)
   if (event.request?.headers) redactInPlace(event.request.headers)
@@ -90,6 +93,31 @@ export function scrubTransaction(event) {
     }
   }
   return event
+}
+
+export function scrubSpan(span) {
+  if (!span || typeof span !== 'object') return span
+  if (typeof span.name === 'string') {
+    span.name = scrubTextOrRoute(span.name)
+  }
+  if (span.attributes && typeof span.attributes === 'object') {
+    delete span.attributes['http.query']
+    delete span.attributes['http.fragment']
+    delete span.attributes['url.query']
+    delete span.attributes['url.fragment']
+    if (typeof span.attributes['sentry.segment.name'] === 'string') {
+      span.attributes['sentry.segment.name'] = scrubTextOrRoute(span.attributes['sentry.segment.name'])
+    }
+    redactInPlace(span.attributes)
+  }
+  if (Array.isArray(span.links)) {
+    for (const link of span.links) {
+      if (link?.attributes && typeof link.attributes === 'object') {
+        redactInPlace(link.attributes)
+      }
+    }
+  }
+  return span
 }
 
 let sentry = null
@@ -134,11 +162,16 @@ export function initErrorReporting() {
         beforeBreadcrumb(crumb) {
           return scrubBreadcrumb(crumb)
         },
-        beforeSendTransaction(event) {
+        beforeSendSpan(span) {
           try {
-            return scrubTransaction(event)
+            return scrubSpan(span)
           } catch {
-            return null
+            return {
+              ...span,
+              name: '[redacted]',
+              attributes: {},
+              links: [],
+            }
           }
         },
         beforeSend(event) {
