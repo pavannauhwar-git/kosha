@@ -93,7 +93,8 @@ export default defineConfig(({ mode }) => {
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-180.png', sizes: '180x180', type: 'image/png' },
-            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {
@@ -101,7 +102,7 @@ export default defineConfig(({ mode }) => {
           // the first time they're shown, except the two shown when offline or
           // after a crash, which must already be there.
           globPatterns: [
-            '**/*.{js,css,html,ico,png,svg,woff,woff2,PNG,SVG}',
+            '**/*.{js,css,html,ico,png,svg,woff,woff2}',
             'illustrations/{no_internet,error_hero}.webp',
           ],
           // Supabase data is never cached here: React Query's saved cache

@@ -23,6 +23,7 @@ import CreateCategorySheet from '../categories/CreateCategorySheet'
 import Sheet from '../ui/Sheet'
 import { useSplitwise, addSplitExpenseMutation, buildEqualSplits, findSelfMember } from '../../hooks/useSplitwise'
 import { supabase } from '../../lib/supabase'
+import { useSafeTimeout } from '../../hooks/useSafeTimeout'
 import { sanitizeAmountInput, validateAmount } from '../../lib/validateAmount.js'
 import FormField from '../ui/FormField'
 
@@ -554,7 +555,9 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
   const saveTransaction = useAppMutation(saveTransactionMutation, { context: 'transactions:save' })
   const addSplitExpense = useAppMutation(addSplitExpenseMutation, { context: 'splitwise:addExpense' })
   const linkBill = useAppMutation(linkTransactionToBillMutation, { context: 'bills:linkTransaction' })
-  const isSaving = saveTransaction.isPending || addSplitExpense.isPending || linkBill.isPending
+  const [showSuccess, setShowSuccess] = useState(false)
+  const isSaving = state.isSaving || showSuccess || saveTransaction.isPending || addSplitExpense.isPending || linkBill.isPending
+  const { setSafeTimeout } = useSafeTimeout()
 
   const draftIdRef = useRef(null)
   if (!draftIdRef.current) draftIdRef.current = crypto.randomUUID()
@@ -651,9 +654,13 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
     setLastCategoryByType(prev => ({ ...prev, [type]: category }))
     
     set('type', nextType)
-    // Only an expense can pay a bill: drop a link made in this edit.
-    if (nextType !== 'expense' && linked_bill_id && linked_bill_id !== (editTxn?.linked_bill_id || null)) {
-      set('linked_bill_id', null)
+    // Only an expense can pay a bill or split in Splitwise.
+    if (nextType !== 'expense') {
+      if (linked_bill_id && linked_bill_id !== (editTxn?.linked_bill_id || null)) {
+        set('linked_bill_id', null)
+      }
+      if (isSplitwise) set('isSplitwise', false)
+      if (splitGroupId) set('splitGroupId', null)
     }
     if (nextType !== 'investment') {
       const normalized = normalizeCategoryForType(nextType, lastCategoryByType[nextType])
@@ -669,7 +676,6 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
   const [showVehPicker, setShowVehPicker] = useState(false)
   const [showCreateCat, setShowCreateCat] = useState(false)
   const [editingCategory, setEditingCategory] = useState(null)
-  const [showSuccess, setShowSuccess] = useState(false)
 
   const archiveCategoryMutation = useAppMutation(archiveUserCategory, { context: 'categories:delete' })
   const restoreCategoryMutation = useAppMutation(restoreUserCategory, { context: 'categories:restore' })
@@ -678,7 +684,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
 
   async function handleDeleteCustomCategory(customCategory) {
     const dbId = customCategory?.dbId
-    if (!dbId) return
+    if (!dbId || archiveCategoryMutation.isPending) return
 
     try {
       await archiveCategoryMutation.mutateAsync(dbId)
@@ -701,7 +707,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
         },
       })
     } catch (e) {
-      dispatch({ type: 'SAVING_ERROR', value: e?.message || 'Could not delete category' })
+      pushToast(e?.message || 'Could not delete category.', { duration: 4200 })
     }
   }
 
@@ -772,6 +778,8 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
       ...(type === 'investment' ? { investment_vehicle: vehicle } : {}),
     }
 
+    dispatch({ type: 'SAVING_START' })
+
     try {
       if (isSplitwise && type === 'expense' && splitGroupId) {
         const { data: members, error: memErr } = await supabase
@@ -822,7 +830,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
       hapticSuccess()
       setShowSuccess(true)
       draftIdRef.current = null
-      setTimeout(() => {
+      setSafeTimeout(() => {
         onClose()
       }, 600)
     } catch (e) {
@@ -950,8 +958,9 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
                 </div>
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={handleLinkMatchingBill}
-                  className="shrink-0 text-[11px] font-bold text-brand hover:brightness-90 active:scale-95 transition-all"
+                  className="shrink-0 text-[11px] font-bold text-brand hover:brightness-90 active:scale-95 transition-all disabled:opacity-50"
                 >
                   Link & Auto-fill
                 </button>

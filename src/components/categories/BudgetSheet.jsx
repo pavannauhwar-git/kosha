@@ -6,6 +6,8 @@ import { useUserCategories } from '../../hooks/useUserCategories'
 import { getCategoriesForType, getCategory } from '../../lib/categories'
 import { upsertBudget as upsertBudgetApi, deleteBudget as deleteBudgetApi } from '../../hooks/useBudgets'
 import { useAppMutation } from '../../hooks/useAppMutation'
+import { useSafeTimeout } from '../../hooks/useSafeTimeout'
+import { toRupees } from '../../lib/paise'
 import CategoryIcon from './CategoryIcon'
 import { fmt } from '../../lib/utils'
 import { C } from '../../lib/colors'
@@ -16,7 +18,21 @@ import Sheet from '../ui/Sheet'
 export default function BudgetSheet({ open, onClose, budgets = [], byCategory = {} }) {
   const [saving, setSaving] = useState(null)
   const [error, setError] = useState('')
+  const [errorCatId, setErrorCatId] = useState(null)
   const isSubmitting = useRef(false)
+  const { setSafeTimeout, clearSafeTimeout } = useSafeTimeout()
+  const errorTimerRef = useRef(null)
+
+  const showTransientError = useCallback((catId, msg, ms = 3000) => {
+    if (errorTimerRef.current) clearSafeTimeout(errorTimerRef.current)
+    setErrorCatId(catId)
+    setError(msg)
+    errorTimerRef.current = setSafeTimeout(() => {
+      setError('')
+      setErrorCatId(null)
+      errorTimerRef.current = null
+    }, ms)
+  }, [clearSafeTimeout, setSafeTimeout])
 
   const saveBudget = useAppMutation(
     ({ category, limit }) => upsertBudgetApi(category, limit),
@@ -77,15 +93,15 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
     const raw = getDraftValue(catId)
     const amountValidation = validateAmount(raw, { allowZero: false })
     if (!amountValidation.ok) {
-      setError(amountValidation.error)
-      setTimeout(() => setError(''), 2500)
+      showTransientError(catId, amountValidation.error, 2500)
       isSubmitting.current = false
       return
     }
-    const limit = Number(amountValidation.paise) / 100
+    const limit = toRupees(amountValidation.paise)
 
     setSaving(catId)
     setError('')
+    setErrorCatId(null)
     try {
       await saveBudget.mutateAsync({ category: catId, limit })
       setDrafts((prev) => {
@@ -94,8 +110,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
         return next
       })
     } catch (e) {
-      setError(e?.message || 'Could not save budget.')
-      setTimeout(() => setError(''), 3000)
+      showTransientError(catId, e?.message || 'Could not save budget.', 3000)
     } finally {
       setSaving(null)
       isSubmitting.current = false
@@ -114,6 +129,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
 
     setSaving(catId)
     setError('')
+    setErrorCatId(null)
     try {
       await removeBudget.mutateAsync(existing.id)
       setDrafts((prev) => {
@@ -122,8 +138,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
         return next
       })
     } catch (e) {
-      setError(e?.message || 'Could not remove budget.')
-      setTimeout(() => setError(''), 3000)
+      showTransientError(catId, e?.message || 'Could not remove budget.', 3000)
     } finally {
       setSaving(null)
       isSubmitting.current = false
@@ -134,13 +149,16 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
 
   // Unsaved amounts would otherwise still be there on reopen and look saved.
   function handleClose() {
+    if (saving || isSubmitting.current) return
+    if (errorTimerRef.current) clearSafeTimeout(errorTimerRef.current)
     setDrafts({})
     setError('')
+    setErrorCatId(null)
     onClose()
   }
 
   return (
-    <Sheet open={open} onClose={handleClose} title="Category Budgets">
+    <Sheet open={open} onClose={handleClose} dismissOnBackdrop={!saving} showClose={!saving} title="Category Budgets">
       <div className="px-5 pt-1 pb-3 -mt-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-brand-container flex items-center justify-center">
@@ -217,7 +235,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className="text-[11px] text-ink-3 mt-1.5">₹</span>
-                  <FormField error={isSaving ? error : ''}>
+                  <FormField error={errorCatId === cat.id ? error : ''}>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -226,7 +244,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       placeholder="—"
                       value={draft}
                       onChange={(e) => handleDraftChange(cat.id, e.target.value)}
-                      disabled={isSaving}
+                      disabled={Boolean(saving)}
                       className="w-[72px] h-7 rounded-chip border border-kosha-border bg-kosha-surface
                                  text-[12px] font-semibold text-ink tabular-nums text-right px-2
                                  focus:outline-none focus:ring-1 focus:ring-brand/40
@@ -237,7 +255,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                     <button
                       type="button"
                       onClick={() => handleSave(cat.id)}
-                      disabled={isSaving}
+                      disabled={Boolean(saving)}
                       className="h-7 px-2 rounded-chip bg-brand text-brand-on text-[11px] font-semibold
                                  disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                     >
@@ -248,7 +266,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                     <button
                       type="button"
                       onClick={() => handleDelete(cat.id)}
-                      disabled={isSaving}
+                      disabled={Boolean(saving)}
                       className="h-7 px-2 rounded-chip bg-expense-bg text-expense-text text-[11px] font-semibold
                                  disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                     >

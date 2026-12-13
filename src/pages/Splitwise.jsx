@@ -249,6 +249,8 @@ export default function Splitwise() {
         <Sheet
           open={!!invitePreview}
           onClose={handleDismissInvitePreview}
+          dismissOnBackdrop={!consumingInvite}
+          showClose={!consumingInvite}
           title="Join Shared Trip"
           contentClassName="px-5 pt-2"
         >
@@ -291,6 +293,7 @@ export default function Splitwise() {
                     variant="primary"
                     size="lg"
                     onClick={() => { void handleConfirmInviteJoin() }}
+                    disabled={consumingInvite}
                     loading={consumingInvite}
                   >
                     Join Group
@@ -303,10 +306,12 @@ export default function Splitwise() {
         <Sheet
           open={showCreateGroup}
           onClose={closeSheets}
+          dismissOnBackdrop={!saving}
+          showClose={!saving}
           title="Create Group"
           contentClassName="px-5 pt-2 overflow-y-auto"
         >
-                <div className="mb-3"><Input label="Group Name" value={groupForm.name} onChange={(event) => setGroupForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Trip to Goa" /></div>
+                <div className="mb-3"><Input label="Group Name" value={groupForm.name} onChange={(event) => setGroupForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Trip to Goa" disabled={!!saving} /></div>
 
                 <p className="mb-4 text-[12px] text-ink-3">
                   Your Kosha account name ({accountDisplayName}) will be used automatically.
@@ -317,6 +322,7 @@ export default function Splitwise() {
                   size="xl"
                   fullWidth
                   onClick={() => { void handleCreateGroup() }}
+                  disabled={!!saving}
                   loading={saving === 'group'}
                 >
                   Create Group
@@ -328,16 +334,19 @@ export default function Splitwise() {
         <Sheet
           open={showAddMember}
           onClose={closeSheets}
+          dismissOnBackdrop={!saving}
+          showClose={!saving}
           title="Add Member"
           contentClassName="px-5 pt-2 overflow-y-auto"
         >
-                <div className="mb-4"><Input label="Name" value={newMemberName} onChange={(event) => setNewMemberName(event.target.value)} placeholder="Jane Doe" /></div>
+                <div className="mb-4"><Input label="Name" value={newMemberName} onChange={(event) => setNewMemberName(event.target.value)} placeholder="Jane Doe" disabled={!!saving} /></div>
 
                 <Button
                   variant="primary"
                   size="xl"
                   fullWidth
                   onClick={() => { void handleAddMember() }}
+                  disabled={!!saving}
                   loading={saving === 'add-member'}
                 >
                   Add Member
@@ -349,6 +358,8 @@ export default function Splitwise() {
         <Sheet
           open={showAddExpense}
           onClose={closeSheets}
+          dismissOnBackdrop={!saving}
+          showClose={!saving}
           title={editExpense ? 'Edit Expense' : 'Add Expense'}
           contentClassName="px-5 pt-2 overflow-y-auto"
         >
@@ -515,6 +526,7 @@ export default function Splitwise() {
                   size="xl"
                   fullWidth
                   onClick={() => { void handleAddExpense() }}
+                  disabled={!!saving}
                   loading={saving === 'expense' || saving === 'expense-edit'}
                 >
                   {editExpense ? (saving === 'expense-edit' ? 'Updating…' : 'Update Expense') : (saving === 'expense' ? 'Adding…' : 'Add Expense')}
@@ -526,6 +538,8 @@ export default function Splitwise() {
         <Sheet
           open={showSettlement}
           onClose={closeSheets}
+          dismissOnBackdrop={!saving}
+          showClose={!saving}
           title={editSettlement ? 'Edit Settlement' : 'Record Settlement'}
           contentClassName="px-5 pt-2 overflow-y-auto"
         >
@@ -593,6 +607,7 @@ export default function Splitwise() {
                   size="xl"
                   fullWidth
                   onClick={() => { void handleRecordSettlement() }}
+                  disabled={!!saving}
                   loading={saving === 'settlement' || saving === 'settlement-edit'}
                 >
                   {editSettlement ? (saving === 'settlement-edit' ? 'Updating…' : 'Update Settlement') : (saving === 'settlement' ? 'Recording…' : 'Record Settlement')}
@@ -627,7 +642,9 @@ export default function Splitwise() {
       <AnimatePresence>
         <Sheet
           open={showEditGroup}
-          onClose={() => setShowEditGroup(false)}
+          onClose={() => { if (!saving) setShowEditGroup(false) }}
+          dismissOnBackdrop={!saving}
+          showClose={!saving}
           title="Trip Settings"
           contentClassName="px-5 pt-2 pb-8 overflow-y-auto max-h-[85vh]"
         >
@@ -641,6 +658,7 @@ export default function Splitwise() {
                         onChange={(e) => setEditGroupForm((prev) => ({ ...prev, name: e.target.value }))}
                         placeholder="e.g. Goa 2026"
                         maxLength={50}
+                        disabled={!!saving}
                       />
                     </div>
 
@@ -649,6 +667,7 @@ export default function Splitwise() {
                       size="xl"
                       fullWidth
                       onClick={() => { void handleUpdateGroup() }}
+                      disabled={!!saving}
                       loading={saving === 'group-edit'}
                       className="mb-4"
                     >
@@ -698,14 +717,15 @@ export default function Splitwise() {
                     label="Type the trip name to confirm"
                     value={deleteConfirmText}
                     onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    disabled={!!saving}
                   />
                   <Button
                     variant="danger"
                     size="xl"
                     fullWidth
-                    onClick={() => { setShowEditGroup(false); void handleDeleteGroup(); }}
+                    onClick={() => { void handleDeleteGroup() }}
                     loading={saving === 'group-delete'}
-                    disabled={deleteConfirmText.trim() !== String(activeGroup?.name || '').trim()}
+                    disabled={!!saving || deleteConfirmText.trim() !== String(activeGroup?.name || '').trim()}
                   >
                     Delete Trip Forever
                   </Button>

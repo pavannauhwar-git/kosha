@@ -82,6 +82,10 @@ export default function CreateCategorySheet({ type, onClose, onSaved, onCreated,
 
 
   const iconOptions = ICON_OPTIONS_BY_TYPE[selectedType] || ICON_OPTIONS_BY_TYPE.expense
+  const handleClose = () => {
+    if (saving || isSubmitting.current) return
+    onClose()
+  }
 
   async function handleCreate() {
     if (saving || isSubmitting.current) return
@@ -122,16 +126,17 @@ export default function CreateCategorySheet({ type, onClose, onSaved, onCreated,
 
     return (<Sheet
       open={true}
-      onClose={saving ? () => {} : onClose}
+      onClose={handleClose}
       title={isEditing ? 'Edit Category' : 'Create Category'}
       dismissOnBackdrop={!saving}
       showClose={!saving}
-      initialFocusSelector='input[name="category-name"]'
+      initialFocusSelector='md-outlined-text-field[name="category-name"]'
     >
       {/* Name input */}
       <div className="mb-4">
         <Input
           label="Category name"
+          name="category-name"
           placeholder="Category name"
           value={name}
           onChange={e => setName(e.target.value)}
