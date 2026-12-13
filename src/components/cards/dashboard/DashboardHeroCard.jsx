@@ -4,7 +4,7 @@ import { fmt, splitFmtAmount } from '../../../lib/utils'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
-import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE, M3_SPRING_SNAPPY } from '../../../lib/animations'
+import { M3_SPRING_EXPRESSIVE, M3_SPRING_SNAPPY } from '../../../lib/animations'
 import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
@@ -185,22 +185,19 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
       {/* Divider */}
       <div className="mb-3.5" style={{ borderTop: `1px solid ${C.heroDivider}` }} />
 
-      {/* Stat chips — subtle M3 Expressive stagger */}
+      {/* Stat chips — render together with the hero card without stagger lag */}
       <div className="flex justify-between gap-2">
         {[
           { label: 'Earned',   val: earned   },
           { label: 'Spent',    val: spent    },
           { label: 'Invested', val: invested },
-        ].map((s, i) => {
+        ].map((s) => {
           const statText = fmt(s.val)
           const statValueClass = getHeroStatClass(statText.length)
 
           return (
-            <motion.div
+            <div
               key={s.label}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, delay: i * 0.035, ease: M3_EASE_DECELERATE }}
               className="flex-1 min-w-0 px-3 py-2.5 hero-stat-chip"
             >
               <p className="text-[11px] mb-0.5 truncate tracking-wide"
@@ -208,7 +205,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
               <p className={`${statValueClass} font-semibold text-white tabular-nums leading-tight tracking-[-0.01em] whitespace-normal [overflow-wrap:anywhere]`}>
                 <AnimatedAmount value={s.val} format={fmt} />
               </p>
-            </motion.div>
+            </div>
           )
         })}
       </div>
