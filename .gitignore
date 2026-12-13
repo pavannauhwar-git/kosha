@@ -16,3 +16,6 @@ coverage/
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Gemini CLI runtime workspace settings (written by run-gemini-cli)
+.gemini/
