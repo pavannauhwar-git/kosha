@@ -2,6 +2,7 @@ import { queryClient } from './queryClient.js'
 import { getAuthUserId, isAuthReady } from './authStore.js'
 import { useQuery } from '@tanstack/react-query'
 import { hapticSelection, hapticWarning } from './haptics.js'
+import { resetCustomCategoriesLoaded } from './categories.js'
 
 const ACTIVE_WALLET_KEY = ['kosha-active-wallet']
 
@@ -95,6 +96,11 @@ const WALLET_INVALIDATION_LIST = [
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export function clearActiveWallet() {
+  resetCustomCategoriesLoaded()
+  queryClient.setQueryData(ACTIVE_WALLET_KEY, null)
+}
+
 export function setActiveWalletUserId(userId) {
   const authUserId = getAuthUserId()
   if (userId === authUserId) {
@@ -102,6 +108,7 @@ export function setActiveWalletUserId(userId) {
   } else {
     hapticWarning()
   }
+  resetCustomCategoriesLoaded()
   queryClient.setQueryData(ACTIVE_WALLET_KEY, userId)
   // Remove instead of reset to instantly eliminate "Ghost Flashes" of old data.
   // Two-layer rule:

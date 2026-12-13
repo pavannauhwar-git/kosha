@@ -5,7 +5,7 @@ import { queryClient } from '../lib/queryClient'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet, getActiveWalletUserId } from '../lib/walletStore'
 import { traceQuery } from '../lib/queryTrace'
-import { getCategory, registerCustomCategories } from '../lib/categories'
+import { getCategory, registerCustomCategories, resetCustomCategoriesLoaded } from '../lib/categories'
 import { buildCategorySlug, categoryLabelError, categoryLabelKey, normalizeCategoryLabel } from '../lib/categorySlug'
 
 const categoryQueryKey = (userId) => ['userCategories', userId]
@@ -108,13 +108,16 @@ export function useUserCategories({ enabled = true } = {}) {
   const allCategories = data || NO_CATEGORIES
   const customCategories = useMemo(() => allCategories.filter(isActive), [allCategories])
 
-  // Keep module-level store in sync so getCategory() works outside React
+  // Keep module-level store in sync so getCategory() works outside React.
+  // Only mark loaded once data has resolved (avoid flushing [] while loading).
   useEffect(() => {
     if (!activeUserId) {
-      registerCustomCategories([])
+      resetCustomCategoriesLoaded()
       return
     }
-    registerCustomCategories(data || [])
+    if (data !== undefined) {
+      registerCustomCategories(data)
+    }
   }, [data, activeUserId])
 
   return { customCategories, allCategories, loading: isLoading, error }

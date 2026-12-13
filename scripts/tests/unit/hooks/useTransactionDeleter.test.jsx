@@ -111,4 +111,28 @@ describe('useTransactionDeleter', () => {
     expect(mutateAsyncSpy).toHaveBeenCalledWith('txn-1')
     expect(toast.dismissToast).toHaveBeenCalledWith(7)
   })
+
+  it('restores the deleted row and notifies when commit returns false (e.g., switched to read-only wallet)', async () => {
+    const toast = mockToast()
+    const mutateAsyncSpy = vi.fn().mockResolvedValue(false)
+    UseAppMutation.useAppMutation.mockReturnValue({ mutateAsync: mutateAsyncSpy })
+
+    const row = { id: 'txn-1', amount: 250 }
+    const { result } = renderHook(() => useTransactionDeleter('wallet-1', [row]))
+
+    await act(async () => {
+      result.current.handleDelete('txn-1')
+    })
+
+    await act(async () => {
+      vi.runAllTimers()
+    })
+
+    expect(mutateAsyncSpy).toHaveBeenCalledWith('txn-1')
+    expect(UseTransactions.optimisticallyUpsertTransactionInCache).toHaveBeenCalledWith(row, 'wallet-1')
+    expect(toast.pushToast).toHaveBeenCalledWith(
+      'Switched wallets before delete finished. Deletion canceled.',
+      { duration: 4200 },
+    )
+  })
 })

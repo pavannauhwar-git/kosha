@@ -140,7 +140,7 @@ async function fetchExpenses(groupId) {
       .order('created_at', { ascending: false })
 
     if (error) throw error
-    return data || []
+    return (data || []).filter((e) => !pendingDeletedSplitExpenseIds.has(e.id))
   })
 }
 
@@ -155,9 +155,12 @@ async function fetchSettlements(groupId) {
       .order('created_at', { ascending: false })
 
     if (error) throw error
-    return data || []
+    return (data || []).filter((s) => !pendingDeletedSplitSettlementIds.has(s.id))
   })
 }
+
+const pendingDeletedSplitExpenseIds = new Set()
+const pendingDeletedSplitSettlementIds = new Set()
 
 const scheduleSplitwiseRefresh = createDebouncedTask(async () => {
   suppress('splitwise')
@@ -197,6 +200,7 @@ export function optimisticallyDeleteSplitGroup(groupId, userId) {
 
 export function optimisticallyDeleteSplitExpense(groupId, expenseId) {
   if (!groupId || !expenseId) return
+  pendingDeletedSplitExpenseIds.add(expenseId)
   const key = splitExpensesKey(groupId)
   queryClient.setQueryData(key, (old) => {
     if (!old) return []
@@ -206,6 +210,7 @@ export function optimisticallyDeleteSplitExpense(groupId, expenseId) {
 
 export function optimisticallyInsertSplitExpense(groupId, expense) {
   if (!groupId || !expense) return
+  pendingDeletedSplitExpenseIds.delete(expense.id)
   const key = splitExpensesKey(groupId)
   queryClient.setQueryData(key, (old) => {
     if (!old) return [expense]
@@ -218,6 +223,7 @@ export function optimisticallyInsertSplitExpense(groupId, expense) {
 
 export function optimisticallyDeleteSplitSettlement(groupId, settlementId) {
   if (!groupId || !settlementId) return
+  pendingDeletedSplitSettlementIds.add(settlementId)
   const key = splitSettlementsKey(groupId)
   queryClient.setQueryData(key, (old) => {
     if (!old) return []
@@ -227,6 +233,7 @@ export function optimisticallyDeleteSplitSettlement(groupId, settlementId) {
 
 export function optimisticallyInsertSplitSettlement(groupId, settlement) {
   if (!groupId || !settlement) return
+  pendingDeletedSplitSettlementIds.delete(settlement.id)
   const key = splitSettlementsKey(groupId)
   queryClient.setQueryData(key, (old) => {
     if (!old) return [settlement]
@@ -822,13 +829,19 @@ export async function deleteSplitExpenseMutation(expenseId) {
     }
   }
 
+  pendingDeletedSplitExpenseIds.add(expenseId)
   const { data, error } = await supabase.rpc('delete_split_expense_atomic', { p_id: expenseId })
   if (error) {
+    pendingDeletedSplitExpenseIds.delete(expenseId)
     for (const [key, expenses] of snapshot) queryClient.setQueryData(key, expenses)
     throw error
   }
 
-  await invalidateSplitwiseCache()
+  try {
+    await invalidateSplitwiseCache()
+  } finally {
+    pendingDeletedSplitExpenseIds.delete(expenseId)
+  }
   return data === true
 }
 
@@ -917,10 +930,18 @@ export async function deleteSplitSettlementMutation(settlementId) {
 
   // The RPC deletes the settlement and the caller's own ledger entries in one
   // transaction. The other side keeps theirs, unlinked, with a note.
+  pendingDeletedSplitSettlementIds.add(settlementId)
   const { data, error } = await supabase.rpc('delete_split_settlement_atomic', { p_id: settlementId })
-  if (error) throw error
+  if (error) {
+    pendingDeletedSplitSettlementIds.delete(settlementId)
+    throw error
+  }
 
-  await invalidateSplitwiseCache()
+  try {
+    await invalidateSplitwiseCache()
+  } finally {
+    pendingDeletedSplitSettlementIds.delete(settlementId)
+  }
   return data === true
 }
 
