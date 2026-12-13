@@ -1,8 +1,17 @@
 # Default owner for all files
 * @pavannauhwar-git
 
-# Critical delivery and data-safety surfaces
+# Critical delivery, governance, dependency, and data-safety surfaces
+/AGENTS.md @pavannauhwar-git
+/CLAUDE.md @pavannauhwar-git
+/.github/CODEOWNERS @pavannauhwar-git
 /.github/workflows/ @pavannauhwar-git
+/package.json @pavannauhwar-git
+/package-lock.json @pavannauhwar-git
+/eslint.config.js @pavannauhwar-git
+/eslint-suppressions.json @pavannauhwar-git
+/vite.config.js @pavannauhwar-git
+/vercel.json @pavannauhwar-git
 /scripts/ @pavannauhwar-git
 /supabase/ @pavannauhwar-git
 /src/hooks/ @pavannauhwar-git
