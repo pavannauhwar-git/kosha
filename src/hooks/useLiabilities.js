@@ -5,7 +5,7 @@ import {
   runInBackground,
   refreshCachesInBackground,
   snapshotEntityAndTransactionCaches,
-  restoreCacheSnapshot,
+  recoverOrRollbackOptimisticMutation,
 } from '../lib/queryCacheHelpers.js'
 import { getAuthUserId } from '../lib/authStore.js';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore.js'
@@ -385,11 +385,13 @@ export async function addLiabilityMutation(payload, __testOverrides = null) {
       __optimistic: true,
     }, targetUserId)
 
-    try {
-      const addFn = __testOverrides?.addLiability || addLiability
-      const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
+    const addFn = __testOverrides?.addLiability || addLiability
+    const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
 
+    let serverCommitted = false
+    try {
       const created = await addFn(fields, optimisticId)
+      serverCommitted = true
       // Lock already handled by withOptimisticGuard, no need for cancelQueries here
 
       optimisticallyDeleteLiabilityFromCache(optimisticId, targetUserId)
@@ -404,8 +406,13 @@ export async function addLiabilityMutation(payload, __testOverrides = null) {
       })
       return created
     } catch (error) {
-      restoreCacheSnapshot(snapshot)
-      throw error
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLiabilityFn, invalidateTransactionCache],
+        scope: 'liabilities add',
+      })
     }
   })
 }
@@ -433,14 +440,16 @@ export async function markLiabilityPaidMutation(input, __testOverrides = null) {
       return null
     }
 
+    await queryClient.cancelQueries({ queryKey: ['transactions'] })
+    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
+
     const snapshot = snapshotLiabilityCaches(targetUserId)
+    const markPaidFn = __testOverrides?.markPaid || markPaid
+    const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
+    const invalidateTransactionFn = __testOverrides?.invalidateTransactionCache || invalidateTransactionCache
     let serverCommitted = false
 
     try {
-      const markPaidFn = __testOverrides?.markPaid || markPaid
-      const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
-      const invalidateTransactionFn = __testOverrides?.invalidateTransactionCache || invalidateTransactionCache
-
       const result = await markPaidFn(liability, { paidOn, amount, paymentMode })
       serverCommitted = true
       suppress('liabilities')
@@ -483,21 +492,13 @@ export async function markLiabilityPaidMutation(input, __testOverrides = null) {
 
       return result
     } catch (error) {
-      // Only roll back the optimistic UI if the SERVER mutation failed. If the
-      // server already committed and a later cache step threw, rolling back
-      // would visually un-pay a bill that is actually paid — reconcile via a
-      // background refetch instead.
-      if (!serverCommitted) {
-        restoreCacheSnapshot(snapshot)
-        throw error
-      }
-      console.warn('[Kosha] markLiabilityPaid: post-commit step failed; refetching instead of rolling back', error)
-      refreshLiabilityAndTransactionCachesInBackground({
-        invalidateLiabilityFn: __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache,
-        invalidateTransactionFn: __testOverrides?.invalidateTransactionCache || invalidateTransactionCache,
-        scope: 'liabilities mark-paid post-commit recovery',
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLiabilityFn, invalidateTransactionFn],
+        scope: 'markLiabilityPaid',
       })
-      return null
     }
   })
 }
@@ -511,14 +512,18 @@ export async function linkTransactionToBillMutation({ bill, transactionId, paidO
   }
   if (!bill?.id || !transactionId) throw new Error('Bill and transaction are required.')
 
-  const result = await markPaid(bill, { transactionId, paidOn })
-  optimisticallyMarkLiabilityPaid({ ...bill, paid_at: paidOn || null }, targetUserId, { optimistic: false })
-  refreshLiabilityAndTransactionCachesInBackground({
-    invalidateLiabilityFn: invalidateLiabilityCache,
-    invalidateTransactionFn: invalidateTransactionCache,
-    scope: 'liabilities post-link refresh',
+  return withOptimisticGuard(['liabilities'], async () => {
+    const result = await markPaid(bill, { transactionId, paidOn })
+    suppress('liabilities')
+    suppress('transactions')
+    optimisticallyMarkLiabilityPaid({ ...bill, paid_at: paidOn || null }, targetUserId, { optimistic: false })
+    refreshLiabilityAndTransactionCachesInBackground({
+      invalidateLiabilityFn: invalidateLiabilityCache,
+      invalidateTransactionFn: invalidateTransactionCache,
+      scope: 'liabilities post-link refresh',
+    })
+    return result
   })
-  return result
 }
 
 // Moves a paid bill back to pending. The server removes the payment entry it
@@ -532,25 +537,27 @@ export async function undoLiabilityPaymentMutation(liabilityId) {
   }
   if (!liabilityId) throw new Error('Bill is required.')
 
-  const result = await undoLiabilityPayment(liabilityId)
-  suppress('liabilities')
-  suppress('transactions')
+  return withOptimisticGuard(['liabilities'], async () => {
+    const result = await undoLiabilityPayment(liabilityId)
+    suppress('liabilities')
+    suppress('transactions')
 
-  if (result?.transaction_deleted && result?.transaction_id) {
-    optimisticallyDeleteTransactionFromCache(result.transaction_id, targetUserId)
-  }
-  const cached = getLiabilityFromCacheById(liabilityId, targetUserId)
-  if (cached && !result?.already_unpaid) {
-    optimisticallyDeleteLiabilityFromCache(liabilityId, targetUserId)
-    optimisticallyInsertPendingLiability({ ...cached, paid_at: null, linked_transaction_id: null }, targetUserId)
-  }
+    if (result?.transaction_deleted && result?.transaction_id) {
+      optimisticallyDeleteTransactionFromCache(result.transaction_id, targetUserId)
+    }
+    const cached = getLiabilityFromCacheById(liabilityId, targetUserId)
+    if (cached && !result?.already_unpaid) {
+      optimisticallyDeleteLiabilityFromCache(liabilityId, targetUserId)
+      optimisticallyInsertPendingLiability({ ...cached, paid_at: null, linked_transaction_id: null }, targetUserId)
+    }
 
-  refreshLiabilityAndTransactionCachesInBackground({
-    invalidateLiabilityFn: invalidateLiabilityCache,
-    invalidateTransactionFn: invalidateTransactionCache,
-    scope: 'liabilities post-undo refresh',
+    refreshLiabilityAndTransactionCachesInBackground({
+      invalidateLiabilityFn: invalidateLiabilityCache,
+      invalidateTransactionFn: invalidateTransactionCache,
+      scope: 'liabilities post-undo refresh',
+    })
+    return result
   })
-  return result
 }
 
 export async function updateLiabilityMutation(id, updates) {
@@ -563,38 +570,48 @@ export async function updateLiabilityMutation(id, updates) {
     return null
   }
 
-  const snapshot = snapshotLiabilityCaches(targetUserId)
-  const pendingData = queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(targetUserId))
-  if (Array.isArray(pendingData)) {
-    queryClient.setQueryData(
-      LIABILITY_PENDING_QUERY_KEY(targetUserId),
-      sortLiabilitiesByDueDateAsc(pendingData.map(row => row?.id === id ? { ...row, ...updates } : row))
-    )
-  }
-
-  try {
-    const updated = await updateLiability(id, updates)
-    await queryClient.cancelQueries({ queryKey: ['liabilities'] })
-
-    // Replace optimistic row with server row
-    const latestPending = queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(targetUserId))
-    if (Array.isArray(latestPending)) {
+  return withOptimisticGuard(['liabilities'], async () => {
+    const snapshot = snapshotLiabilityCaches(targetUserId)
+    suppress('liabilities')
+    const pendingData = queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(targetUserId))
+    if (Array.isArray(pendingData)) {
       queryClient.setQueryData(
         LIABILITY_PENDING_QUERY_KEY(targetUserId),
-        sortLiabilitiesByDueDateAsc(latestPending.map(row => row?.id === id ? updated : row))
+        sortLiabilitiesByDueDateAsc(pendingData.map(row => row?.id === id ? { ...row, ...updates } : row))
       )
     }
 
-    refreshLiabilityAndTransactionCachesInBackground({
-      invalidateLiabilityFn: invalidateLiabilityCache,
-      invalidateTransactionFn: invalidateTransactionCache,
-      scope: 'liabilities post-update refresh',
-    })
-    return updated
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    throw error
-  }
+    let serverCommitted = false
+    try {
+      const updated = await updateLiability(id, updates)
+      serverCommitted = true
+      await queryClient.cancelQueries({ queryKey: ['liabilities'] })
+
+      // Replace optimistic row with server row
+      const latestPending = queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(targetUserId))
+      if (Array.isArray(latestPending)) {
+        queryClient.setQueryData(
+          LIABILITY_PENDING_QUERY_KEY(targetUserId),
+          sortLiabilitiesByDueDateAsc(latestPending.map(row => row?.id === id ? updated : row))
+        )
+      }
+
+      refreshLiabilityAndTransactionCachesInBackground({
+        invalidateLiabilityFn: invalidateLiabilityCache,
+        invalidateTransactionFn: invalidateTransactionCache,
+        scope: 'liabilities post-update refresh',
+      })
+      return updated
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLiabilityCache, invalidateTransactionCache],
+        scope: 'liabilities update',
+      })
+    }
+  })
 }
 
 export async function deleteLiabilityMutation(id, __testOverrides = null) {
@@ -608,18 +625,24 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
       return null
     }
 
+    await queryClient.cancelQueries({ queryKey: ['transactions'] })
+    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
+
     const cachedBill = getLiabilityFromCacheById(id, targetUserId)
     const paymentTxnId = billPaymentTransactionId(cachedBill)
     const snapshot = snapshotLiabilityCaches(targetUserId)
     suppress('liabilities')
+    suppress('transactions')
     optimisticallyDeleteLiabilityFromCache(id, targetUserId)
     optimisticallyDeleteTransactionsByBillId(id, targetUserId, paymentTxnId)
 
-    try {
-      const deleteFn = __testOverrides?.deleteLiability || deleteLiability
-      const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
+    const deleteFn = __testOverrides?.deleteLiability || deleteLiability
+    const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
+    let serverCommitted = false
 
+    try {
       await deleteFn(id, cachedBill)
+      serverCommitted = true
       await queryClient.cancelQueries({ queryKey: ['transactions'] })
       await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
@@ -635,8 +658,13 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
       })
       return true
     } catch (error) {
-      restoreCacheSnapshot(snapshot)
-      throw error
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLiabilityFn, invalidateTransactionCache],
+        scope: 'liabilities delete',
+      })
     }
   })
 }

@@ -7,7 +7,9 @@ describe('dayKey', () => {
     expect(dayKey(new Date(2026, 0, 9, 23, 59))).toBe('2026-01-09')
   })
 
-  it('returns null for empty or invalid input', () => {
+  it('parses YYYY-MM-DD in local time without UTC shift and rejects invalid dates', () => {
+    expect(dayKey('2026-03-05')).toBe('2026-03-05')
+    expect(dayKey('2026-02-30')).toBe(null)
     expect(dayKey(null)).toBe(null)
     expect(dayKey('')).toBe(null)
     expect(dayKey('not-a-date')).toBe(null)
@@ -21,8 +23,11 @@ describe('dateDistanceDays', () => {
     expect(dateDistanceDays('2026-03-01T08:00:00', '2026-03-01T22:00:00')).toBe(0)
   })
 
-  it('is NaN when a date is invalid', () => {
+  it('matches date-only strings with local timestamps on the same day', () => {
+    expect(dateDistanceDays('2026-03-01', '2026-03-01T23:00:00')).toBe(0)
+    expect(dateDistanceDays('2026-03-23', '2026-03-29')).toBe(6)
     expect(Number.isNaN(dateDistanceDays('bad', '2026-03-01'))).toBe(true)
+    expect(Number.isNaN(dateDistanceDays('2026-02-30', '2026-03-01'))).toBe(true)
   })
 })
 

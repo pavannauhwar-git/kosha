@@ -31,6 +31,14 @@ describe('billBuckets', () => {
       expect(summary.dueSoon).toEqual({ count: 2, amount: 250.1 })
       expect(summary.later).toEqual({ count: 2, amount: 100 })
       expect(summary.total.count).toBe(5)
+
+      const decimalSummary = summarizeBillBuckets(
+        [{ amount: 0.1, days: -1 }, { amount: 0.2, days: -1 }, { amount: 19.99, days: 2 }, { amount: 0.01, days: 2 }],
+        (bill) => bill.days,
+      )
+      expect(decimalSummary.overdue).toEqual({ count: 2, amount: 0.3 })
+      expect(decimalSummary.dueSoon).toEqual({ count: 2, amount: 20 })
+      expect(decimalSummary.total).toEqual({ count: 4, amount: 20.3 })
     })
   })
 

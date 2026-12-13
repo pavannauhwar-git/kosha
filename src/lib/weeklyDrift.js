@@ -40,7 +40,7 @@ function median(values) {
 
 export function computeWeeklySpendDrift(dailyExpenseTotals, now, options = {}) {
   const safeTotals = dailyExpenseTotals || {}
-  const refDate = now instanceof Date ? now : new Date()
+  const refDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
   const today = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 12)
   const weeksToShow = Math.max(4, Number(options.weeksToShow) || 8)
   const baselineWeeks = Math.max(2, Number(options.baselineWeeks) || 4)
@@ -52,9 +52,13 @@ export function computeWeeklySpendDrift(dailyExpenseTotals, now, options = {}) {
     const weekStart = addDays(currentWeekStart, -offset * 7)
     const weekEnd = addDays(weekStart, 6)
     const countedEnd = offset === 0 ? today : weekEnd
+    // Compare calendar dates in UTC so a 23-hour spring-forward DST week still
+    // counts all 7 days instead of flooring to 6.
+    const utcStart = Date.UTC(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate())
+    const utcEnd = Date.UTC(countedEnd.getFullYear(), countedEnd.getMonth(), countedEnd.getDate())
     const daysToCount = Math.max(
       1,
-      Math.floor((countedEnd.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)) + 1
+      Math.round((utcEnd - utcStart) / (24 * 60 * 60 * 1000)) + 1
     )
     if (offset === 0) currentWeekDays = Math.min(7, daysToCount)
 

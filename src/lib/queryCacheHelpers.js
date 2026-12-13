@@ -35,7 +35,7 @@ export function snapshotCacheFamilies(queryKeys) {
 export function snapshotEntityAndTransactionCaches({ primaryKeys, targetUserId, balanceKey }) {
   const snap = primaryKeys.map((key) => [
     key,
-    cloneCacheData(queryClient.getQueryData(key) || []),
+    cloneCacheData(queryClient.getQueryData(key)),
   ])
 
   if (balanceKey) {
@@ -49,7 +49,7 @@ export function snapshotEntityAndTransactionCaches({ primaryKeys, targetUserId, 
   for (const family of [['transactions'], ['transactionsRecent']]) {
     const entries = queryClient.getQueriesData({ queryKey: family })
     for (const [key, data] of entries) {
-      snap.push([key, cloneCacheData(data ?? null)])
+      snap.push([key, cloneCacheData(data)])
       if (Array.isArray(data)) {
         for (const txn of data) {
           if (txn?.date) {
@@ -78,6 +78,37 @@ export function snapshotEntityAndTransactionCaches({ primaryKeys, targetUserId, 
 
 export function restoreCacheSnapshot(snapshot) {
   for (const [key, data] of snapshot) {
-    queryClient.setQueryData(key, data)
+    if (data === undefined) {
+      // QueryClient.setQueryData(key, undefined) is a no-op, so remove any
+      // cache entry that was created after the snapshot was taken.
+      if (queryClient.getQueryData(key) !== undefined) {
+        queryClient.removeQueries({ queryKey: key, exact: true })
+      }
+    } else {
+      queryClient.setQueryData(key, data)
+    }
   }
+}
+
+export function recoverOrRollbackOptimisticMutation({
+  error,
+  serverCommitted,
+  snapshot,
+  onRollback,
+  invalidators,
+  scope,
+}) {
+  if (!serverCommitted) {
+    if (snapshot) restoreCacheSnapshot(snapshot)
+    onRollback?.()
+    throw error
+  }
+  // Only roll back the optimistic cache when the server write itself failed.
+  // If the server already committed and a later cache step threw, refetch in
+  // the background instead of visually un-applying the write.
+  console.warn(`[Kosha] ${scope}: post-commit step failed; refetching instead of rolling back`, error)
+  if (invalidators?.length) {
+    refreshCachesInBackground(invalidators, `${scope} post-commit recovery`)
+  }
+  return null
 }

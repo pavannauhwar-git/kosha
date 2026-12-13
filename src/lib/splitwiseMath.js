@@ -128,16 +128,19 @@ export function buildSplitsFromInputs(method, amount, memberIds, splitInputs) {
   }
 
   if (method === 'exact') {
-    const sumPaise = selectedMemberIds.reduce((sum, memberId) => sum + Math.round(Number(inputs[memberId]?.exact || 0) * 100), 0)
-    const totalPaise = Math.round(amount * 100)
+    const sumPaise = selectedMemberIds.reduce(
+      (sum, memberId) => sum + fromRupees(inputs[memberId]?.exact),
+      0n
+    )
+    const totalPaise = fromRupees(amount)
     if (sumPaise !== totalPaise) {
-      throw new Error(`Exact splits must add up to the full amount. (Sum: ${sumPaise / 100}, Total: ${totalPaise / 100})`)
+      throw new Error(`Exact splits must add up to the full amount. (Sum: ${toRupees(sumPaise)}, Total: ${toRupees(totalPaise)})`)
     }
 
     return buildExactSplits(
       selectedMemberIds.map((memberId) => ({
         member_id: memberId,
-        share: Number(inputs[memberId]?.exact || 0),
+        share: inputs[memberId]?.exact ?? 0,
       })),
       amount
     )

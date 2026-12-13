@@ -5,11 +5,12 @@ import {
   runInBackground,
   refreshCachesInBackground,
   snapshotEntityAndTransactionCaches,
-  restoreCacheSnapshot,
+  recoverOrRollbackOptimisticMutation,
 } from '../lib/queryCacheHelpers'
 import { getAuthUserId } from '../lib/authStore';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore'
-import { suppress } from '../lib/mutationGuard'
+import { suppress, withOptimisticGuard } from '../lib/mutationGuard'
+import { fromRupees, toRupees } from '../lib/paise'
 import { traceQuery } from '../lib/queryTrace'
 import { FINANCIAL_EVENT_ACTIONS, logFinancialEvent } from '../lib/auditLog'
 import {
@@ -315,105 +316,111 @@ export async function addLoanMutation(payload) {
     return null
   }
 
-  const snapshot = snapshotLoanCaches(targetUserId)
-  suppress('loans')
-  suppress('transactions')
-  const optimisticId = `optimistic-loan-${Date.now()}`
-  const optimisticTxnId = `optimistic-txn-disbursement-${Date.now()}`
-  const nowIso = new Date().toISOString()
-  const today = todayStr()
-
-  // ── Optimistic: loan card appears immediately ──────────────────────────────
-  optimisticallyInsertLoan({
-    ...payload,
-    id: optimisticId,
-    amount_settled: 0,
-    settled: false,
-    created_at: nowIso,
-    __optimistic: true,
-  }, targetUserId)
-
-  // ── Optimistic: disbursement transaction appears immediately ───────────────
-  optimisticallyUpsertTransactionInCache({
-    id: optimisticTxnId,
-    date: payload.loan_date || today,
-    created_at: nowIso,
-    type: payload.direction === 'given' ? 'expense' : 'income',
-    linked_loan_id: optimisticId,
-    amount: payload.amount,
-    description: payload.direction === 'given'
-      ? `Loan given to ${payload.counterparty}`
-      : `Loan taken from ${payload.counterparty}`,
-    category: 'loans',
-    investment_vehicle: null,
-    is_repayment: false,
-    payment_mode: 'other',
-    notes: payload.note || null,
-    is_recurring: false,
-    recurrence: null,
-    next_run_date: null,
-    source_transaction_id: null,
-    is_auto_generated: false,
-    __optimistic: true,
-  }, targetUserId)
-
-  try {
-    // create_loan RPC atomically creates the loan + disbursement transaction
-    const created = await addLoan(payload)
-    await queryClient.cancelQueries({ queryKey: ['loans'] })
+  return withOptimisticGuard(['loans'], async (tempId) => {
     await queryClient.cancelQueries({ queryKey: ['transactions'] })
     await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-    // Replace optimistic loan with real row
-    optimisticallyDeleteLoan(optimisticId, targetUserId)
-    optimisticallyInsertLoan(created, targetUserId)
+    const snapshot = snapshotLoanCaches(targetUserId)
+    suppress('loans')
+    suppress('transactions')
+    const optimisticId = payload?.id ?? tempId
+    const optimisticTxnId = crypto.randomUUID()
+    const nowIso = new Date().toISOString()
+    const today = todayStr()
 
-    // ALWAYS remove the optimistic disbursement txn by its ID to prevent ghost txns
-    for (const key of [['transactions'], ['transactionsRecent']]) {
-      const data = queryClient.getQueryData(key)
-      if (Array.isArray(data)) {
-        queryClient.setQueryData(key, data.filter(t => t.id !== optimisticTxnId))
+    // ── Optimistic: loan card appears immediately ────────────────────────────
+    optimisticallyInsertLoan({
+      ...payload,
+      id: optimisticId,
+      amount_settled: 0,
+      settled: false,
+      created_at: nowIso,
+      __optimistic: true,
+    }, targetUserId)
+
+    // ── Optimistic: disbursement transaction appears immediately ─────────────
+    optimisticallyUpsertTransactionInCache({
+      id: optimisticTxnId,
+      date: payload.loan_date || today,
+      created_at: nowIso,
+      type: payload.direction === 'given' ? 'expense' : 'income',
+      linked_loan_id: optimisticId,
+      amount: payload.amount,
+      description: payload.direction === 'given'
+        ? `Loan given to ${payload.counterparty}`
+        : `Loan taken from ${payload.counterparty}`,
+      category: 'loans',
+      investment_vehicle: null,
+      is_repayment: false,
+      payment_mode: 'other',
+      notes: payload.note || null,
+      is_recurring: false,
+      recurrence: null,
+      next_run_date: null,
+      source_transaction_id: null,
+      is_auto_generated: false,
+      __optimistic: true,
+    }, targetUserId)
+
+    let serverCommitted = false
+    try {
+      // create_loan RPC atomically creates the loan + disbursement transaction
+      const created = await addLoan({ ...payload, id: optimisticId })
+      serverCommitted = true
+      await queryClient.cancelQueries({ queryKey: ['loans'] })
+      await queryClient.cancelQueries({ queryKey: ['transactions'] })
+      await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
+
+      // Replace optimistic loan with real row
+      optimisticallyDeleteLoan(optimisticId, targetUserId)
+      optimisticallyInsertLoan(created, targetUserId)
+
+      // Clean up the optimistic disbursement txn so there is no ghost entry.
+      optimisticallyDeleteTransactionFromCache(optimisticTxnId, targetUserId)
+      optimisticallyDeleteTransactionsByLoanId(optimisticId, targetUserId)
+
+      // Insert real transaction if one was returned
+      const realTxnId = created._disbursement_txn_id
+      if (realTxnId) {
+        optimisticallyUpsertTransactionInCache({
+          id: realTxnId,
+          date: payload.loan_date || today,
+          created_at: nowIso,
+          type: payload.direction === 'given' ? 'expense' : 'income',
+          linked_loan_id: created.id,
+          amount: payload.amount,
+          description: payload.direction === 'given'
+            ? `Loan given to ${payload.counterparty}`
+            : `Loan taken from ${payload.counterparty}`,
+          category: 'loans',
+          investment_vehicle: null,
+          is_repayment: false,
+          payment_mode: 'other',
+          notes: payload.note || null,
+          is_recurring: false,
+          recurrence: null,
+          next_run_date: null,
+          source_transaction_id: null,
+          is_auto_generated: false,
+        }, targetUserId)
       }
-    }
-    // Also clean up by optimistic loan ID for good measure
-    optimisticallyDeleteTransactionsByLoanId(optimisticId, targetUserId)
 
-    // Insert real transaction if one was returned
-    const realTxnId = created._disbursement_txn_id
-    if (realTxnId) {
-      optimisticallyUpsertTransactionInCache({
-        id: realTxnId,
-        date: payload.loan_date || today,
-        created_at: nowIso,
-        type: payload.direction === 'given' ? 'expense' : 'income',
-        linked_loan_id: created.id,
-        amount: payload.amount,
-        description: payload.direction === 'given'
-          ? `Loan given to ${payload.counterparty}`
-          : `Loan taken from ${payload.counterparty}`,
-        category: 'loans',
-        investment_vehicle: null,
-        is_repayment: false,
-        payment_mode: 'other',
-        notes: payload.note || null,
-        is_recurring: false,
-        recurrence: null,
-        next_run_date: null,
-        source_transaction_id: null,
-        is_auto_generated: false,
-      }, targetUserId)
+      refreshLoanAndTransactionCachesInBackground({
+        invalidateLoanFn: invalidateLoanCache,
+        invalidateTransactionFn: invalidateTransactionCache,
+        scope: 'loans post-add refresh',
+      })
+      return created
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLoanCache, invalidateTransactionCache],
+        scope: 'loans add',
+      })
     }
-
-    refreshLoanAndTransactionCachesInBackground({
-      invalidateLoanFn: invalidateLoanCache,
-      invalidateTransactionFn: invalidateTransactionCache,
-      scope: 'loans post-add refresh',
-    })
-    return created
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    throw error
-  }
+  })
 }
 
 export async function recordLoanPaymentMutation({ loan, paymentAmount, id, paidOn = null, paymentMode = null }) {
@@ -426,88 +433,106 @@ export async function recordLoanPaymentMutation({ loan, paymentAmount, id, paidO
     return null
   }
 
-  const snapshot = snapshotLoanCaches(targetUserId)
-  const key = loan.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
-  const prev = queryClient.getQueryData(key)
-  if (Array.isArray(prev)) {
-    queryClient.setQueryData(key, prev.map((row) =>
-      row?.id === loan.id
-        ? { ...row, amount_settled: (Math.round(Number(row.amount_settled) * 100) + Math.round(Number(paymentAmount) * 100)) / 100, __optimistic: true }
-        : row
-    ))
-  }
-
-  try {
-    const result = await recordPayment(loan.id, paymentAmount, id, paidOn, paymentMode)
-    suppress('loans')
-    suppress('transactions')
-    await queryClient.cancelQueries({ queryKey: ['loans'] })
+  return withOptimisticGuard(['loans'], async (tempId) => {
     await queryClient.cancelQueries({ queryKey: ['transactions'] })
     await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-    const rpcRow = Array.isArray(result) ? result[0] : result
-    const fullSettled = rpcRow?.fully_settled
-
-    // If fully settled, move from active to settled cache
-    if (fullSettled) {
-      const activeData = queryClient.getQueryData(key)
-      if (Array.isArray(activeData)) {
-        queryClient.setQueryData(key, activeData.filter((row) => row?.id !== loan.id))
-      }
-      const settledData = queryClient.getQueryData(LOAN_SETTLED_KEY(targetUserId))
-      if (Array.isArray(settledData)) {
-        queryClient.setQueryData(LOAN_SETTLED_KEY(targetUserId), [
-          { ...loan, amount_settled: loan.amount, settled: true },
-          ...settledData.filter((row) => row?.id !== loan.id),
-        ])
-      }
-    } else {
-      // Update the settled amount with server value
-      const activeData = queryClient.getQueryData(key)
-      if (Array.isArray(activeData)) {
-        queryClient.setQueryData(key, activeData.map((row) =>
-          row?.id === loan.id
-            ? { ...row, amount_settled: rpcRow?.new_amount_settled ?? row.amount_settled, __optimistic: false }
-            : row
-        ))
-      }
+    const snapshot = snapshotLoanCaches(targetUserId)
+    suppress('loans')
+    suppress('transactions')
+    const key = loan.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
+    const prev = queryClient.getQueryData(key)
+    if (Array.isArray(prev)) {
+      queryClient.setQueryData(key, prev.map((row) =>
+        row?.id === loan.id
+          ? {
+              ...row,
+              amount_settled: toRupees(fromRupees(row.amount_settled) + fromRupees(paymentAmount)),
+              __optimistic: true,
+            }
+          : row
+      ))
     }
 
-    // Optimistically inject the created transaction
-    const txnId = rpcRow?.transaction_id || `optimistic-txn-loan-${Date.now()}`
-    optimisticallyUpsertTransactionInCache({
-      id: txnId,
-      date: paidOn || todayStr(),
-      created_at: new Date().toISOString(),
-      type: loan.direction === 'given' ? 'income' : 'expense',
-      linked_loan_id: loan.id,
-      amount: paymentAmount,
-      description: `Loan payment: ${loan.counterparty}`,
-      category: 'loans',
-      investment_vehicle: null,
-      is_repayment: true,
-      payment_mode: paymentMode || 'other',
-      notes: null,
-      is_recurring: false,
-      recurrence: null,
-      next_run_date: null,
-      source_transaction_id: null,
-      is_auto_generated: false,
-    }, targetUserId)
+    let serverCommitted = false
+    try {
+      const result = await recordPayment(loan.id, paymentAmount, id, paidOn, paymentMode)
+      serverCommitted = true
+      suppress('loans')
+      suppress('transactions')
+      await queryClient.cancelQueries({ queryKey: ['loans'] })
+      await queryClient.cancelQueries({ queryKey: ['transactions'] })
+      await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-    hapticSuccess()
+      const rpcRow = Array.isArray(result) ? result[0] : result
+      const fullSettled = rpcRow?.fully_settled
 
-    refreshLoanAndTransactionCachesInBackground({
-      invalidateLoanFn: invalidateLoanCache,
-      invalidateTransactionFn: invalidateTransactionCache,
-      scope: 'loans post-payment refresh',
-    })
+      // If fully settled, move from active to settled cache
+      if (fullSettled) {
+        const activeData = queryClient.getQueryData(key)
+        if (Array.isArray(activeData)) {
+          queryClient.setQueryData(key, activeData.filter((row) => row?.id !== loan.id))
+        }
+        const settledData = queryClient.getQueryData(LOAN_SETTLED_KEY(targetUserId))
+        if (Array.isArray(settledData)) {
+          queryClient.setQueryData(LOAN_SETTLED_KEY(targetUserId), [
+            { ...loan, amount_settled: loan.amount, settled: true },
+            ...settledData.filter((row) => row?.id !== loan.id),
+          ])
+        }
+      } else {
+        // Update the settled amount with server value
+        const activeData = queryClient.getQueryData(key)
+        if (Array.isArray(activeData)) {
+          queryClient.setQueryData(key, activeData.map((row) =>
+            row?.id === loan.id
+              ? { ...row, amount_settled: rpcRow?.new_amount_settled ?? row.amount_settled, __optimistic: false }
+              : row
+          ))
+        }
+      }
 
-    return result
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    throw error
-  }
+      // Optimistically inject the created transaction
+      const txnId = rpcRow?.transaction_id || tempId
+      optimisticallyUpsertTransactionInCache({
+        id: txnId,
+        date: paidOn || todayStr(),
+        created_at: new Date().toISOString(),
+        type: loan.direction === 'given' ? 'income' : 'expense',
+        linked_loan_id: loan.id,
+        amount: paymentAmount,
+        description: `Loan payment: ${loan.counterparty}`,
+        category: 'loans',
+        investment_vehicle: null,
+        is_repayment: true,
+        payment_mode: paymentMode || 'other',
+        notes: null,
+        is_recurring: false,
+        recurrence: null,
+        next_run_date: null,
+        source_transaction_id: null,
+        is_auto_generated: false,
+      }, targetUserId)
+
+      hapticSuccess()
+
+      refreshLoanAndTransactionCachesInBackground({
+        invalidateLoanFn: invalidateLoanCache,
+        invalidateTransactionFn: invalidateTransactionCache,
+        scope: 'loans post-payment refresh',
+      })
+
+      return result
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLoanCache, invalidateTransactionCache],
+        scope: 'loans recordPayment',
+      })
+    }
+  })
 }
 
 // Removes one repayment entry and takes its amount off what has been repaid.
@@ -520,21 +545,23 @@ export async function undoLoanPaymentMutation(transactionId) {
   }
   if (!transactionId) throw new Error('Payment is required.')
 
-  const { data: result, error } = await supabase.rpc('undo_loan_payment', {
-    p_transaction_id: transactionId,
-    p_user_id: targetUserId,
-  })
-  if (error) throw error
+  return withOptimisticGuard(['loans'], async () => {
+    const { data: result, error } = await supabase.rpc('undo_loan_payment', {
+      p_transaction_id: transactionId,
+      p_user_id: targetUserId,
+    })
+    if (error) throw error
 
-  suppress('loans')
-  suppress('transactions')
-  optimisticallyDeleteTransactionFromCache(transactionId, targetUserId)
-  refreshLoanAndTransactionCachesInBackground({
-    invalidateLoanFn: invalidateLoanCache,
-    invalidateTransactionFn: invalidateTransactionCache,
-    scope: 'loans post-undo refresh',
+    suppress('loans')
+    suppress('transactions')
+    optimisticallyDeleteTransactionFromCache(transactionId, targetUserId)
+    refreshLoanAndTransactionCachesInBackground({
+      invalidateLoanFn: invalidateLoanCache,
+      invalidateTransactionFn: invalidateTransactionCache,
+      scope: 'loans post-undo refresh',
+    })
+    return result
   })
-  return result
 }
 
 export async function updateLoanMutation(id, updates) {
@@ -547,47 +574,56 @@ export async function updateLoanMutation(id, updates) {
     return null
   }
 
-  const snapshot = snapshotLoanCaches(targetUserId)
-  suppress('loans')
+  return withOptimisticGuard(['loans'], async () => {
+    const snapshot = snapshotLoanCaches(targetUserId)
+    suppress('loans')
 
-  // Optimistic: update in the correct cache bucket
-  const cachedLoan = getLoanFromCacheById(id, targetUserId)
-  if (cachedLoan) {
-    const key = cachedLoan.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
-    const prev = queryClient.getQueryData(key)
-    if (Array.isArray(prev)) {
-      queryClient.setQueryData(key, prev.map(row => row?.id === id ? { ...row, ...updates } : row))
-    }
-  }
-
-  try {
-    const updated = await updateLoan(id, updates)
-    await queryClient.cancelQueries({ queryKey: ['loans'] })
-
-    const oldKey = cachedLoan?.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
-    const newKey = updated.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
-
-    if (updated.settled) {
-      optimisticallyDeleteLoan(id, targetUserId)
-    } else if (oldKey !== newKey) {
-      const oldData = queryClient.getQueryData(oldKey)
-      if (Array.isArray(oldData)) queryClient.setQueryData(oldKey, oldData.filter(row => row?.id !== id))
-      optimisticallyInsertLoan(updated, targetUserId)
-    } else {
-      const data = queryClient.getQueryData(newKey)
-      if (Array.isArray(data)) queryClient.setQueryData(newKey, data.map(row => row?.id === id ? updated : row))
+    // Optimistic: update in the correct cache bucket
+    const cachedLoan = getLoanFromCacheById(id, targetUserId)
+    if (cachedLoan) {
+      const key = cachedLoan.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
+      const prev = queryClient.getQueryData(key)
+      if (Array.isArray(prev)) {
+        queryClient.setQueryData(key, prev.map(row => row?.id === id ? { ...row, ...updates } : row))
+      }
     }
 
-    refreshLoanAndTransactionCachesInBackground({
-      invalidateLoanFn: invalidateLoanCache,
-      invalidateTransactionFn: invalidateTransactionCache,
-      scope: 'loans post-update refresh',
-    })
-    return updated
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    throw error
-  }
+    let serverCommitted = false
+    try {
+      const updated = await updateLoan(id, updates)
+      serverCommitted = true
+      await queryClient.cancelQueries({ queryKey: ['loans'] })
+
+      const oldKey = cachedLoan?.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
+      const newKey = updated.direction === 'given' ? LOAN_ACTIVE_GIVEN_KEY(targetUserId) : LOAN_ACTIVE_TAKEN_KEY(targetUserId)
+
+      if (updated.settled) {
+        optimisticallyDeleteLoan(id, targetUserId)
+      } else if (oldKey !== newKey) {
+        const oldData = queryClient.getQueryData(oldKey)
+        if (Array.isArray(oldData)) queryClient.setQueryData(oldKey, oldData.filter(row => row?.id !== id))
+        optimisticallyInsertLoan(updated, targetUserId)
+      } else {
+        const data = queryClient.getQueryData(newKey)
+        if (Array.isArray(data)) queryClient.setQueryData(newKey, data.map(row => row?.id === id ? updated : row))
+      }
+
+      refreshLoanAndTransactionCachesInBackground({
+        invalidateLoanFn: invalidateLoanCache,
+        invalidateTransactionFn: invalidateTransactionCache,
+        scope: 'loans post-update refresh',
+      })
+      return updated
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        invalidators: [invalidateLoanCache, invalidateTransactionCache],
+        scope: 'loans update',
+      })
+    }
+  })
 }
 
 export async function deleteLoanMutation(id) {
@@ -600,27 +636,42 @@ export async function deleteLoanMutation(id) {
     return false
   }
 
-  const cachedLoan = getLoanFromCacheById(id, targetUserId)
-  const snapshot = snapshotLoanCaches(targetUserId)
-  suppress('loans')
-  optimisticallyDeleteLoan(id, targetUserId)
-  const deletedTxnIds = optimisticallyDeleteTransactionsByLoanId(id, targetUserId)
+  return withOptimisticGuard(['loans'], async () => {
+    await queryClient.cancelQueries({ queryKey: ['transactions'] })
+    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-  try {
-    await deleteLoan(id, cachedLoan)
-    await queryClient.cancelQueries({ queryKey: ['loans'] })
+    const cachedLoan = getLoanFromCacheById(id, targetUserId)
+    const snapshot = snapshotLoanCaches(targetUserId)
+    suppress('loans')
+    suppress('transactions')
     optimisticallyDeleteLoan(id, targetUserId)
-    optimisticallyDeleteTransactionsByLoanId(id, targetUserId)
+    const deletedTxnIds = optimisticallyDeleteTransactionsByLoanId(id, targetUserId)
 
-    refreshLoanAndTransactionCachesInBackground({
-      invalidateLoanFn: invalidateLoanCache,
-      invalidateTransactionFn: invalidateTransactionCache,
-      scope: 'loans post-delete refresh',
-    })
-    return true
-  } catch (error) {
-    restoreCacheSnapshot(snapshot)
-    for (const txnId of (deletedTxnIds || [])) inFlightDeletedTxnIds.delete(txnId)
-    throw error
-  }
+    let serverCommitted = false
+    try {
+      await deleteLoan(id, cachedLoan)
+      serverCommitted = true
+      await queryClient.cancelQueries({ queryKey: ['loans'] })
+      optimisticallyDeleteLoan(id, targetUserId)
+      optimisticallyDeleteTransactionsByLoanId(id, targetUserId)
+
+      refreshLoanAndTransactionCachesInBackground({
+        invalidateLoanFn: invalidateLoanCache,
+        invalidateTransactionFn: invalidateTransactionCache,
+        scope: 'loans post-delete refresh',
+      })
+      return true
+    } catch (error) {
+      return recoverOrRollbackOptimisticMutation({
+        error,
+        serverCommitted,
+        snapshot,
+        onRollback: () => {
+          for (const txnId of (deletedTxnIds || [])) inFlightDeletedTxnIds.delete(txnId)
+        },
+        invalidators: [invalidateLoanCache, invalidateTransactionCache],
+        scope: 'loans delete',
+      })
+    }
+  })
 }
