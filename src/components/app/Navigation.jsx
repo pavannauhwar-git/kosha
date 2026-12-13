@@ -11,6 +11,7 @@ import { ROUTE_PRELOADERS } from './AppRoutes'
 import { TRANSACTION_LIST_COLUMNS, TRANSACTION_INSIGHTS_COLUMNS, fetchMonthSummary, fetchYearSummary } from '../../hooks/useTransactions'
 import { LIABILITY_PENDING_QUERY_KEY, LIABILITY_MONTH_QUERY_KEY, fetchLiabilitiesByPaid, fetchLiabilitiesForMonth } from '../../hooks/useLiabilities'
 import { LOAN_ACTIVE_GIVEN_KEY, fetchLoans } from '../../hooks/useLoans'
+import { isMissingTableError } from '../../hooks/useReconciliationReviews'
 
 export const NAV = [
   { path: '/', label: 'Home', Icon: House, match: ['/'] },
@@ -225,21 +226,7 @@ export function useRouteIntentPrefetch() {
               .eq('user_id', activeUserId)
 
             if (error) {
-              const message = String(error?.message || '').toLowerCase()
-              const details = String(error?.details || '').toLowerCase()
-              const code = String(error?.code || '').toUpperCase()
-              const status = Number(error?.status || 0)
-              const missingTable = (
-                message.includes('reconciliation_reviews') ||
-                details.includes('reconciliation_reviews') ||
-                (message.includes('relation') && message.includes('does not exist')) ||
-                (details.includes('relation') && details.includes('does not exist')) ||
-                code === '42P01' ||
-                code === 'PGRST205' ||
-                status === 404
-              )
-
-              if (missingTable) return { rows: [], unavailable: true }
+              if (isMissingTableError(error)) return { rows: [], unavailable: true }
               throw error
             }
 

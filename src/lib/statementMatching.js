@@ -1,4 +1,4 @@
-import { normalizeText } from './bugReportUtils.js'
+import { normalizeText } from './textUtils.js'
 import { dateDistanceDays } from './dayKey.js'
 
 const NOISE_TOKENS = new Set([

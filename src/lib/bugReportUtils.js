@@ -1,6 +1,6 @@
-export function normalizeText(v) {
-  return String(v || '').toLowerCase().replace(/\s+/g, ' ').trim()
-}
+import { normalizeText } from './textUtils.js'
+
+export const RUNTIME_PREFILL_KEY = 'kosha-runtime-bug-prefill'
 
 export function buildFingerprint({ route, severity, title, description }) {
   const base = [
@@ -38,23 +38,6 @@ export function fileSizeLabel(bytes) {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
   return `${bytes} B`
-}
-
-export async function isValidImageMagicBytes(file) {
-  if (!file) return false
-  try {
-    const buffer = await file.slice(0, 12).arrayBuffer()
-    const bytes = new Uint8Array(buffer)
-    const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('')
-
-    if (hex.startsWith('ffd8')) return true // JPEG
-    if (hex.startsWith('89504e47')) return true // PNG
-    if (hex.startsWith('52494646') && hex.slice(16, 24) === '57454250') return true // WebP
-
-    return false
-  } catch {
-    return false
-  }
 }
 
 export async function compressImage(file) {

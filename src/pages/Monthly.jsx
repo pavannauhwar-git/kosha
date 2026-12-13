@@ -12,6 +12,7 @@ import BudgetSheet from '../components/categories/BudgetSheet'
 import { fmt } from '../lib/utils'
 import { bandTextClass, scoreRiskBand } from '../lib/insightBands'
 import { MONTH_NAMES } from '../lib/constants'
+import { MONTH_FILTER_MIN_YEAR, MONTH_FILTER_MAX_YEAR } from '../lib/dateUtils'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
@@ -30,8 +31,6 @@ import { netCashflow, projectMonthClose, sumAmounts, PROJECTION_MIN_DAYS } from 
 import { useLiabilitiesByMonth } from '../hooks/useLiabilities'
 
 
-const MIN_NAV_YEAR = 1900
-const MAX_NAV_YEAR = 2100
 const MONTHLY_MERCHANT_COLUMNS = 'id, date, type, amount, description, is_repayment'
 
 function toPctDelta(current, previous) {
@@ -507,8 +506,8 @@ export default function Monthly() {
         mode="month"
         month={month}
         year={year}
-        minYear={MIN_NAV_YEAR}
-        maxYear={MAX_NAV_YEAR}
+        minYear={MONTH_FILTER_MIN_YEAR}
+        maxYear={MONTH_FILTER_MAX_YEAR}
         onSelectMonthYear={({ month: selectedMonth, year: selectedYear }) => {
           const prevOrder = year * 12 + month
           const nextOrder = selectedYear * 12 + selectedMonth

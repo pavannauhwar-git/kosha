@@ -9,6 +9,8 @@ import { savingsRate as computeSavingsRate, formatSavingsRate, netCashflow } fro
 import { bandTextClass, scoreHealthBand, scoreRiskBand } from '../lib/insightBands'
 import PageHeaderPage from '../components/layout/PageHeaderPage'
 import { MONTH_SHORT } from '../lib/constants'
+import { MONTH_FILTER_MIN_YEAR, MONTH_FILTER_MAX_YEAR } from '../lib/dateUtils'
+import { safeNumber, clampNumber } from '../lib/safeNumber'
 import { useNavigate } from 'react-router-dom'
 import SkeletonLayout from '../components/common/SkeletonLayout'
 import PickerNavigator from '../components/common/PickerNavigator'
@@ -33,19 +35,6 @@ function ChartSkeleton({ height = 'h-[200px]' }) {
   return <div className={`card p-4 ${height} flex items-center justify-center`}><div className="h-3 w-32 rounded-full shimmer opacity-60" /></div>
 }
 
-const MIN_NAV_YEAR = 1900
-const MAX_NAV_YEAR = 2100
-
-function toFiniteNumber(value) {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
-
-function clampNumber(value, min, max) {
-  if (!Number.isFinite(value)) return min
-  return Math.min(max, Math.max(min, value))
-}
-
 // ── Main page ─────────────────────────────────────────────────────────────
 export default function Analytics() {
   const navigate = useNavigate()
@@ -63,11 +52,11 @@ export default function Analytics() {
   const flowTrendData = useMemo(() => (data?.monthly || [])
     .map((m, i) => ({
       name: MONTH_SHORT[i],
-      Income: Math.round(toFiniteNumber(m?.income)),
-      Repayments: Math.round(toFiniteNumber(m?.repayments)),
-      Spent: Math.round(toFiniteNumber(m?.expense)),
-      Invested: Math.round(toFiniteNumber(m?.investment)),
-      Outflow: Math.round(toFiniteNumber(m?.expense) + toFiniteNumber(m?.investment)),
+      Income: Math.round(safeNumber(m?.income)),
+      Repayments: Math.round(safeNumber(m?.repayments)),
+      Spent: Math.round(safeNumber(m?.expense)),
+      Invested: Math.round(safeNumber(m?.investment)),
+      Outflow: Math.round(safeNumber(m?.expense) + safeNumber(m?.investment)),
     })), [data?.monthly])
 
   const surplusData = useMemo(() => (data?.monthly || [])
@@ -77,44 +66,44 @@ export default function Analytics() {
     })), [data?.monthly])
 
   const yoyYears = useMemo(() => {
-    const startYear = Math.max(MIN_NAV_YEAR, year - 7)
+    const startYear = Math.max(MONTH_FILTER_MIN_YEAR, year - 7)
     return Array.from({ length: year - startYear + 1 }, (_, index) => startYear + index)
-      .filter((value) => value >= MIN_NAV_YEAR && value <= MAX_NAV_YEAR)
+      .filter((value) => value >= MONTH_FILTER_MIN_YEAR && value <= MONTH_FILTER_MAX_YEAR)
   }, [year])
 
   const allCatEntries = useMemo(() => Object.entries(data?.byCategory || {})
-    .map(([key, value]) => [key, toFiniteNumber(value)])
+    .map(([key, value]) => [key, safeNumber(value)])
     .filter(([, value]) => value > 0)
     .sort((a, b) => b[1] - a[1]), [data?.byCategory])
   const categoryLabel = useCategoryLabel()
   const scenarioCategories = useMemo(() => allCatEntries.map(([id, value]) => ({
     id,
     label: categoryLabel(id),
-    value: toFiniteNumber(value),
+    value: safeNumber(value),
   })), [allCatEntries, categoryLabel])
 
   const vehicleData = useMemo(
     () => Object.entries(data?.byVehicle || {})
-      .map(([key, value]) => [key, toFiniteNumber(value)])
+      .map(([key, value]) => [key, safeNumber(value)])
       .filter(([, value]) => value > 0)
       .sort((a, b) => b[1] - a[1]),
     [data?.byVehicle]
   )
 
   const yearSummaryCard = useMemo(() => {
-    const income = toFiniteNumber(data?.totalIncome)
-    const expense = toFiniteNumber(data?.totalExpense)
-    const investment = toFiniteNumber(data?.totalInvestment)
+    const income = safeNumber(data?.totalIncome)
+    const expense = safeNumber(data?.totalExpense)
+    const investment = safeNumber(data?.totalInvestment)
     const outflow = expense + investment
     const net = netCashflow({ income, repayments: data?.totalRepayments, expense, investment })
     const savingsRate = computeSavingsRate(income, expense)
 
     const monthlyRows = (data?.monthly || [])
       .map((row) => ({
-        income: toFiniteNumber(row?.income),
-        repayments: toFiniteNumber(row?.repayments),
-        expense: toFiniteNumber(row?.expense),
-        investment: toFiniteNumber(row?.investment),
+        income: safeNumber(row?.income),
+        repayments: safeNumber(row?.repayments),
+        expense: safeNumber(row?.expense),
+        investment: safeNumber(row?.investment),
       }))
 
     const { positive: positiveMonths, active: activeMonths } = positiveMonthCount(monthlyRows)
@@ -134,10 +123,10 @@ export default function Analytics() {
   const yearHealthSignal = useMemo(() => {
     const monthlyRows = (data?.monthly || [])
       .map((row) => ({
-        income: toFiniteNumber(row?.income),
-        repayments: toFiniteNumber(row?.repayments),
-        expense: toFiniteNumber(row?.expense),
-        investment: toFiniteNumber(row?.investment),
+        income: safeNumber(row?.income),
+        repayments: safeNumber(row?.repayments),
+        expense: safeNumber(row?.expense),
+        investment: safeNumber(row?.investment),
       }))
       .filter(isActiveMonth)
 
@@ -176,7 +165,7 @@ export default function Analytics() {
   }, [data?.monthly, data?.avgSavings])
 
   const expenseConcentrationSignal = useMemo(() => {
-    const totalExpense = toFiniteNumber(data?.totalExpense)
+    const totalExpense = safeNumber(data?.totalExpense)
     if (totalExpense <= 0) return null
 
     // The top three of three or fewer categories is always 100%.
@@ -219,18 +208,18 @@ export default function Analytics() {
         label={year}
         onPrev={() => {
           setPageDirection(-1)
-          setYear((y) => Math.max(MIN_NAV_YEAR, y - 1))
+          setYear((y) => Math.max(MONTH_FILTER_MIN_YEAR, y - 1))
         }}
         onNext={() => {
           setPageDirection(1)
-          setYear((y) => Math.min(MAX_NAV_YEAR, y + 1))
+          setYear((y) => Math.min(MONTH_FILTER_MAX_YEAR, y + 1))
         }}
         mode="year"
         year={year}
-        minYear={MIN_NAV_YEAR}
-        maxYear={MAX_NAV_YEAR}
+        minYear={MONTH_FILTER_MIN_YEAR}
+        maxYear={MONTH_FILTER_MAX_YEAR}
         onSelectYear={(selectedYear) => {
-          const clamped = Math.min(MAX_NAV_YEAR, Math.max(MIN_NAV_YEAR, selectedYear))
+          const clamped = Math.min(MONTH_FILTER_MAX_YEAR, Math.max(MONTH_FILTER_MIN_YEAR, selectedYear))
           if (clamped !== year) setPageDirection(clamped > year ? 1 : -1)
           setYear(clamped)
         }}

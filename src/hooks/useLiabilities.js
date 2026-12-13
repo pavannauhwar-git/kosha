@@ -1,6 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { queryClient } from '../lib/queryClient.js'
+import {
+  runInBackground,
+  refreshCachesInBackground,
+  snapshotEntityAndTransactionCaches,
+  restoreCacheSnapshot,
+} from '../lib/queryCacheHelpers.js'
 import { getAuthUserId } from '../lib/authStore.js';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore.js'
 import { suppress, withOptimisticGuard } from '../lib/mutationGuard.js'
@@ -24,12 +30,6 @@ export const LIABILITY_MONTH_QUERY_KEY = (year, month, targetUserId) => ['liabil
 const LIABILITY_COLUMNS =
   'id, user_id, description, amount, due_date, is_recurring, recurrence, paid, linked_transaction_id, payment_mode, paid_at, payment_txn_created'
 export const MONTH_LIABILITY_COLUMNS = 'id, description, amount, due_date, paid, is_recurring, recurrence, linked_transaction_id, payment_mode'
-
-function runInBackground(promise, scope) {
-  void promise.catch((error) => {
-    console.warn(`[Kosha] ${scope} background refresh failed`, error)
-  })
-}
 
 export async function invalidateLiabilityCache() {
   suppress('liabilities')
@@ -273,62 +273,15 @@ function sortLiabilitiesByDueDateAsc(rows) {
   return [...rows].sort((a, b) => String(a?.due_date || '').localeCompare(String(b?.due_date || '')))
 }
 
-function cloneCacheData(data) {
-  if (typeof globalThis.structuredClone === 'function') {
-    return globalThis.structuredClone(data)
-  }
-  return JSON.parse(JSON.stringify(data))
-}
-
 function snapshotLiabilityCaches(targetUserId) {
-  const snap = [
-    [LIABILITY_PENDING_QUERY_KEY(targetUserId), cloneCacheData(queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(targetUserId)) || [])],
-    [LIABILITY_PAID_QUERY_KEY(targetUserId), cloneCacheData(queryClient.getQueryData(LIABILITY_PAID_QUERY_KEY(targetUserId)) || [])],
-  ]
-
-  // Snapshot running balance
-  const balanceKey = balanceAsOfKey(todayStr(), targetUserId)
-  const balanceData = queryClient.getQueryData(balanceKey)
-  if (typeof balanceData !== 'undefined') {
-    snap.push([balanceKey, cloneCacheData(balanceData)])
-  }
-
-  // Snapshot month keys for any transactions that might be adjusted
-  const monthKeys = new Set()
-  for (const family of [['transactions'], ['transactionsRecent']]) {
-    const entries = queryClient.getQueriesData({ queryKey: family })
-    for (const [key, data] of entries) {
-      snap.push([key, cloneCacheData(data ?? null)])
-      if (Array.isArray(data)) {
-        for (const txn of data) {
-          if (txn?.date) {
-            const [yStr, mStr] = String(txn.date).split('-')
-            const year = Number(yStr)
-            const month = Number(mStr)
-            if (year && month) {
-              monthKeys.add(JSON.stringify(['month', year, month, targetUserId]))
-            }
-          }
-        }
-      }
-    }
-  }
-
-  for (const mKeyStr of monthKeys) {
-    const mKey = JSON.parse(mKeyStr)
-    const mData = queryClient.getQueryData(mKey)
-    if (typeof mData !== 'undefined') {
-      snap.push([mKey, cloneCacheData(mData)])
-    }
-  }
-
-  return snap
-}
-
-function restoreLiabilitySnapshot(snapshot) {
-  for (const [key, data] of snapshot) {
-    queryClient.setQueryData(key, data)
-  }
+  return snapshotEntityAndTransactionCaches({
+    primaryKeys: [
+      LIABILITY_PENDING_QUERY_KEY(targetUserId),
+      LIABILITY_PAID_QUERY_KEY(targetUserId),
+    ],
+    targetUserId,
+    balanceKey: balanceAsOfKey(todayStr(), targetUserId),
+  })
 }
 
 export function optimisticallyInsertPendingLiability(liability, targetUserId) {
@@ -403,13 +356,7 @@ export function optimisticallyDeleteLiabilityFromCache(id, targetUserId) {
 }
 
 function refreshLiabilityAndTransactionCachesInBackground({ invalidateLiabilityFn, invalidateTransactionFn, scope }) {
-  runInBackground(
-    Promise.all([
-      invalidateLiabilityFn(),
-      invalidateTransactionFn(),
-    ]),
-    scope
-  )
+  refreshCachesInBackground([invalidateLiabilityFn, invalidateTransactionFn], scope)
 }
 
 export async function addLiabilityMutation(payload, __testOverrides = null) {
@@ -457,7 +404,7 @@ export async function addLiabilityMutation(payload, __testOverrides = null) {
       })
       return created
     } catch (error) {
-      restoreLiabilitySnapshot(snapshot)
+      restoreCacheSnapshot(snapshot)
       throw error
     }
   })
@@ -541,7 +488,7 @@ export async function markLiabilityPaidMutation(input, __testOverrides = null) {
       // would visually un-pay a bill that is actually paid — reconcile via a
       // background refetch instead.
       if (!serverCommitted) {
-        restoreLiabilitySnapshot(snapshot)
+        restoreCacheSnapshot(snapshot)
         throw error
       }
       console.warn('[Kosha] markLiabilityPaid: post-commit step failed; refetching instead of rolling back', error)
@@ -645,7 +592,7 @@ export async function updateLiabilityMutation(id, updates) {
     })
     return updated
   } catch (error) {
-    restoreLiabilitySnapshot(snapshot)
+    restoreCacheSnapshot(snapshot)
     throw error
   }
 }
@@ -688,7 +635,7 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
       })
       return true
     } catch (error) {
-      restoreLiabilitySnapshot(snapshot)
+      restoreCacheSnapshot(snapshot)
       throw error
     }
   })

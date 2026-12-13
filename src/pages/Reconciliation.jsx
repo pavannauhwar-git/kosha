@@ -94,9 +94,7 @@ export default function Reconciliation() {
   const saveTransaction = useAppMutation(saveTransactionMutation, { context: 'reconciliation:updateCategory' })
   const reportFalsePositiveMutation = useAppMutation(reportReconciliationFalsePositive, { context: 'reconciliation:reportMismatch' })
   const resetLearnedAliasesMutation = useAppMutation(clearLearnedReconciliationAliases, { context: 'reconciliation:resetAliases' })
-  // For `upsertReconciliationReview`, we have multiple contexts depending on the status (reviewed vs linked).
-  // We can either create two instances or pass context dynamically. Wait, `useAppMutation` context is fixed at hook creation.
-  // Let's create two:
+  // Separate instances bind static mutation contexts per review outcome.
   const saveReviewed = useAppMutation(upsertReconciliationReview, { context: 'reconciliation:saveReviewed' })
   const saveLinked = useAppMutation(upsertReconciliationReview, { context: 'reconciliation:saveLinked' })
 

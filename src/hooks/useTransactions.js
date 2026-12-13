@@ -1,7 +1,11 @@
-import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { queryClient, SEARCH_QUERY_GC_TIME } from '../lib/queryClient'
+import {
+  runInBackground,
+  snapshotCacheFamilies,
+  restoreCacheSnapshot,
+} from '../lib/queryCacheHelpers'
 import { getAuthUserId } from '../lib/authStore';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore'
 import { suppress } from '../lib/mutationGuard'
@@ -16,7 +20,7 @@ export const inFlightDeletedTxnIds = new Set()
 import { FINANCIAL_EVENT_ACTIONS, logFinancialEvent } from '../lib/auditLog'
 import { CATEGORIES, getAllCustomCategories, getCategoriesForType } from '../lib/categories'
 // ── Query key factories ───────────────────────────────────────────────────
-export const txnListKey  = (filters, targetUserId) => ['transactions', filters, targetUserId]
+export const txnListKey = (filters, targetUserId) => ['transactions', filters, targetUserId]
 export const txnCountKey = (filters, targetUserId) => ['txnCount', filters, targetUserId]
 export const transactionSignalAggregatesKey = (filters, targetUserId) => ['transactionSignalAggregates', filters, targetUserId]
 export const yearDailyExpenseTotalsKey = (year, targetUserId) => ['yearDailyExpenseTotals', year, targetUserId]
@@ -103,12 +107,6 @@ let recurringSyncPromise = null
 export function _resetRecurringSyncState() {
   lastRecurringSyncAt = 0
   recurringSyncPromise = null
-}
-
-function runInBackground(promise, scope) {
-  void promise.catch((error) => {
-    console.warn(`[Kosha] ${scope} background refresh failed`, error)
-  })
 }
 
 async function maybeGenerateRecurringTransactions(userId) {
@@ -244,6 +242,33 @@ function applyTransactionSearchFilter(query, search) {
   return query.or(clause)
 }
 
+export function applyTransactionFilters(query, {
+  type,
+  category,
+  vehicle,
+  paymentMode,
+  search,
+  startDate,
+  endDate,
+  linkedLoanId,
+  linkedBillId,
+  linkedSplitExpenseId,
+  linkedSplitSettlementId,
+} = {}) {
+  let q = query
+  if (type && type !== 'all') q = q.eq('type', type)
+  if (category) q = q.eq('category', category)
+  if (vehicle) q = q.eq('investment_vehicle', vehicle)
+  if (paymentMode) q = q.eq('payment_mode', paymentMode)
+  if (linkedLoanId) q = q.eq('linked_loan_id', linkedLoanId)
+  if (linkedBillId) q = q.eq('linked_bill_id', linkedBillId)
+  if (linkedSplitExpenseId) q = q.eq('linked_split_expense_id', linkedSplitExpenseId)
+  if (linkedSplitSettlementId) q = q.eq('linked_split_settlement_id', linkedSplitSettlementId)
+  if (startDate) q = q.gte('date', startDate)
+  if (endDate) q = q.lte('date', endDate)
+  if (search) q = applyTransactionSearchFilter(q, search)
+  return q
+}
 
 const scheduleTransactionRefresh = createDebouncedTask(refreshTransactionQueries, 80)
 
@@ -252,17 +277,6 @@ export async function invalidateCache() {
   // ~300-500ms later for the same mutation.
   suppress('transactions')
   return scheduleTransactionRefresh()
-}
-
-// ── Debounce hook ─────────────────────────────────────────────────────────
-
-export function useDebounce(value, ms = 300) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return debounced
 }
 
 function findTransactionInCache(id, targetUserId) {
@@ -343,7 +357,7 @@ export function useTransactions({ type, category, vehicle, paymentMode, search, 
         }
 
         const buildQuery = () => {
-          let q = supabase
+          const base = supabase
             .from('transactions')
             .select(selectedColumns)
             .in('user_id', allUserIds)
@@ -351,18 +365,10 @@ export function useTransactions({ type, category, vehicle, paymentMode, search, 
             .order('created_at', { ascending: false })
             .order('id',         { ascending: false })
 
-          if (type)     q = q.eq('type', type)
-          if (category) q = q.eq('category', category)
-          if (vehicle)  q = q.eq('investment_vehicle', vehicle)
-          if (paymentMode) q = q.eq('payment_mode', paymentMode)
-          if (linkedLoanId) q = q.eq('linked_loan_id', linkedLoanId)
-          if (linkedBillId) q = q.eq('linked_bill_id', linkedBillId)
-          if (linkedSplitExpenseId) q = q.eq('linked_split_expense_id', linkedSplitExpenseId)
-          if (linkedSplitSettlementId) q = q.eq('linked_split_settlement_id', linkedSplitSettlementId)
-          if (startDate) q = q.gte('date', startDate)
-          if (endDate)   q = q.lte('date', endDate)
-          if (search)   q = applyTransactionSearchFilter(q, search)
-          return q.abortSignal(signal)
+          return applyTransactionFilters(base, {
+            type, category, vehicle, paymentMode, search, startDate, endDate,
+            linkedLoanId, linkedBillId, linkedSplitExpenseId, linkedSplitSettlementId,
+          }).abortSignal(signal)
         }
 
         const maxRows = Number(limit) > 0 ? Number(limit) : Infinity
@@ -395,22 +401,16 @@ export function useTransactions({ type, category, vehicle, paymentMode, search, 
       try {
         const allUserIds = [targetUserId]
 
-        let q = supabase
-          .from('transactions')
-          .select('id', { count: 'exact', head: true })
-          .in('user_id', allUserIds)
-
-        if (type)       q = q.eq('type', type)
-        if (category)   q = q.eq('category', category)
-        if (vehicle)    q = q.eq('investment_vehicle', vehicle)
-        if (paymentMode) q = q.eq('payment_mode', paymentMode)
-        if (linkedLoanId) q = q.eq('linked_loan_id', linkedLoanId)
-        if (linkedBillId) q = q.eq('linked_bill_id', linkedBillId)
-        if (linkedSplitExpenseId) q = q.eq('linked_split_expense_id', linkedSplitExpenseId)
-        if (linkedSplitSettlementId) q = q.eq('linked_split_settlement_id', linkedSplitSettlementId)
-        if (search)     q = applyTransactionSearchFilter(q, search)
-        if (startDate)  q = q.gte('date', startDate)
-        if (endDate)    q = q.lte('date', endDate)
+        const q = applyTransactionFilters(
+          supabase
+            .from('transactions')
+            .select('id', { count: 'exact', head: true })
+            .in('user_id', allUserIds),
+          {
+            type, category, vehicle, paymentMode, search, startDate, endDate,
+            linkedLoanId, linkedBillId, linkedSplitExpenseId, linkedSplitSettlementId,
+          }
+        )
 
         const { count, error: err } = await q
         if (err) throw err
@@ -483,7 +483,6 @@ export function useTransactionSignalAggregates({ type, category, paymentMode, se
 }
 
 const RECENT_TXN_COLUMNS = 'id, user_id, date, created_at, type, amount, description, category, investment_vehicle, is_repayment, payment_mode, notes, source_transaction_id, linked_split_expense_id, linked_split_settlement_id, linked_bill_id, linked_loan_id'
-const DIGEST_TXN_COLUMNS = 'id, date, created_at, type, amount, category, is_repayment'
 
 // One row per day from the database, so a heavy year stays one small request.
 // `flexible_total` leaves out repayments and fixed categories (weekly drift).
@@ -529,38 +528,6 @@ export function useRecentTransactions(limit = 5) {
   })
 
   return { data: data || [], loading: isLoading, fetching: isFetching, error }
-}
-
-export function useTransactionDigest(days = 14, limit = 200, options = {}) {
-  const { enabled = true } = options
-  const safeDays = Math.max(1, Number(days) || 14)
-  const safeLimit = Math.max(1, Number(limit) || 200)
-  const start = new Date()
-  start.setDate(start.getDate() - (safeDays - 1))
-  const startISO = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
-  const targetUserId = useActiveWallet()
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['transactionsDigest', safeDays, safeLimit, startISO, targetUserId],
-    enabled: enabled && !!targetUserId,
-    queryFn: () => traceQuery('transactions:digest', async () => {
-      const userId = targetUserId
-      const { data: rows, error: qError } = await supabase
-        .from('transactions')
-        .select(DIGEST_TXN_COLUMNS)
-        .eq('user_id', userId)
-        .gte('date', startISO)
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
-        .limit(safeLimit)
-
-      if (qError) throw qError
-      return rows || []
-    }),    refetchOnMount: true,
-  })
-
-  return { data: data || [], loading: isLoading, error }
 }
 
 export function useDailyExpenseTotals(days = 42, options = {}) {
@@ -769,58 +736,6 @@ export function useYearSummary(year, options = {}) {
   return { data, loading: isLoading || isPlaceholderData, error, refetch }
 }
 
-export function useTransactionYearBounds(options = {}) {
-  const { enabled = true } = options
-  const targetUserId = useActiveWallet()
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['transactionYearBounds', targetUserId],
-    enabled: enabled && !!targetUserId,
-    queryFn: async () => {
-      const userId = targetUserId
-
-      const [{ data: oldestRows, error: oldestError }, { data: newestRows, error: newestError }] = await Promise.all([
-        supabase
-          .from('transactions')
-          .select('date')
-          .eq('user_id', userId)
-          .order('date', { ascending: true })
-          .limit(1),
-        supabase
-          .from('transactions')
-          .select('date')
-          .eq('user_id', userId)
-          .order('date', { ascending: false })
-          .limit(1),
-      ])
-
-      if (oldestError) throw oldestError
-      if (newestError) throw newestError
-
-      const oldestDate = oldestRows?.[0]?.date
-      const newestDate = newestRows?.[0]?.date
-
-      if (!oldestDate || !newestDate) {
-        return {
-          minYear: null,
-          maxYear: null,
-        }
-      }
-
-      return {
-        minYear: Number(String(oldestDate).slice(0, 4)) || null,
-        maxYear: Number(String(newestDate).slice(0, 4)) || null,
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  })
-
-  return {
-    data,
-    loading: isLoading,
-    error,
-  }
-}
-
 export const balanceAsOfKey = (dateISO, targetUserId) => ['balance', 'asOf', dateISO, targetUserId]
 
 export async function fetchBalanceAsOf(dateISO, targetUserId) {
@@ -849,37 +764,6 @@ export function useBalanceAsOf(dateISO) {
     placeholderData: (prev, query) => (query?.queryKey?.[3] === targetUserId ? prev : undefined),
   })
   return { balance: data, loading: isLoading, fetching: isFetching, error }
-}
-
-export function useRunningBalance(year, month) {
-  const targetUserId = useActiveWallet()
-  const { data, isLoading, isFetching, isPlaceholderData, error } = useQuery({
-    queryKey: ['balance', year, month, targetUserId],
-    enabled: !!targetUserId,
-    refetchOnMount: true,
-    queryFn: async () => {
-      try {
-        const allUserIds = [targetUserId]
-        const safeYear = Number(year)
-        const safeMonth = Number(month)
-        const endDate = `${safeYear}-${String(safeMonth).padStart(2, '0')}-${new Date(safeYear, safeMonth, 0).getDate()}`
-
-        const { data: balance, error: rpcError } = await supabase.rpc(
-          'get_running_balance',
-          { p_user_ids: allUserIds, p_end_date: endDate }
-        )
-
-        if (rpcError) throw rpcError
-        return Number(balance || 0)
-      } catch (err) {
-        logQueryError('running balance', err)
-        throw err
-      }
-    },
-    placeholderData: (prev, query) => (query?.queryKey?.[3] === targetUserId ? prev : undefined),
-  })
-
-  return { balance: data, loading: isLoading || isPlaceholderData, fetching: isFetching, error }
 }
 
 // ── Mutations — centralized pipeline ──────────────────────────────────────
@@ -1015,31 +899,6 @@ function upsertRecentTransactionCaches(txn, targetUserId) {
       limit
     )
     queryClient.setQueryData(key, next)
-  }
-}
-
-function cloneCacheData(data) {
-  if (data === undefined) return undefined
-  if (typeof globalThis.structuredClone === 'function') {
-    return globalThis.structuredClone(data)
-  }
-  return JSON.parse(JSON.stringify(data))
-}
-
-function snapshotCacheFamilies(queryKeys) {
-  const snapshot = []
-  for (const queryKey of queryKeys) {
-    const entries = queryClient.getQueriesData({ queryKey })
-    for (const [key, data] of entries) {
-      snapshot.push([key, cloneCacheData(data)])
-    }
-  }
-  return snapshot
-}
-
-function restoreCacheSnapshot(snapshot) {
-  for (const [key, data] of snapshot) {
-    queryClient.setQueryData(key, data)
   }
 }
 

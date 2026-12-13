@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { accruedInterest, loanProgress } from '../../../../src/hooks/useLoans'
+import { accruedInterest, loanProgress } from '../../../../src/lib/loanMath'
 
 describe('accruedInterest', () => {
   it('charges simple interest for the time elapsed', () => {

@@ -9,7 +9,7 @@ import { isRejected, reviewIdSets } from '../lib/reconciliationMetrics'
 
 const REVIEW_COLUMNS = 'transaction_id, status, statement_line, updated_at'
 
-function isMissingTableError(error) {
+export function isMissingTableError(error) {
   const message = String(error?.message || '').toLowerCase()
   const details = String(error?.details || '').toLowerCase()
   const hint = String(error?.hint || '').toLowerCase()

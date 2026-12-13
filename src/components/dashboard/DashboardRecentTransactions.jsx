@@ -1,15 +1,11 @@
-import { memo, useMemo, useState, useCallback } from 'react'
+import { memo, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, X } from '@phosphor-icons/react'
 import TransactionItem from '../transactions/TransactionItem'
 import { fmt } from '../../lib/utils'
 import { CATEGORIES, INVESTMENT_VEHICLES } from '../../lib/categories'
 import EmptyState from '../common/EmptyState'
-import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
-
-const SWIPE_HINT_DISMISSED_KEY = 'kosha:swipe-delete-hint-dismissed-v1'
-const SWIPE_HINT_LEARNED_KEY = 'kosha:swipe-delete-hint-learned-v1'
-const SWIPE_HINT_NUDGED_KEY = 'kosha:swipe-delete-hint-nudged-v1'
+import { useSwipeHint } from '../../hooks/useSwipeHint'
 
 /**
  * DashboardRecentTransactions
@@ -29,31 +25,18 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
   onDuplicate,
 }) {
   const navigate = useNavigate()
-  const [hintPending, setHintPending] = useState(() => (
-    readLocalStorage(SWIPE_HINT_DISMISSED_KEY, '0') !== '1'
-    && readLocalStorage(SWIPE_HINT_LEARNED_KEY, '0') !== '1'
-  ))
-  const [nudgePending, setNudgePending] = useState(() => readLocalStorage(SWIPE_HINT_NUDGED_KEY, '0') !== '1')
+  const {
+    showSwipeHint: hintPending,
+    triggerSwipeNudge: nudgePending,
+    dismissSwipeHint,
+    handleSwipeHintLearned,
+    handleAutoNudgeDone,
+  } = useSwipeHint()
   // Rows can't be swiped in a partner's view-only wallet, so the hint and the
   // one-time nudge wait for the user's own wallet.
   const swipeEnabled = Boolean(onDelete || onDuplicate)
   const showSwipeHint = swipeEnabled && hintPending
   const triggerSwipeNudge = swipeEnabled && nudgePending
-
-  const dismissSwipeHint = useCallback(() => {
-    setHintPending(false)
-    writeLocalStorage(SWIPE_HINT_DISMISSED_KEY, '1')
-  }, [])
-
-  const handleSwipeHintLearned = useCallback(() => {
-    setHintPending(false)
-    writeLocalStorage(SWIPE_HINT_LEARNED_KEY, '1')
-  }, [])
-
-  const handleAutoNudgeDone = useCallback(() => {
-    setNudgePending(false)
-    writeLocalStorage(SWIPE_HINT_NUDGED_KEY, '1')
-  }, [])
 
   const visibleRecent = useMemo(() => (recent || []).slice(0, 5), [recent])
   const categoryLabelById = useMemo(

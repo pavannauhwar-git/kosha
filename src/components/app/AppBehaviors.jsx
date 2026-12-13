@@ -10,7 +10,7 @@ import { supabase } from '../../lib/supabase'
 import { recordRuntimeRoute } from '../../lib/runtimeMonitor'
 import { fetchMonthSummary, syncRecurringTransactions, balanceAsOfKey, fetchBalanceAsOf } from '../../hooks/useTransactions'
 import { ROUTE_PRELOADERS } from './AppRoutes'
-import { NAV } from './Navigation'
+import { NAV, BOTTOM_NAV_HIDE_ON } from './Navigation'
 
 export const DASHBOARD_RECENT_COLUMNS =
   'id, date, created_at, type, amount, description, category, investment_vehicle, is_repayment, payment_mode, notes, source_transaction_id, linked_split_expense_id, linked_split_settlement_id, linked_bill_id, linked_loan_id'
@@ -249,8 +249,6 @@ export function QueryErrorRecovery() {
     </motion.div>
   )
 }
-
-const BOTTOM_NAV_HIDE_ON = ['/login', '/onboarding', '/join', '/splitwise/join', '/auth', '/about', '/report-bug', '/settings', '/guide', '/reconciliation']
 
 export function ShellStatusBanners() {
   const location = useLocation()
@@ -511,14 +509,4 @@ export function ShellStatusBanners() {
       )}
     </>
   )
-}
-
-export function WalletSwitchGuard() {
-  const activeWalletUserId = useActiveWallet()
-
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent('bottomsheet:close-all'))
-  }, [activeWalletUserId])
-
-  return null
 }

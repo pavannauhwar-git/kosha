@@ -1,0 +1,72 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { queryClient } from '../../../../src/lib/queryClient'
+import {
+  cloneCacheData,
+  restoreCacheSnapshot,
+  snapshotEntityAndTransactionCaches,
+  refreshCachesInBackground,
+} from '../../../../src/lib/queryCacheHelpers'
+
+const UID = '11111111-1111-4111-8111-111111111111'
+
+describe('queryCacheHelpers', () => {
+  beforeEach(() => {
+    queryClient.clear()
+  })
+
+  it('cloneCacheData returns undefined for undefined and deep-clones objects', () => {
+    expect(cloneCacheData(undefined)).toBeUndefined()
+    const orig = { a: 1, nested: { b: [2, 3] } }
+    const copy = cloneCacheData(orig)
+    expect(copy).toEqual(orig)
+    copy.nested.b.push(4)
+    expect(orig.nested.b).toEqual([2, 3])
+  })
+
+  it('snapshots and restores entity, balance, transaction, and derived month caches', () => {
+    const primaryKey = ['loans', 'active', 'given', UID]
+    const balanceKey = ['balance', 'asOf', '2026-03-10', UID]
+    const monthKey = ['month', 2026, 3, UID]
+
+    queryClient.setQueryData(primaryKey, [{ id: 'loan-1', amount: 100 }])
+    queryClient.setQueryData(balanceKey, 5000)
+    queryClient.setQueryData(['transactionsRecent', UID], [{ id: 'txn-1', date: '2026-03-05' }])
+    queryClient.setQueryData(monthKey, { earned: 1000, expense: 200 })
+
+    const snapshot = snapshotEntityAndTransactionCaches({
+      primaryKeys: [primaryKey],
+      targetUserId: UID,
+      balanceKey,
+    })
+
+    queryClient.setQueryData(primaryKey, [])
+    queryClient.setQueryData(balanceKey, 0)
+    queryClient.setQueryData(['transactionsRecent', UID], [])
+    queryClient.setQueryData(monthKey, { earned: 0, expense: 0 })
+
+    restoreCacheSnapshot(snapshot)
+
+    expect(queryClient.getQueryData(primaryKey)).toEqual([{ id: 'loan-1', amount: 100 }])
+    expect(queryClient.getQueryData(balanceKey)).toBe(5000)
+    expect(queryClient.getQueryData(['transactionsRecent', UID])).toEqual([{ id: 'txn-1', date: '2026-03-05' }])
+    expect(queryClient.getQueryData(monthKey)).toEqual({ earned: 1000, expense: 200 })
+  })
+
+  it('refreshCachesInBackground invokes all invalidators and swallows rejections with warning', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const okFn = vi.fn().mockResolvedValue(undefined)
+    const failFn = vi.fn().mockRejectedValue(new Error('network down'))
+
+    refreshCachesInBackground([okFn, failFn], 'test-scope')
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(okFn).toHaveBeenCalledTimes(1)
+    expect(failFn).toHaveBeenCalledTimes(1)
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Kosha] test-scope background refresh failed',
+      expect.any(Error),
+    )
+    warnSpy.mockRestore()
+  })
+})
