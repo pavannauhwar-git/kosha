@@ -138,7 +138,7 @@ export default defineConfig(({ mode }) => {
           sourcemaps: {
             assets: './dist/**',
             ignore: ['node_modules'],
-            deleteFilesAfterUpload: './dist/**/*.map',
+            delete: true,
           },
           telemetry: false,
         }),
