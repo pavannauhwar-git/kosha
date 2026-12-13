@@ -4,6 +4,8 @@ import { fmt, splitFmtAmount } from '../../../lib/utils'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
+import { M3_EASE_DECELERATE, M3_SPRING_EXPRESSIVE, M3_SPRING_SNAPPY } from '../../../lib/animations'
+import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
   if (length <= 11) return 'text-[clamp(1.92rem,8.9vw,3.12rem)]'
@@ -91,9 +93,9 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
   return (
     <motion.div
       className="card-hero p-5 sm:p-6 relative overflow-hidden"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
+      initial={{ opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={M3_SPRING_EXPRESSIVE}
     >
       {/* Top row — label + mode switch */}
       <div className="flex items-center justify-between mb-3.5 gap-2">
@@ -107,18 +109,34 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           <button
             type="button"
             onClick={() => onSetHeroMode?.('balance')}
-            className={`h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'balance' ? 'text-white' : 'text-white/90 hover:text-white'}`}
-            style={heroMode === 'balance' ? { background: 'rgba(255,255,255,0.2)' } : undefined}
+            className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'balance' ? 'text-white' : 'text-white/90 hover:text-white'}`}
           >
-            Balance
+            {heroMode === 'balance' && (
+              <motion.span
+                layoutId="dashboard-hero-mode-pill"
+                aria-hidden="true"
+                className="absolute inset-0 rounded-pill"
+                style={{ background: 'rgba(255,255,255,0.22)' }}
+                transition={M3_SPRING_SNAPPY}
+              />
+            )}
+            <span className="relative z-10">Balance</span>
           </button>
           <button
             type="button"
             onClick={() => onSetHeroMode?.('safe')}
-            className={`h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'safe' ? 'text-white' : 'text-white/90 hover:text-white'}`}
-            style={heroMode === 'safe' ? { background: 'rgba(255,255,255,0.2)' } : undefined}
+            className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'safe' ? 'text-white' : 'text-white/90 hover:text-white'}`}
           >
-            Safe
+            {heroMode === 'safe' && (
+              <motion.span
+                layoutId="dashboard-hero-mode-pill"
+                aria-hidden="true"
+                className="absolute inset-0 rounded-pill"
+                style={{ background: 'rgba(255,255,255,0.22)' }}
+                transition={M3_SPRING_SNAPPY}
+              />
+            )}
+            <span className="relative z-10">Safe</span>
           </button>
         </div>
       </div>
@@ -129,12 +147,22 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           className={`${mainValueClass} font-bold text-white leading-[0.95] tracking-tight tabular-nums max-w-full whitespace-normal [overflow-wrap:anywhere]`}
           style={mainValueNumber < 0 ? { color: C.heroNegative } : undefined}
         >
-          {mainParts.main}
-          {mainParts.decimal && (
-            <span className="text-[0.6em] font-semibold opacity-75 align-baseline ml-[0.04em]">
-              {mainParts.decimal}
-            </span>
-          )}
+          <AnimatedAmount
+            value={mainValueNumber}
+            renderParts={(animatedVal) => {
+              const parts = splitFmtAmount(animatedVal)
+              return (
+                <>
+                  {parts.main}
+                  {parts.decimal && (
+                    <span className="text-[0.6em] font-semibold opacity-75 align-baseline ml-[0.04em]">
+                      {parts.decimal}
+                    </span>
+                  )}
+                </>
+              )
+            }}
+          />
         </p>
       </div>
 
@@ -157,27 +185,30 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
       {/* Divider */}
       <div className="mb-3.5" style={{ borderTop: `1px solid ${C.heroDivider}` }} />
 
-      {/* Stat chips — CSS stagger, no JS animation */}
+      {/* Stat chips — subtle M3 Expressive stagger */}
       <div className="flex justify-between gap-2">
         {[
           { label: 'Earned',   val: earned   },
           { label: 'Spent',    val: spent    },
           { label: 'Invested', val: invested },
-        ].map((s) => {
+        ].map((s, i) => {
           const statText = fmt(s.val)
           const statValueClass = getHeroStatClass(statText.length)
 
           return (
-            <div
+            <motion.div
               key={s.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, delay: i * 0.035, ease: M3_EASE_DECELERATE }}
               className="flex-1 min-w-0 px-3 py-2.5 hero-stat-chip"
             >
               <p className="text-[11px] mb-0.5 truncate tracking-wide"
                 style={{ color: C.heroLabel }}>{s.label}</p>
               <p className={`${statValueClass} font-semibold text-white tabular-nums leading-tight tracking-[-0.01em] whitespace-normal [overflow-wrap:anywhere]`}>
-                {statText}
+                <AnimatedAmount value={s.val} format={fmt} />
               </p>
-            </div>
+            </motion.div>
           )
         })}
       </div>

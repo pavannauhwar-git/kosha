@@ -68,7 +68,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2.5 card-spring-in fade-up-2">
         <div className="card p-3">
           <p className="text-[11px] text-ink-3">You owe</p>
           <p className="mt-1 text-[15px] font-semibold amt-expense tabular-nums">{fmt(Math.max(0, -selfNet))}</p>
@@ -310,7 +310,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
                     key={t.id}
                     ref={(el) => measureTxnElement(actualIndex, el)}
                     data-index={actualIndex}
-                    className="p-2 sm:p-2.5 bg-kosha-surface hover:bg-kosha-surface-2 transition-colors group"
+                    className={`p-2 sm:p-2.5 bg-kosha-surface hover:bg-kosha-surface-2 transition-colors group ${String(t.id || '').startsWith('optimistic-') ? 'row-enter' : ''}`}
                   >
                     {isExpense ? (() => {
                       const payer = memberById.get(t.paid_by_member_id)

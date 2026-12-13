@@ -5,6 +5,7 @@ import Input from '../ui/Input'
 import Select from '../ui/Select'
 import FilterRow from '../common/FilterRow'
 import SectionHeader from '../common/SectionHeader'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { PAYMENT_MODES } from '../../lib/categories'
 import { MONTH_SHORT } from '../../lib/constants'
 import { formatMonthInputLabel, monthInputFromDate } from '../../lib/dateUtils'
@@ -193,10 +194,10 @@ export default function TransactionFilterBar({
         <AnimatePresence>
           {datePreset === 'custom-month' && (
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -314,10 +315,10 @@ export default function TransactionFilterBar({
             <motion.div
               id="txn-category-filter-panel"
               ref={categoryPanelRef}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -373,10 +374,10 @@ export default function TransactionFilterBar({
             <motion.div
               id="txn-payment-filter-panel"
               ref={paymentPanelRef}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3 flex flex-wrap gap-2"
             >
               {PAYMENT_MODES.map(mode => (

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import AuthGuard, { RouteSkeleton } from '../navigation/AuthGuard'
 import { RouteErrorBoundary } from '../errors/RouteErrorBoundary'
 import { useAuth } from '../../context/AuthContext'
 import { resolvePostAuthPath } from '../../lib/invites'
+import { classifyRouteTransition } from '../../lib/animations'
 import LoadErrorCard from '../common/LoadErrorCard'
 
 // ── Eager ────────────────────────────────────────────────────────────────
@@ -93,6 +94,16 @@ function AuthCallback() {
 
 export function AnimatedRoutes() {
   const location = useLocation()
+  const wrapperRef = useRef(null)
+  const prevPathRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const motionKind = classifyRouteTransition(prevPathRef.current, location.pathname)
+    prevPathRef.current = location.pathname
+    if (wrapperRef.current) {
+      wrapperRef.current.dataset.routeMotion = motionKind
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -121,7 +132,7 @@ export function AnimatedRoutes() {
   }, [location.pathname])
 
   return (
-    <div>
+    <div ref={wrapperRef} data-route-motion="tab" className="overflow-x-clip">
       <Routes location={location}>
         <Route path="/login" element={<Login />} />
         <Route path="/join" element={<InviteLanding />} />
