@@ -4,6 +4,9 @@
 # Critical delivery, governance, dependency, and data-safety surfaces
 /AGENTS.md @pavannauhwar-git
 /CLAUDE.md @pavannauhwar-git
+/src/AGENTS.md @pavannauhwar-git
+/supabase/AGENTS.md @pavannauhwar-git
+/.agents/ @pavannauhwar-git
 /.github/CODEOWNERS @pavannauhwar-git
 /.github/workflows/ @pavannauhwar-git
 /package.json @pavannauhwar-git
