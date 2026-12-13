@@ -188,12 +188,14 @@ export default function Loans({
   const [payErr, setPayErr] = useState('')
 
   const openPaySheet = useCallback((loan, amount = '') => {
+    if (isPaySaving) return
+    paymentDraftIdRef.current = null
     setPayLoan(loan)
     setPayAmount(amount)
     setPayDate(todayStr())
     setPayMode('upi')
     setPayErr('')
-  }, [])
+  }, [isPaySaving])
 
   const closePaySheet = useCallback(() => {
     paymentDraftIdRef.current = null
@@ -580,8 +582,23 @@ export default function Loans({
     closeAddLoanSheet()
   }, [isAddSaving, closeAddLoanSheet])
 
+  const openAddLoan = useCallback((direction = 'given') => {
+    setEditLoan(null)
+    setForm({
+      direction: direction === 'taken' ? 'taken' : 'given',
+      counterparty: '',
+      amount: '',
+      interest_rate: '',
+      loan_date: todayStr(),
+      due_date: '',
+      note: '',
+    })
+    setFormErr('')
+    setShowAdd(true)
+  }, [setShowAdd])
+
   async function handleAdd() {
-    if (isAddSaving) return
+    if (isAddSaving || actionGuard.current) return
     if (!form.counterparty.trim()) { setFormErr('Enter a name'); return }
     const amountCheck = validateAmount(form.amount, { allowZero: false, min: 0 })
     if (!amountCheck.ok) { setFormErr(amountCheck.error); return }
@@ -611,24 +628,23 @@ export default function Loans({
       if (repaid > 0 && loanData.direction !== editLoan.direction) { setFormErr("Direction can't change after a repayment"); return }
     }
 
-    if (editLoan) {
-      try {
+    actionGuard.current = true
+    try {
+      if (editLoan) {
         await updateLoanAsync({ id: editLoan.id, updates: loanData })
         setTab(loanData.direction)
         closeAddLoanSheet()
-      } catch (e) {
-        pushToast(toToastMessage(e, 'Could not update loan.'))
+        return
       }
-      return
-    }
 
-    try {
       loanDraftIdRef.current ||= crypto.randomUUID()
       await addLoanAsync({ ...loanData, id: loanDraftIdRef.current, amount_settled: 0, settled: false })
       setTab(loanData.direction)
       closeAddLoanSheet()
     } catch (e) {
-      pushToast(toToastMessage(e, 'Could not add loan.'))
+      pushToast(toToastMessage(e, editLoan ? 'Could not update loan.' : 'Could not add loan.'))
+    } finally {
+      actionGuard.current = false
     }
   }
 
@@ -880,7 +896,7 @@ export default function Loans({
                   ? (tab === 'given' ? 'This partner has not lent any money.' : 'This partner has not borrowed any money.')
                   : (tab === 'given' ? 'Track money you\u2019ve lent to friends, family, or others.' : 'Track money you\u2019ve borrowed from others.')}
                 actionLabel={isViewingPartner ? undefined : "Add a loan"}
-                onAction={isViewingPartner ? undefined : () => { setForm(f => ({ ...f, direction: tab })); setShowAdd(true) }}
+                onAction={isViewingPartner ? undefined : () => openAddLoan(tab)}
               />
             )}
 
@@ -1007,7 +1023,7 @@ export default function Loans({
                         <div className="flex flex-col gap-2 shrink-0">
                           <Button
                             onClick={() => openEditLoan(loan)}
-                            disabled={isOptimistic}
+                            disabled={isOptimistic || isAddSaving || isPaySaving}
                             variant="secondary"
                             size="sm"
                             icon={<PencilSimple size={13} />}
@@ -1016,7 +1032,7 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => openPaySheet(loan)}
-                            disabled={isOptimistic}
+                            disabled={isOptimistic || isAddSaving || isPaySaving}
                             variant="success"
                             size="sm"
                             icon={<HandCoins size={13} />}
@@ -1025,7 +1041,7 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => openPaySheet(loan, toRupees(fromRupees(loan.amount) - fromRupees(loan.amount_settled)).toFixed(2))}
-                            disabled={isOptimistic || remaining <= 0}
+                            disabled={isOptimistic || isAddSaving || isPaySaving || remaining <= 0}
                             variant="tonal"
                             size="sm"
                             icon={<Check size={13} />}
@@ -1035,7 +1051,7 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => handleDelete(loan.id)}
-                            disabled={isOptimistic}
+                            disabled={isOptimistic || isAddSaving || isPaySaving}
                             variant="danger"
                             size="sm"
                             icon={<X size={13} />}
@@ -1147,6 +1163,8 @@ export default function Loans({
       <Sheet
         open={!!payLoan}
         onClose={dismissPaySheet}
+        dismissOnBackdrop={!isPaySaving}
+        showClose={!isPaySaving}
         title="Record Payment"
         initialFocusSelector='md-outlined-text-field[name="payment-amount"]'
         contentClassName="px-5 pt-2 overflow-x-hidden"
@@ -1179,6 +1197,7 @@ export default function Loans({
                     type="text" inputMode="decimal"
                     placeholder="0"
                     value={payAmount}
+                    disabled={isPaySaving}
                     onChange={(e) => {
                       const next = sanitizeAmountInput(e.target.value)
                       if (next === null) return
@@ -1219,9 +1238,10 @@ export default function Loans({
                     return options.map(o => (
                       <button key={o.label}
                         type="button"
+                        disabled={isPaySaving}
                         onClick={() => setPayAmount(String(o.value))}
                         className="px-3 py-1.5 rounded-pill text-xs font-semibold border
-                                   bg-kosha-surface text-ink-2 border-kosha-border
+                                   bg-kosha-surface text-ink-2 border-kosha-border disabled:opacity-50
                                    active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
                       >
                         {o.label} ({fmt(Number(o.value))})
@@ -1261,6 +1281,7 @@ export default function Loans({
                     size="xl"
                     fullWidth
                     onClick={handleRecordPayment}
+                    disabled={isPaySaving}
                     loading={isPaySaving}
                   >
                     {isPaySaving ? 'Recording…' : 'Record Payment'}
@@ -1272,6 +1293,8 @@ export default function Loans({
       <Sheet
         open={showAdd}
         onClose={dismissAddLoanSheet}
+        dismissOnBackdrop={!isAddSaving}
+        showClose={!isAddSaving}
         title={editLoan ? 'Edit Loan' : 'Add Loan'}
         initialFocusSelector='input[name="loan-counterparty"]'
         contentClassName="px-5 pt-2 overflow-x-hidden"
@@ -1281,8 +1304,9 @@ export default function Loans({
                 <div className="grid grid-cols-2 gap-2 mb-4">
                   <button
                     type="button"
+                    disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'given' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97]
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'given'
                         ? 'bg-income-bg text-income-text border-income-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -1291,8 +1315,9 @@ export default function Loans({
                   </button>
                   <button
                     type="button"
+                    disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'taken' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97]
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'taken'
                         ? 'bg-expense-bg text-expense-text border-expense-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -1307,10 +1332,11 @@ export default function Loans({
                     <div className="w-8 h-8 rounded-chip bg-kosha-surface-2 flex items-center justify-center shrink-0 border border-kosha-border">
                       <Users size={14} className="text-ink-3" />
                     </div>
-                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none min-w-0"
+                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none min-w-0 disabled:opacity-50"
                       name="loan-counterparty"
                       placeholder={form.direction === 'given' ? 'Who did you lend to?' : 'Who did you borrow from?'}
                       value={form.counterparty}
+                      disabled={isAddSaving}
                       onChange={e => setForm(f => ({ ...f, counterparty: e.target.value }))}
                       onPointerUp={(e) => e.currentTarget.focus()}
                     />
@@ -1325,6 +1351,7 @@ export default function Loans({
                     type="text" inputMode="decimal"
                     placeholder="0"
                     value={form.amount}
+                    disabled={isAddSaving}
                     onChange={(e) => {
                       const next = sanitizeAmountInput(e.target.value)
                       if (next === null) return
@@ -1340,9 +1367,10 @@ export default function Loans({
                       <Percent size={14} className="text-warning-text" />
                     </div>
                     <span className="text-[15px] text-ink-3 shrink-0">Interest</span>
-                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none text-right min-w-0"
+                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none text-right min-w-0 disabled:opacity-50"
                       type="text" inputMode="decimal" pattern="[0-9.]*" name="loan-interest-rate" placeholder="0"
                       value={form.interest_rate}
+                      disabled={isAddSaving}
                       onChange={e => setForm(f => ({ ...f, interest_rate: e.target.value }))}
                       onPointerUp={(e) => e.currentTarget.focus()}
                     />
@@ -1391,10 +1419,11 @@ export default function Loans({
                     <div className="w-8 h-8 rounded-chip bg-kosha-surface-2 flex items-center justify-center shrink-0 border border-kosha-border">
                       <FileText size={14} className="text-ink-3" />
                     </div>
-                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none min-w-0"
+                    <input className="flex-1 bg-transparent text-[15px] text-ink outline-none min-w-0 disabled:opacity-50"
                       name="loan-note"
                       placeholder="Note (optional)"
                       value={form.note}
+                      disabled={isAddSaving}
                       onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
                       onPointerUp={(e) => e.currentTarget.focus()}
                     />
@@ -1413,6 +1442,7 @@ export default function Loans({
                     size="xl"
                     fullWidth
                     onClick={handleAdd}
+                    disabled={isAddSaving}
                     loading={isAddSaving}
                   >
                     {isAddSaving ? (editLoan ? 'Saving…' : 'Adding…') : (editLoan ? 'Save Changes' : 'Add Loan')}

@@ -319,7 +319,9 @@ export function useSplitwiseLogic() {
   )
 
   const handleUpdateGroup = async () => {
+    if (saving || actionGuard.current) return
     if (!editGroupForm.name.trim()) return pushToast('Name is required.')
+    actionGuard.current = true
     try {
       setSaving('group-edit')
       await updateGroupAsync({ groupId: activeGroupId, name: editGroupForm.name })
@@ -329,11 +331,14 @@ export function useSplitwiseLogic() {
       pushToast(toToastMessage(error, 'Operation failed.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
   const handleToggleArchive = async (e, groupId, currentStatus) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (saving || actionGuard.current) return
+    actionGuard.current = true
     setSaving('archive')
     try {
       await toggleArchiveGroupAsync({ groupId, isArchived: !currentStatus })
@@ -343,6 +348,7 @@ export function useSplitwiseLogic() {
       pushToast(toToastMessage(err, 'Could not toggle archive status.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
@@ -608,17 +614,25 @@ export function useSplitwiseLogic() {
   }, [inviteTokenFromQuery, consumingInvite, invitePreview?.token, clearPendingSplitInviteToken, pushToast])
 
   function closeSheets() {
+    if (saving || actionGuard.current) return
     setShowCreateGroup(false)
     setShowAddExpense(false)
     setShowSettlement(false)
     setShowAddMember(false)
-    setEditExpense(null)
-    setEditSettlement(null)
+    setShowEditGroup(false)
+    setShowBannerPicker(false)
+    setGroupForm({ name: '' })
     setNewMemberName('')
+    setSettlementForm((prev) => ({
+      ...prev,
+      amount: '',
+      settled_at: todayStr(),
+      note: '',
+    }))
   }
 
   async function handleCreateGroup() {
-    if (saving) return
+    if (saving || actionGuard.current) return
     const name = String(groupForm.name || '').trim()
 
     if (!name) {
@@ -626,6 +640,7 @@ export function useSplitwiseLogic() {
       return
     }
 
+    actionGuard.current = true
     setSaving('group')
     try {
       groupDraftIdRef.current ||= crypto.randomUUID()
@@ -638,12 +653,14 @@ export function useSplitwiseLogic() {
       pushToast(toToastMessage(createError, 'Could not create group.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
   async function handleCreateGroupInvite() {
-    if (!activeGroupId || !isGroupAdmin || saving) return
+    if (!activeGroupId || !isGroupAdmin || saving || actionGuard.current) return
 
+    actionGuard.current = true
     setSaving('group-invite')
     try {
       const invite = await createGroupInviteAsync({ groupId: activeGroupId, id: crypto.randomUUID() })
@@ -666,6 +683,7 @@ export function useSplitwiseLogic() {
       pushToast(toToastMessage(inviteError, 'Could not create group invite.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
@@ -702,26 +720,33 @@ export function useSplitwiseLogic() {
   }
 
   function handleDismissInvitePreview() {
+    if (consumingInvite) return
     setInvitePreview(null)
     clearPendingSplitInviteToken()
   }
 
   async function handleDeleteGroup() {
-    if (!activeGroupId || !isGroupAdmin || saving) return
+    if (!activeGroupId || !isGroupAdmin || saving || actionGuard.current) return
 
     const groupId = activeGroupId
+    actionGuard.current = true
     setSaving('group-delete')
-    const restoreGroup = optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
     try {
       await deleteGroupAsync(groupId)
+      optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
       pushToast('Trip deleted.')
       setActiveGroupId('')
-      closeSheets()
+      setShowEditGroup(false)
+      setShowCreateGroup(false)
+      setShowAddExpense(false)
+      setShowSettlement(false)
+      setShowAddMember(false)
+      setShowBannerPicker(false)
     } catch (deleteError) {
-      restoreGroup()
       pushToast(toToastMessage(deleteError, 'Could not delete group.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
@@ -770,7 +795,7 @@ export function useSplitwiseLogic() {
   }
 
   async function handleLeaveGroup() {
-    if (!activeGroupId || saving || isViewingPartner) return
+    if (!activeGroupId || saving || actionGuard.current || isViewingPartner) return
 
     if (activeMembers.length <= 1) {
       if (window.confirm('You are the last member in this group. Would you like to delete the group entirely?')) {
@@ -793,23 +818,29 @@ export function useSplitwiseLogic() {
     if (!window.confirm(`Leave “${activeGroup?.name || 'this trip'}”? Your own entries stay in your transactions, but you won’t see this trip any more.`)) return
 
     const groupId = activeGroupId
+    actionGuard.current = true
     setSaving('group-leave')
-    const restoreGroup = optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
     try {
       await leaveGroupAsync(groupId)
+      optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
       pushToast('Left group.')
       setActiveGroupId('')
-      closeSheets()
+      setShowEditGroup(false)
+      setShowCreateGroup(false)
+      setShowAddExpense(false)
+      setShowSettlement(false)
+      setShowAddMember(false)
+      setShowBannerPicker(false)
     } catch (err) {
-      restoreGroup()
       pushToast(toToastMessage(err, 'Could not leave group.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
   async function handleAddMember() {
-    if (!isGroupAdmin || saving) return
+    if (!isGroupAdmin || saving || actionGuard.current) return
     const name = String(newMemberName || '').trim()
     if (!name) {
       pushToast('Name is required.')
@@ -821,6 +852,7 @@ export function useSplitwiseLogic() {
       return
     }
 
+    actionGuard.current = true
     setSaving('add-member')
     try {
       await addMemberAsync({ groupId: activeGroupId, displayName: name })
@@ -831,6 +863,7 @@ export function useSplitwiseLogic() {
       pushToast(err?.code === '23505' ? nameTaken : toToastMessage(err, 'Could not add member.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
@@ -927,7 +960,6 @@ export function useSplitwiseLogic() {
         notes: '',
         transaction_category: 'other',
       }))
-      setEditExpense(null)
       setShowAddExpense(false)
       pushToast(editExpense ? 'Expense updated.' : 'Expense added.')
     } catch (expenseError) {
@@ -993,9 +1025,9 @@ export function useSplitwiseLogic() {
       setSettlementForm((prev) => ({
         ...prev,
         amount: '',
+        settled_at: todayStr(),
         note: '',
       }))
-      setEditSettlement(null)
       setShowSettlement(false)
       pushToast(isEdit ? 'Settlement updated.' : 'Settlement recorded.')
     } catch (settlementError) {
@@ -1127,12 +1159,14 @@ export function useSplitwiseLogic() {
   function applySuggestedTransfer(transfer) {
     if (!canManageGroup) return
     if (!transfer?.from?.id || !transfer?.to?.id || !transfer?.amount) return
-    setSettlementForm((prev) => ({
-      ...prev,
+    setEditSettlement(null)
+    setSettlementForm({
       payer_member_id: transfer.from.id,
       payee_member_id: transfer.to.id,
       amount: String(round2(transfer.amount)),
-    }))
+      settled_at: todayStr(),
+      note: '',
+    })
     setShowSettlement(true)
   }
 

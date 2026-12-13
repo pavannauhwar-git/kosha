@@ -46,7 +46,7 @@ function StepDots({ current, total }) {
 }
 
 // ── Step 1 — Name ─────────────────────────────────────────────────────────
-function StepName({ onNext }) {
+function StepName({ onNext, isSaving = false }) {
   const { user } = useAuth()
   const [name, setName] = useState(
     user?.user_metadata?.full_name?.split(' ')[0] || ''
@@ -70,10 +70,11 @@ function StepName({ onNext }) {
       </motion.p>
 
       <motion.div variants={fadeUp} className="mb-3">
-        <form onSubmit={e => { e.preventDefault(); if(name.trim()) onNext(name.trim()); }}>
+        <form onSubmit={e => { e.preventDefault(); if (name.trim() && !isSaving) onNext(name.trim()) }}>
           <Input
             placeholder="Your first name"
             value={name}
+            disabled={isSaving}
             onChange={e => setName(e.target.value)}
             // eslint-disable-next-line jsx-a11y/no-autofocus -- wizard step: user actively navigated here, single-input screen
             autoFocus
@@ -88,9 +89,10 @@ function StepName({ onNext }) {
           size="md"
           fullWidth
           onClick={() => onNext(name.trim())}
-          disabled={!name.trim()}
+          disabled={!name.trim() || isSaving}
+          loading={isSaving}
         >
-          Continue
+          {isSaving ? 'Saving…' : 'Continue'}
         </Button>
       </motion.div>
     </motion.div>
@@ -98,45 +100,63 @@ function StepName({ onNext }) {
 }
 
 // ── Step 3 — First transaction ────────────────────────────────────────────
-function StepFirstTransaction({ onFinish, onSkip }) {
+function StepFirstTransaction({ onFinish, onSkip, isFinishing = false, onSavingChange }) {
   const [amount,   setAmount]   = useState('')
   const [desc,     setDesc]     = useState('')
   const [category, setCategory] = useState('food')
   const [txnType,  setTxnType]  = useState('expense')
   const [error,    setError]    = useState(null)
+  const [savedFirstTxn, setSavedFirstTxn] = useState(false)
 
   const saveTransaction = useAppMutation(saveTransactionMutation, { context: 'onboarding:firstTransaction' })
 
   const draftIdRef = useRef(null)
   if (!draftIdRef.current) draftIdRef.current = crypto.randomUUID()
   const isSubmitting = useRef(false)
+  const busy = saveTransaction.isPending || isFinishing
 
   async function handleSave() {
-    if (!amount || !desc.trim() || isSubmitting.current) return
-    const amountValidation = validateAmount(amount, { allowZero: false })
-    if (!amountValidation.ok) {
-      setError(amountValidation.error)
+    if (isSubmitting.current || busy) return
+    if (!savedFirstTxn) {
+      if (!amount || !desc.trim()) return
+      const amountValidation = validateAmount(amount, { allowZero: false })
+      if (!amountValidation.ok) {
+        setError(amountValidation.error)
+        return
+      }
+      isSubmitting.current = true
+      onSavingChange?.(true)
+      setError(null)
+      try {
+        await saveTransaction.mutateAsync({
+          clientId: draftIdRef.current,
+          payload: {
+            date:         todayStr(),
+            type:         txnType,
+            description:  desc.trim(),
+            amount:       Number(amountValidation.paise) / 100,
+            category:     txnType === 'expense' ? category : 'salary',
+            is_repayment: false,
+            payment_mode: 'upi',
+          },
+        })
+        draftIdRef.current = null
+        setSavedFirstTxn(true)
+        await onFinish()
+      } catch (e) {
+        setError(e.message)
+      } finally {
+        isSubmitting.current = false
+        onSavingChange?.(false)
+      }
       return
     }
+
     isSubmitting.current = true
     setError(null)
     try {
-      await saveTransaction.mutateAsync({
-        clientId: draftIdRef.current,
-        payload: {
-          date:         todayStr(),
-          type:         txnType,
-          description:  desc.trim(),
-          amount:       Number(amountValidation.paise) / 100,
-          category:     txnType === 'expense' ? category : 'salary',
-          is_repayment: false,
-          payment_mode: 'upi',
-        },
-      })
-      draftIdRef.current = null
-      onFinish()
-    } catch (e) {
-      setError(e.message)
+      await onFinish()
+    } finally {
       isSubmitting.current = false
     }
   }
@@ -161,10 +181,11 @@ function StepFirstTransaction({ onFinish, onSkip }) {
       <motion.div variants={fadeUp} className="grid grid-cols-2 gap-2 mb-3">
         <motion.button
           type="button"
+          disabled={busy || savedFirstTxn}
           onClick={() => setTxnType('expense')}
           whileTap={{ scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-          className={`h-10 rounded-card text-[12px] font-semibold border transition-colors duration-150 ${
+          className={`h-10 rounded-card text-[12px] font-semibold border transition-colors duration-150 disabled:opacity-50 ${
             txnType === 'expense'
               ? 'bg-expense-bg text-expense-text border-expense-border'
               : 'bg-kosha-surface text-ink-3 border-kosha-border'
@@ -174,10 +195,11 @@ function StepFirstTransaction({ onFinish, onSkip }) {
         </motion.button>
         <motion.button
           type="button"
+          disabled={busy || savedFirstTxn}
           onClick={() => setTxnType('income')}
           whileTap={{ scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-          className={`h-10 rounded-card text-[12px] font-semibold border transition-colors duration-150 ${
+          className={`h-10 rounded-card text-[12px] font-semibold border transition-colors duration-150 disabled:opacity-50 ${
             txnType === 'income'
               ? 'bg-income-bg text-income-text border-income-border'
               : 'bg-kosha-surface text-ink-3 border-kosha-border'
@@ -194,6 +216,7 @@ function StepFirstTransaction({ onFinish, onSkip }) {
             inputMode="decimal"
             placeholder="Amount"
             value={amount}
+            disabled={busy || savedFirstTxn}
             onChange={e => {
               const clean = sanitizeAmountInput(e.target.value)
               if (clean !== null) setAmount(clean)
@@ -205,6 +228,7 @@ function StepFirstTransaction({ onFinish, onSkip }) {
           <Input
             placeholder={txnType === 'expense' ? 'What was it for?' : 'Where did it come from?'}
             value={desc}
+            disabled={busy || savedFirstTxn}
             onChange={e => setDesc(e.target.value)}
             enterKeyHint="done"
           />
@@ -217,11 +241,12 @@ function StepFirstTransaction({ onFinish, onSkip }) {
             <motion.button
               key={cat.id}
               type="button"
+              disabled={busy || savedFirstTxn}
               onClick={() => setCategory(cat.id)}
               whileTap={{ scale: 0.93 }}
               animate={category === cat.id ? { scale: [1, 1.1, 1] } : { scale: 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-              className={`flex flex-col items-center gap-1 p-2 rounded-card border transition-colors duration-150
+              className={`flex flex-col items-center gap-1 p-2 rounded-card border transition-colors duration-150 disabled:opacity-50
                 ${category === cat.id
                   ? 'border-brand bg-brand-container'
                   : 'border-kosha-border bg-kosha-surface'}`}
@@ -245,10 +270,10 @@ function StepFirstTransaction({ onFinish, onSkip }) {
           size="md"
           fullWidth
           onClick={handleSave}
-          disabled={!amount || !desc.trim()}
-          loading={saveTransaction.isPending}
+          disabled={(!savedFirstTxn && (!amount || !desc.trim())) || busy}
+          loading={busy}
         >
-          {saveTransaction.isPending ? 'Saving…' : 'Add & go to dashboard'}
+          {saveTransaction.isPending ? 'Saving…' : (savedFirstTxn ? 'Continue to dashboard' : 'Add & go to dashboard')}
         </Button>
       </motion.div>
 
@@ -258,6 +283,7 @@ function StepFirstTransaction({ onFinish, onSkip }) {
           size="md"
           fullWidth
           onClick={onSkip}
+          disabled={busy}
         >
           Skip — go to dashboard
         </Button>
@@ -273,6 +299,8 @@ export default function Onboarding() {
 
   const [step,   setStep]   = useState(0)
   const [finishError, setFinishError] = useState('')
+  const [savingTxn, setSavingTxn] = useState(false)
+  const savingNameRef = useRef(false)
   const { pushToast } = useAppToast()
 
   const updateProfileMutation = useAppMutation(updateProfile, { context: 'onboarding:saveProfile' })
@@ -283,10 +311,14 @@ export default function Onboarding() {
   // (AuthGuard also handles this, but being explicit avoids flash)
 
   async function handleNameNext(displayName) {
+    if (savingNameRef.current || updateProfileMutation.isPending) return
+    savingNameRef.current = true
     try {
       await updateProfileMutation.mutateAsync({ display_name: displayName })
     } catch (e) {
       pushToast(toToastMessage(e, 'Could not save profile details.'))
+    } finally {
+      savingNameRef.current = false
     }
     setStep(1)
   }
@@ -341,7 +373,7 @@ export default function Onboarding() {
           <button
             type="button"
             onClick={finish}
-            disabled={finishMutation.isPending}
+            disabled={finishMutation.isPending || savingTxn}
             className="text-[13px] font-semibold text-ink-3 hover:text-ink transition-colors duration-150 disabled:opacity-40"
           >
             {finishMutation.isPending ? 'Saving…' : 'Skip to dashboard →'}
@@ -358,13 +390,15 @@ export default function Onboarding() {
 
         <AnimatePresence mode="wait">
           {step === 0 && (
-            <StepName key="name" onNext={handleNameNext} />
+            <StepName key="name" onNext={handleNameNext} isSaving={updateProfileMutation.isPending} />
           )}
           {step === 1 && (
             <StepFirstTransaction
               key="txn"
               onFinish={finish}
               onSkip={finish}
+              isFinishing={finishMutation.isPending}
+              onSavingChange={setSavingTxn}
             />
           )}
         </AnimatePresence>

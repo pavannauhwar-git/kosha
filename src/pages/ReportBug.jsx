@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Copy, House, SignIn } from '@phosphor-icons/react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -48,6 +48,8 @@ export default function ReportBug() {
   const [severity, setSeverity] = useState('medium')
   const [includeDiagnostics, setIncludeDiagnostics] = useState(true)
   const [saving, setSaving] = useState(false)
+  const submittingRef = useRef(false)
+  const screenshotInputRef = useRef(null)
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(null)
   const [copiedRef, setCopiedRef] = useState(false)
@@ -146,6 +148,7 @@ export default function ReportBug() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (saving || submittingRef.current) return
     setError('')
 
     if (!user?.id) {
@@ -195,6 +198,7 @@ export default function ReportBug() {
       }
       : null
 
+    submittingRef.current = true
     setSaving(true)
     try {
       let screenshotPath = null
@@ -251,6 +255,7 @@ export default function ReportBug() {
     } catch (e2) {
       setError(e2.message || 'Could not submit the bug report. Please try again.')
     } finally {
+      submittingRef.current = false
       setSaving(false)
     }
   }
@@ -362,6 +367,7 @@ export default function ReportBug() {
                 placeholder="Bug title"
                 value={title}
                 maxLength={160}
+                disabled={saving}
                 onChange={e => setTitle(e.target.value)}
               />
 
@@ -372,6 +378,7 @@ export default function ReportBug() {
                 name="bug-description"
                 placeholder="What happened?"
                 value={description}
+                disabled={saving}
                 onChange={e => setDescription(e.target.value)}
                 maxLength={4000}
                 style={{ minHeight: '112px' }}
@@ -384,6 +391,7 @@ export default function ReportBug() {
                 name="bug-steps"
                 placeholder="Steps to reproduce (optional)"
                 value={steps}
+                disabled={saving}
                 onChange={e => setSteps(e.target.value)}
                 maxLength={4000}
                 style={{ minHeight: '86px' }}
@@ -395,6 +403,7 @@ export default function ReportBug() {
                 name="bug-email"
                 placeholder="Contact email (optional)"
                 value={reporterEmail}
+                disabled={saving}
                 onChange={e => setReporterEmail(e.target.value)}
               />
 
@@ -403,6 +412,7 @@ export default function ReportBug() {
                 name="bug-tags"
                 placeholder="Tags (optional, comma-separated: ui, crash, chart)"
                 value={tagsInput}
+                disabled={saving}
                 onChange={e => setTagsInput(e.target.value)}
                 helperText="Comma-separated tags help grouping and triage."
               />
@@ -432,13 +442,15 @@ export default function ReportBug() {
                       <p className="text-[11px] text-ink-3">Attach a screenshot to speed up triage.</p>
                     )}
                   </div>
-                  <label className="shrink-0 px-3 py-1.5 mini-panel text-label font-semibold text-ink cursor-pointer hover:bg-kosha-surface-2 transition-colors">
+                  <label className={`shrink-0 px-3 py-1.5 mini-panel text-label font-semibold text-ink transition-colors ${saving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-kosha-surface-2'}`}>
                     {screenshot ? 'Replace' : 'Attach'}
                     <input
+                      ref={screenshotInputRef}
                       type="file"
                       name="bug-screenshot"
                       accept="image/png,image/jpeg,image/webp"
                       className="hidden"
+                      disabled={saving}
                       onChange={async e => {
                         const file = e.target.files?.[0]
                         if (file) {
@@ -459,8 +471,12 @@ export default function ReportBug() {
                 {screenshot && (
                   <button
                     type="button"
-                    onClick={() => setScreenshot(null)}
-                    className="mt-2 text-[11px] font-semibold text-expense-text"
+                    disabled={saving}
+                    onClick={() => {
+                      setScreenshot(null)
+                      if (screenshotInputRef.current) screenshotInputRef.current.value = ''
+                    }}
+                    className="mt-2 text-[11px] font-semibold text-expense-text disabled:opacity-50"
                   >
                     Remove screenshot
                   </button>
@@ -474,9 +490,10 @@ export default function ReportBug() {
                     <button
                       key={s.id}
                       type="button"
+                      disabled={saving}
                       aria-pressed={severity === s.id}
                       onClick={() => setSeverity(s.id)}
-                      className={`px-3 py-1.5 rounded-pill text-label font-semibold border transition-colors
+                      className={`px-3 py-1.5 rounded-pill text-label font-semibold border transition-colors disabled:opacity-50
                           ${severity === s.id
                           ? 'bg-brand-container text-brand border-brand/20'
                           : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -492,6 +509,7 @@ export default function ReportBug() {
                 <Switch
                   aria-label="Include diagnostics"
                   checked={includeDiagnostics}
+                  disabled={saving}
                   onChange={(e) => setIncludeDiagnostics(e.target.checked)}
                 />
               </div>
@@ -520,6 +538,7 @@ export default function ReportBug() {
               variant="secondary"
               size="md"
               fullWidth
+              disabled={saving}
               onClick={goDashboard}
             >
               Go to dashboard
@@ -532,6 +551,7 @@ export default function ReportBug() {
                 fullWidth
                 type="submit"
                 form="report-bug-form"
+                disabled={saving}
                 loading={saving}
               >
                 {saving ? 'Submitting…' : 'Submit report'}

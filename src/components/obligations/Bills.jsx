@@ -462,7 +462,7 @@ export default function Bills({
   }
 
   async function handleAdd() {
-    if (isSaving) return
+    if (isSaving || actionGuard.current) return
     if (!form.description.trim()) { setFormErr('Enter a description'); return }
     const amountCheck = validateAmount(form.amount, { allowZero: false, min: 0 })
     if (!amountCheck.ok) { setFormErr(amountCheck.error); return }
@@ -483,38 +483,37 @@ export default function Bills({
     }
 
     setFormErr('')
+    actionGuard.current = true
 
-    if (editBill) {
-      const updates = {
-        description: billData.description,
-        amount: billData.amount,
-        due_date: billData.due_date,
-        is_recurring: billData.is_recurring,
-        recurrence: billData.recurrence,
-        payment_mode: billData.payment_mode,
-      }
-      const scheduleChanged = billData.due_date !== editBill.due_date
-        || billData.recurrence !== (editBill.recurrence || null)
-        || billData.is_recurring !== !!editBill.is_recurring
-      if (billData.is_recurring && scheduleChanged) updates.recurrence_anchor = billData.due_date
-      try {
+    try {
+      if (editBill) {
+        const updates = {
+          description: billData.description,
+          amount: billData.amount,
+          due_date: billData.due_date,
+          is_recurring: billData.is_recurring,
+          recurrence: billData.recurrence,
+          payment_mode: billData.payment_mode,
+        }
+        const scheduleChanged = billData.due_date !== editBill.due_date
+          || billData.recurrence !== (editBill.recurrence || null)
+          || billData.is_recurring !== !!editBill.is_recurring
+        if (billData.is_recurring && scheduleChanged) updates.recurrence_anchor = billData.due_date
         await updateLiability.mutateAsync({ id: editBill.id, updates })
         setTab('pending')
         closeAddBillSheet()
-      } catch (e) {
-        pushToast(toToastMessage(e, 'Could not update bill. Check your connection.'))
+        return
       }
-      return
-    }
 
-    try {
       billDraftIdRef.current ||= crypto.randomUUID()
       await addLiability.mutateAsync({ ...billData, id: billDraftIdRef.current })
 
       setTab('pending')
       closeAddBillSheet()
     } catch (e) {
-      pushToast(toToastMessage(e, 'Could not add bill. Check your connection.'))
+      pushToast(toToastMessage(e, editBill ? 'Could not update bill. Check your connection.' : 'Could not add bill. Check your connection.'))
+    } finally {
+      actionGuard.current = false
     }
   }
   function openPayBill(bill) {
@@ -1032,15 +1031,19 @@ export default function Bills({
       <Sheet
         open={showAdd}
         onClose={dismissAddBillSheet}
+        dismissOnBackdrop={!isSaving}
+        showClose={!isSaving}
         title={editBill ? 'Edit Bill' : 'Add Bill'}
-        initialFocusSelector='input[name="bill-description"]'
+        initialFocusSelector='md-outlined-text-field[name="bill-description"]'
         contentClassName="px-5 pt-2 overflow-x-hidden"
       >
                 <div className="mb-3">
                   <Input
                     label="Description"
+                    name="bill-description"
                     placeholder="e.g. Car EMI"
                     value={form.description}
+                    disabled={isSaving}
                     onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                   />
                 </div>
@@ -1053,6 +1056,7 @@ export default function Bills({
                     inputMode="decimal"
                     placeholder="0"
                     value={form.amount}
+                    disabled={isSaving}
                     onChange={(e) => {
                       const next = sanitizeAmountInput(e.target.value)
                       if (next === null) return
@@ -1083,8 +1087,9 @@ export default function Bills({
                     {PAYMENT_MODES.map(m => (
                       <button key={m.id}
                         type="button"
+                        disabled={isSaving}
                         onClick={() => setForm(f => ({ ...f, payment_mode: m.id }))}
-                        className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-all
+                        className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-all disabled:opacity-50
                           ${form.payment_mode === m.id
                             ? 'bg-brand-container text-brand border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
@@ -1096,9 +1101,10 @@ export default function Bills({
                 <div className="flex flex-wrap items-center gap-3 mb-3">
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={() => setForm(f => ({ ...f, is_recurring: !f.is_recurring }))}
                     className={`flex items-center gap-2 px-3 py-2 rounded-card text-sm font-medium
-                                border transition-[background-color,border-color,color] duration-150
+                                border transition-[background-color,border-color,color] duration-150 disabled:opacity-50
                       ${form.is_recurring
                         ? 'bg-brand-container text-brand border-brand/20'
                         : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
@@ -1110,8 +1116,9 @@ export default function Bills({
                       {RECURRENCE_OPTIONS.map(r => (
                         <button key={r}
                           type="button"
+                          disabled={isSaving}
                           onClick={() => setForm(f => ({ ...f, recurrence: r }))}
-                          className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-150
+                          className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-150 disabled:opacity-50
                             ${form.recurrence === r
                               ? 'bg-brand-container text-brand border-brand/20'
                               : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
@@ -1139,6 +1146,7 @@ export default function Bills({
                     size="xl"
                     fullWidth
                     onClick={handleAdd}
+                    disabled={isSaving}
                     loading={isSaving}
                   >
                     {isSaving ? (editBill ? 'Saving…' : 'Adding…') : (editBill ? 'Save Changes' : 'Add Bill')}
@@ -1150,6 +1158,8 @@ export default function Bills({
       <Sheet
         open={!!payBill}
         onClose={dismissPayBill}
+        dismissOnBackdrop={!payingId}
+        showClose={!payingId}
         title="Mark bill as paid"
         contentClassName="px-5 pt-2 overflow-x-hidden"
       >
@@ -1233,6 +1243,7 @@ export default function Bills({
                     size="xl"
                     fullWidth
                     onClick={handleMarkPaid}
+                    disabled={!!payingId}
                     loading={!!payingId}
                   >
                     {payingId ? 'Saving…' : 'Mark as paid'}
