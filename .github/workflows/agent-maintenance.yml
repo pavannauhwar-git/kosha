@@ -1,0 +1,172 @@
+name: Agent Maintenance (Cloud)
+
+on:
+  schedule:
+    # Mondays 9:00 AM Asia/Kolkata (03:30 UTC) — Dependency Upgrade & Audit Check
+    - cron: '30 3 * * 1'
+    # Thursdays 9:00 AM Asia/Kolkata (03:30 UTC) — Codebase Bug-Sweeper
+    - cron: '30 3 * * 4'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Which maintenance agent to run
+        required: true
+        type: choice
+        default: dependency-upgrade
+        options:
+          - dependency-upgrade
+          - codebase-sweeper
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+concurrency:
+  group: agent-maintenance
+  cancel-in-progress: false
+
+jobs:
+  run-maintenance-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Verify GEMINI_API_KEY secret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            echo "::error::GEMINI_API_KEY secret is not configured. Add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GH_AGENT_TOKEN || github.token }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Determine maintenance mode
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "task=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+          elif [[ "$EVENT_SCHEDULE" == "30 3 * * 4" ]]; then
+            echo "task=codebase-sweeper" >> "$GITHUB_OUTPUT"
+          else
+            echo "task=dependency-upgrade" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Dependency Upgrade Agent
+        if: steps.mode.outputs.task == 'dependency-upgrade'
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+          GH_TOKEN: ${{ secrets.GH_AGENT_TOKEN || github.token }}
+          GITHUB_TOKEN: ${{ secrets.GH_AGENT_TOKEN || github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 35
+              },
+              "tools": {
+                "core": [
+                  "read_file",
+                  "write_file",
+                  "replace",
+                  "glob",
+                  "grep_search",
+                  "list_directory",
+                  "run_shell_command(git)",
+                  "run_shell_command(npm)",
+                  "run_shell_command(gh)",
+                  "run_shell_command(node)",
+                  "run_shell_command(ls)",
+                  "run_shell_command(test)"
+                ]
+              }
+            }
+          prompt: |
+            Read AGENTS.md, .agents/skills/dependency-upgrade/SKILL.md, and .agents/skills/pr-judge/SKILL.md first.
+            Follow every rule in AGENTS.md strictly (never push to main, never merge PRs, never run live Supabase tests or deploys, never change package.json's "version" or src/lib/changelog.js).
+
+            1. Check open pull requests with `gh pr list --state open` so you never duplicate an already-open dependency PR.
+            2. Run `npm audit --omit=dev --audit-level=high` and `npm outdated`.
+            3. Priority 1: if any production high/critical vulnerability exists, fix it cleanly. Priority 2: otherwise pick at most one pending major package family (never minor/patch bumps Dependabot handles) and upgrade it cleanly following dependency-upgrade/SKILL.md.
+            4. Create a new branch from origin/main (e.g. `chore/<pkg>-<major>`), migrate any deprecated APIs in src/ or config/tests, and verify with:
+               - `npm run lint`
+               - `npm run test:unit -- --run`
+               - `npm run test:no-network`
+               - `npm run build` (confirm `dist/sw.js` and `dist/workbox-*.js` exist)
+               - `npm audit --omit=dev --audit-level=high`
+            5. Before pushing, inspect the full `git diff origin/main` against the pr-judge/SKILL.md checklist (protected files, BigInt paise math, RLS/RPC sync, PII scrubbing, test integrity) and fix any findings.
+            6. Commit staged files by name, push the branch, and open a PR against `main` using `.github/pull_request_template.md` with verification outputs and rollback notes. If no audit failure or clean single-family major upgrade applies, exit cleanly without opening an empty PR.
+
+      - name: Run Codebase Bug-Sweeper Agent
+        if: steps.mode.outputs.task == 'codebase-sweeper'
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+          GH_TOKEN: ${{ secrets.GH_AGENT_TOKEN || github.token }}
+          GITHUB_TOKEN: ${{ secrets.GH_AGENT_TOKEN || github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 35
+              },
+              "tools": {
+                "core": [
+                  "read_file",
+                  "write_file",
+                  "replace",
+                  "glob",
+                  "grep_search",
+                  "list_directory",
+                  "run_shell_command(git)",
+                  "run_shell_command(npm)",
+                  "run_shell_command(gh)",
+                  "run_shell_command(node)",
+                  "run_shell_command(ls)",
+                  "run_shell_command(test)"
+                ]
+              }
+            }
+          prompt: |
+            Read AGENTS.md, .agents/skills/codebase-sweeper/SKILL.md, and .agents/skills/pr-judge/SKILL.md first.
+            Follow every rule in AGENTS.md, src/AGENTS.md, and supabase/AGENTS.md strictly (never push to main, never merge PRs, never run live Supabase tests or deploys).
+
+            1. Check `gh pr list --state open` so you do not duplicate already-open sweeper work.
+            2. Branch fresh from origin/main (e.g. `fix/sweep-<short-topic>`).
+            3. Pick exactly one bounded target (typically 1-4 files):
+               - Fix one concrete bug or edge case (write a regression test first under scripts/tests/unit/), OR
+               - Resolve all suppressed ESLint violations in one file from eslint-suppressions.json and prune via `npm run lint:prune`, OR
+               - Close one concrete unit test gap under scripts/tests/unit/.
+            4. Run `npm run lint`, `npm run test:unit -- --run`, `npm run test:no-network`, `npm run build` (confirm `dist/sw.js` and `dist/workbox-*.js`), and `npm audit --omit=dev --audit-level=high`.
+            5. Before pushing, inspect `git diff origin/main` against the pr-judge/SKILL.md checklist and fix any findings.
+            6. Commit staged files by name, push the branch, and open a PR against `main` using `.github/pull_request_template.md` explaining the user/reliability benefit and verified outputs.
