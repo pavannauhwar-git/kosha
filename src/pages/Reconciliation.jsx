@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { Warning, ArrowRight, ClockCounterClockwise, House, LinkSimple, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -73,11 +73,11 @@ export default function Reconciliation() {
   const [tab, setTab] = useState('queue')
   const [paymentModeFilter, setPaymentModeFilter] = useState('')
 
-  const [localReviewedIds, setLocalReviewedIds] = useState(() => getReviewedReconciliationIds())
+  const [localReviewedIds, setLocalReviewedIds] = useState(() => getReviewedReconciliationIds(targetUserId))
 
   // Update local reviewed IDs if wallet switches (handles offline/missing-table fallback)
   useEffect(() => {
-    setLocalReviewedIds(getReviewedReconciliationIds())
+    setLocalReviewedIds(getReviewedReconciliationIds(targetUserId))
   }, [targetUserId])
 
   const [savingId, setSavingId] = useState(null)
@@ -85,6 +85,7 @@ export default function Reconciliation() {
   const statementActionRef = useRef(false)
   const [resettingAliases, setResettingAliases] = useState(false)
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const confirmingResetTimerRef = useRef(null)
   const { pushToast } = useAppToast()
   const [statementInput, setStatementInput] = useState('')
   const [debouncedStatementInput, setDebouncedStatementInput] = useState('')
@@ -124,9 +125,18 @@ export default function Reconciliation() {
   )
 
   useEffect(() => {
-    if (!reviewTableUnavailable) return
-    setReviewedReconciliationIds(localReviewedIds)
-  }, [reviewTableUnavailable, localReviewedIds])
+    return () => {
+      if (confirmingResetTimerRef.current) {
+        clearTimeout(confirmingResetTimerRef.current)
+        confirmingResetTimerRef.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!reviewTableUnavailable || !targetUserId) return
+    setReviewedReconciliationIds(localReviewedIds, targetUserId)
+  }, [reviewTableUnavailable, localReviewedIds, targetUserId])
 
   const insights = useMemo(
     () => buildReconciliationInsights(data, effectiveReviewedIds),
@@ -569,8 +579,16 @@ export default function Reconciliation() {
     if (!confirmingReset) {
       setConfirmingReset(true)
       pushToast(`This forgets ${learnedAliasCount} learned match${learnedAliasCount === 1 ? '' : 'es'}. Tap Confirm to reset.`)
-      setTimeout(() => setConfirmingReset(false), 5000)
+      if (confirmingResetTimerRef.current) clearTimeout(confirmingResetTimerRef.current)
+      confirmingResetTimerRef.current = setTimeout(() => {
+        confirmingResetTimerRef.current = null
+        setConfirmingReset(false)
+      }, 5000)
       return
+    }
+    if (confirmingResetTimerRef.current) {
+      clearTimeout(confirmingResetTimerRef.current)
+      confirmingResetTimerRef.current = null
     }
     setConfirmingReset(false)
     setResettingAliases(true)
@@ -693,14 +711,14 @@ export default function Reconciliation() {
                 <motion.span
                   layoutId="recon-tab-pill"
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-card bg-kosha-surface shadow-card-sm"
+                  className="absolute inset-0 rounded-card bg-kosha-surface shadow-card"
                   transition={M3_SPRING_SNAPPY}
                 />
               )}
               <span className="relative z-10 inline-flex items-center">
                 {t.label}
                 {t.count != null && (
-                  <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-brand-container text-brand' : 'bg-kosha-surface-2 text-ink-3'}`}>
+                  <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-brand-container text-on-brand-container' : 'bg-kosha-surface-2 text-ink-3'}`}>
                     {t.count}
                   </span>
                 )}
@@ -852,18 +870,18 @@ export default function Reconciliation() {
                         <button
                           type="button"
                           onClick={() => navigate(`/transactions?focus=${txn.id}`)}
-                          className="chip whitespace-nowrap"
+                          className="chip-control chip-control-sm bg-kosha-surface text-ink-2 border-kosha-border hover:bg-kosha-surface-2 whitespace-nowrap"
                         >
                           Open <ArrowRight size={13} />
                         </button>
                       </div>
 
                       <div className="flex flex-wrap gap-2 mt-3">
-                        {item.flags.missingDescription && <span className="chip text-warning-text">Missing description</span>}
-                        {item.flags.missingCategory && <span className="chip text-warning-text">Missing category</span>}
-                        {item.flags.missingPaymentMode && <span className="chip text-warning-text">Missing payment mode</span>}
+                        {item.flags.missingDescription && <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill border bg-warning-bg text-warning-text border-warning-border">Missing description</span>}
+                        {item.flags.missingCategory && <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill border bg-warning-bg text-warning-text border-warning-border">Missing category</span>}
+                        {item.flags.missingPaymentMode && <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill border bg-warning-bg text-warning-text border-warning-border">Missing payment mode</span>}
                         {item.flags.potentialDuplicate && (
-                          <span className="chip text-expense-text">{item.duplicateCount} potential duplicates</span>
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill border bg-expense-bg text-expense-text border-expense-border">{item.duplicateCount} potential duplicates</span>
                         )}
                       </div>
                       {item.flags.missingCategory && txn.type === 'expense' && (
@@ -1178,12 +1196,13 @@ function Metric({ label, value, tone = 'text-ink', compact }) {
 function ConfidenceBadge({ confidence }) {
   const isHigh = confidence === 'high'
   const isMed  = confidence === 'medium'
+  const shouldReduceMotion = useReducedMotion()
 
   return (
     <motion.span
       layout
-      animate={isHigh ? { scale: [1, 1.08, 1] } : {}}
-      transition={isHigh ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.2 } : {}}
+      animate={isHigh && !shouldReduceMotion ? { scale: [1, 1.08, 1] } : {}}
+      transition={isHigh && !shouldReduceMotion ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.2 } : { duration: 0 }}
       className={`text-[11px] px-2 py-1 rounded-full font-semibold whitespace-nowrap select-none ${
         isHigh  ? 'bg-income-bg text-income-text ring-1 ring-income-text/20'
         : isMed ? 'bg-warning-bg text-warning-text'

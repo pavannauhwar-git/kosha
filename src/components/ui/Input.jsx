@@ -135,7 +135,10 @@ const Input = forwardRef(function Input(
         ...style,
       }}
       class={className}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        if (e.target instanceof Element && e.target.closest('button, a, [slot="trailing-icon"], [slot="leading-icon"]')) {
+          return
+        }
         // Bypass Safari 2-tap swallow when keyboard is open
         if (resolvedRef.current) {
           resolvedRef.current.focus()

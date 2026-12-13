@@ -6,9 +6,11 @@ import { MUTATION_RETRY } from '../../../../src/lib/mutationRetry'
 import {
   addLiabilityMutation,
   updateLiabilityMutation,
+  deleteLiabilityMutation,
   LIABILITY_PENDING_QUERY_KEY,
   LIABILITY_PAID_QUERY_KEY,
 } from '../../../../src/hooks/useLiabilities'
+import { inFlightDeletedTxnIds } from '../../../../src/hooks/useTransactions'
 
 const UID = '11111111-1111-4111-8111-111111111111'
 
@@ -108,5 +110,31 @@ describe('MUTATION_RETRY', () => {
   it('retries a plain network failure once more', () => {
     expect(MUTATION_RETRY(0, new TypeError('Failed to fetch'))).toBe(true)
     expect(MUTATION_RETRY(2, new TypeError('Failed to fetch'))).toBe(false)
+  })
+})
+
+describe('deleteLiabilityMutation rollback', () => {
+  it('clears inFlightDeletedTxnIds when the server delete fails', async () => {
+    const paidBill = {
+      id: 'bill-paid-1',
+      description: 'Power Bill',
+      amount: 500,
+      due_date: '2026-02-01',
+      paid: true,
+      linked_transaction_id: 'txn-bill-1',
+      payment_txn_created: true,
+    }
+    queryClient.setQueryData(LIABILITY_PAID_QUERY_KEY(UID), [paidBill])
+    queryClient.setQueryData(['transactionsRecent', 5, UID], [
+      { id: 'txn-bill-1', user_id: UID, type: 'expense', amount: 500, date: '2026-02-01', linked_bill_id: 'bill-paid-1' },
+    ])
+
+    await expect(deleteLiabilityMutation('bill-paid-1', {
+      deleteLiability: vi.fn().mockRejectedValue(new Error('delete failed')),
+      invalidateLiabilityCache: vi.fn(),
+    })).rejects.toThrow('delete failed')
+
+    expect(inFlightDeletedTxnIds.has('txn-bill-1')).toBe(false)
+    expect(queryClient.getQueryData(LIABILITY_PAID_QUERY_KEY(UID))).toEqual([paidBill])
   })
 })

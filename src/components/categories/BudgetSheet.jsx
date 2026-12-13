@@ -162,7 +162,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
       <div className="px-5 pt-1 pb-3 -mt-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-brand-container flex items-center justify-center">
-            <Wallet size={16} className="text-accent-text" weight="duotone" />
+            <Wallet size={16} className="text-on-brand-container" weight="duotone" />
           </div>
           <div>
             <p className="text-[11px] text-ink-3">

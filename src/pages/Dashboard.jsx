@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { M3_EASE_DECELERATE } from '../lib/animations'
 
@@ -26,6 +26,7 @@ import DashboardHeroCard from '../components/cards/dashboard/DashboardHeroCard'
 import DashboardRecentTransactions from '../components/dashboard/DashboardRecentTransactions'
 import SpendingPaceTracker from '../components/dashboard/SpendingPaceTracker'
 import PageHeaderPage from '../components/layout/PageHeaderPage'
+import LoadErrorCard from '../components/common/LoadErrorCard'
 import { useAppToast } from '../context/ToastContext'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
@@ -129,6 +130,8 @@ export default function Dashboard() {
     data: summary,
     loading: summaryLoading,
     fetching: summaryFetching,
+    error: summaryError,
+    refetch: refetchSummary,
   } = useMonthSummary(now.getFullYear(), now.getMonth() + 1)
   const { data: dailyExpenseTotals = {} } = useDailyExpenseTotals(84)
   const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -136,6 +139,8 @@ export default function Dashboard() {
     balance: runningBalance,
     loading: runningBalanceLoading,
     fetching: runningBalanceFetching,
+    error: runningBalanceError,
+    refetch: refetchBalance,
   } = useBalanceAsOf(todayISO)
   const { pending: bills = [], loading: billsLoading } = useLiabilities({ includePaid: false })
   const { budgets } = useBudgets()
@@ -567,6 +572,13 @@ export default function Dashboard() {
     setShowAdd(true)
   }, [])
 
+  const lastFabPointerUpRef = useRef(0)
+  const openAddTxnSheet = useCallback(() => {
+    setEditTxn(null)
+    setAddType('expense')
+    setShowAdd(true)
+  }, [])
+
   const handleHeroModeChange = useCallback((nextMode) => {
     if (nextMode !== 'balance' && nextMode !== 'safe') return
     setHeroMode(nextMode)
@@ -599,6 +611,16 @@ export default function Dashboard() {
         </div>
 
         {/* ── Hero card ─────────────────────────────────────────────── */}
+        {!heroLoading && ((summaryError && !summary) || (runningBalanceError && runningBalance == null)) && (
+          <LoadErrorCard
+            title="Couldn’t load your dashboard"
+            onRetry={() => {
+              void refetchSummary()
+              void refetchBalance()
+            }}
+          />
+        )}
+
         {!isNewUser && (
           <div>
             <DashboardHeroCard
@@ -808,7 +830,7 @@ export default function Dashboard() {
             <div className="card p-3.5 border-0">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[11px] text-ink-3 tracking-wide">Runway balance</p>
-                <span className={`text-[11px] font-semibold px-2 py-1 rounded-pill ${runwayBalance.band === 'high' ? 'bg-warning-bg text-warning-text' : runwayBalance.band === 'watch' ? 'bg-brand-container text-brand' : 'bg-income-bg text-income-text'}`}>
+                <span className={`text-[11px] font-semibold px-2 py-1 rounded-pill ${runwayBalance.band === 'high' ? 'bg-warning-bg text-warning-text' : runwayBalance.band === 'watch' ? 'bg-brand-container text-on-brand-container' : 'bg-income-bg text-income-text'}`}>
                   {runwayBalance.band === 'high' ? 'Tight' : runwayBalance.band === 'watch' ? 'Watch' : 'Healthy'}
                 </span>
               </div>
@@ -981,12 +1003,17 @@ export default function Dashboard() {
       {/* FAB — hidden in partner wallet view-only mode */}
       {!isViewingPartner && (
         <button
+          type="button"
           className="fab"
           aria-label="Add transaction"
-          onClick={() => { setEditTxn(null); setAddType('expense'); setShowAdd(true) }}
-          onPointerUp={() => {
-            // Bypass Safari blur swallow but wait for finger release so it feels natural
-            setEditTxn(null); setAddType('expense'); setShowAdd(true)
+          onPointerUp={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            lastFabPointerUpRef.current = Date.now()
+            openAddTxnSheet()
+          }}
+          onClick={() => {
+            if (Date.now() - lastFabPointerUpRef.current < 700) return
+            openAddTxnSheet()
           }}
         >
           <Plus size={24} className="text-brand-on" />

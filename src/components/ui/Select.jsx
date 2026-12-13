@@ -43,6 +43,24 @@ const Select = forwardRef(function Select(
     return () => el.removeEventListener('change', handleChange)
   }, [onChange, resolvedRef])
 
+  useEffect(() => {
+    const el = resolvedRef.current
+    if (!el) return undefined
+    let active = true
+    const nextValue = value == null ? '' : String(value)
+    if (el.value !== nextValue) {
+      el.value = nextValue
+    }
+    if (typeof el.updateComplete?.then === 'function') {
+      el.updateComplete.then(() => {
+        if (active && el.value !== nextValue) {
+          el.value = nextValue
+        }
+      }).catch(() => {})
+    }
+    return () => { active = false }
+  }, [value, options, resolvedRef])
+
   const hasError = Boolean(error)
   const resolvedHelperText = error || helperText
 
@@ -68,7 +86,11 @@ const Select = forwardRef(function Select(
         </md-select-option>
       )}
       {options.map((opt) => (
-        <md-select-option key={opt.value} value={opt.value}>
+        <md-select-option
+          key={opt.value}
+          value={opt.value}
+          selected={value != null && String(value) === String(opt.value) ? '' : undefined}
+        >
           <div slot="headline">{opt.label}</div>
         </md-select-option>
       ))}

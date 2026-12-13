@@ -626,6 +626,19 @@ export async function updateLoanMutation(id, updates) {
   })
 }
 
+export function stageLoanDeleteInCache(loanId, walletUserId) {
+  if (!loanId || !walletUserId) return new Set()
+  optimisticallyDeleteLoan(loanId, walletUserId)
+  return optimisticallyDeleteTransactionsByLoanId(loanId, walletUserId) || new Set()
+}
+
+export function restoreLoanDeleteInCache(loan, walletUserId, txnIds = []) {
+  if (!loan) return
+  optimisticallyInsertLoan(loan, walletUserId)
+  for (const txnId of txnIds) inFlightDeletedTxnIds.delete(txnId)
+  void invalidateTransactionCache()
+}
+
 export async function deleteLoanMutation(id) {
   const authUserId = getAuthUserId()
   const targetUserId = getActiveWalletUserId()

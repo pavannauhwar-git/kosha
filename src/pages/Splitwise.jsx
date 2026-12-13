@@ -57,7 +57,7 @@ export default function Splitwise() {
         <div className="mb-3 fade-up">
           {activeGroup ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {

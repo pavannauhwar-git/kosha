@@ -60,11 +60,6 @@
       "count": 4
     }
   },
-  "src/hooks/useWindowedList.js": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
   "src/pages/InviteLanding.jsx": {
     "react-hooks/refs": {
       "count": 2

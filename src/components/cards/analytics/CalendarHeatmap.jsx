@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, useCallback, useRef } from 'react'
+import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { dayKey } from '../../../lib/dayKey'
@@ -96,6 +96,17 @@ export default function CalendarHeatmap({ dailyTotals = {}, year, loading }) {
 
   const handleLeave = useCallback(() => setActiveDay(null), [])
 
+  useEffect(() => {
+    if (!activeDay || typeof document === 'undefined') return undefined
+    const handleOutsideTap = (e) => {
+      if (gridRef.current && e.target instanceof Node && !gridRef.current.contains(e.target)) {
+        setActiveDay(null)
+      }
+    }
+    document.addEventListener('pointerdown', handleOutsideTap)
+    return () => document.removeEventListener('pointerdown', handleOutsideTap)
+  }, [activeDay])
+
   const handleCellHover = useCallback((day, e) => {
     setActiveDay(day)
     if (e && gridRef.current) {
@@ -109,9 +120,16 @@ export default function CalendarHeatmap({ dailyTotals = {}, year, loading }) {
         clientY = cellRect.top
       }
 
+      const rawX = clientX - rect.left + gridRef.current.scrollLeft
+      const rawY = clientY - rect.top + gridRef.current.scrollTop
+      const minX = gridRef.current.scrollLeft + 8
+      const maxX = Math.max(minX, gridRef.current.scrollLeft + (gridRef.current.clientWidth || rect.width || 280) - 160)
+      const minY = 40
+      const maxY = Math.max(minY, rect.height || 140)
+
       setTooltipPos({
-        x: clientX - rect.left + gridRef.current.scrollLeft,
-        y: clientY - rect.top + gridRef.current.scrollTop,
+        x: Math.max(minX, Math.min(rawX, maxX)),
+        y: Math.max(minY, Math.min(rawY, maxY)),
       })
     }
   }, [])
@@ -249,13 +267,12 @@ export default function CalendarHeatmap({ dailyTotals = {}, year, loading }) {
           <div
             className="pointer-events-none absolute z-20 px-2.5 py-1.5 rounded-card text-[11px] font-semibold text-ink shadow-card-md"
             style={{
-              left: tooltipPos.x + 10,
+              left: tooltipPos.x,
               top: tooltipPos.y - 36,
               background: 'var(--ds-surface)',
               border: '1px solid var(--ds-border-strong)',
               whiteSpace: 'nowrap',
               boxShadow: 'var(--ds-shadow-md)',
-              transform: 'translateX(var(--tooltip-shift, 0))',
             }}
           >
             <span className="text-ink-3">{activeDay.label}:&nbsp;</span>

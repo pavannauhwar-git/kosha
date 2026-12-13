@@ -253,7 +253,7 @@ export default function Analytics() {
                     <p className="text-[11px] text-ink-3 tracking-wide">Year summary</p>
                     <p className="text-[14px] font-semibold text-ink mt-1">{year}</p>
                   </div>
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-pill ${yearSummaryCard.band === 'healthy' ? 'bg-income-bg text-income-text' : yearSummaryCard.band === 'watch' ? 'bg-brand-container text-brand' : 'bg-warning-bg text-warning-text'}`}>
+                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-pill ${yearSummaryCard.band === 'healthy' ? 'bg-income-bg text-income-text' : yearSummaryCard.band === 'watch' ? 'bg-brand-container text-on-brand-container' : 'bg-warning-bg text-warning-text'}`}>
                     {yearSummaryCard.band === 'healthy' ? 'Healthy' : yearSummaryCard.band === 'watch' ? 'Watch' : 'Stressed'}
                   </span>
                 </div>

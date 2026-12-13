@@ -96,12 +96,12 @@ export default function Card({
         whileHover={{
           borderRadius: shouldReduceMotion ? baseRadius : '24px',
           scale: shouldReduceMotion ? 1 : 1.015,
-          boxShadow: 'var(--ds-shadow-md)',
+          boxShadow: shouldReduceMotion ? (VARIANT_SX[variant].boxShadow || 'none') : 'var(--ds-shadow-md)',
         }}
         whileTap={{
           borderRadius: shouldReduceMotion ? baseRadius : '14px',
           scale: shouldReduceMotion ? 1 : 0.98,
-          boxShadow: 'var(--ds-shadow-sm)',
+          boxShadow: shouldReduceMotion ? (VARIANT_SX[variant].boxShadow || 'none') : 'var(--ds-shadow-sm)',
         }}
         initial={{
           borderRadius: baseRadius,

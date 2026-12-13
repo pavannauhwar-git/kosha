@@ -136,7 +136,7 @@ export default function TransactionFilterBar({
               transition={M3_SPRING_SNAPPY}
               className="mt-3 flex flex-wrap gap-2"
             >
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-brand border border-brand/20">
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-on-brand-container border border-brand/20">
                 <BookOpen size={13} className="shrink-0" />
                 <span className="text-[11px] font-semibold">
                   {linkedLoanFilter ? 'Loan history' :
@@ -175,6 +175,8 @@ export default function TransactionFilterBar({
               ) : search ? (
                 <button
                   type="button"
+                  aria-label="Clear search"
+                  onPointerDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setSearch('')
                     setDisplayCount(50)

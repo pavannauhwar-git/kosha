@@ -50,7 +50,7 @@ const PulseTooltip = ({ active, payload, label }) => {
   const outflow = safeNumber(point?.Outflow)
   const pulse = safeNumber(point?.Pulse)
   const pulsePct = income > 0 ? Math.round((pulse / income) * 100) : 0
-  const pulseColor = pulse >= 0 ? C.brandMid : C.accent;
+  const pulseColor = pulse >= 0 ? C.brand : C.accentText;
 
   return (
     <div className="tooltip-enter" style={{
@@ -85,19 +85,19 @@ const PulseTooltip = ({ active, payload, label }) => {
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Outflow</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.heroAccentSolid }}>{fmt(outflow)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>{fmt(outflow)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Pulse</span>
-        <span style={{ 
-          fontSize: 13, 
-          fontWeight: 700, 
+        <span style={{
+          fontSize: 13,
+          fontWeight: 700,
           color: pulseColor,
-          background: pulseColor === C.accent ? 'rgba(var(--ds-text-rgb),0.06)' : 'transparent',
-          padding: pulseColor === C.accent ? '1px 6px' : '0',
+          background: pulseColor === C.accentText ? 'rgba(var(--ds-text-rgb),0.06)' : 'transparent',
+          padding: pulseColor === C.accentText ? '1px 6px' : '0',
           borderRadius: 6,
-          marginLeft: pulseColor === C.accent ? -4 : 0,
-          marginRight: pulseColor === C.accent ? -2 : 0,
+          marginLeft: pulseColor === C.accentText ? -4 : 0,
+          marginRight: pulseColor === C.accentText ? -2 : 0,
         }}>
           {pulse >= 0 ? '+' : '-'}{fmt(Math.abs(pulse))} ({pulsePct}%)
         </span>
@@ -211,7 +211,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
             {safeData.map((entry, i) => (
               <Cell
                 key={i}
-                fill={entry.Pulse >= 0 ? C.brandMid : C.accent}
+                fill={entry.Pulse >= 0 ? C.brand : C.bills}
                 fillOpacity={0.92}
               />
             ))}
@@ -229,11 +229,11 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
       </div>
 
       <div className="flex justify-center gap-6 pb-1 pt-1">
-        {[['Surplus pulse', C.brandMid], ['Deficit pulse', C.accent]].map(([l, c]) => (
+        {[['Surplus pulse', C.brand], ['Deficit pulse', C.bills]].map(([l, c]) => (
           <div key={l} className="flex items-center gap-1.5">
-            <div 
-              className="w-2 h-2 rounded-full border" 
-              style={{ background: c, borderColor: c === C.accent ? 'var(--ds-border-strong)' : 'transparent' }} 
+            <div
+              className="w-2 h-2 rounded-full border"
+              style={{ background: c, borderColor: 'transparent' }}
             />
             <span className="text-[11px] text-ink-3 font-medium">{l}</span>
           </div>
@@ -458,7 +458,7 @@ const SurplusTrajectoryTooltip = ({ active, payload, label }) => {
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Monthly surplus</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Net >= 0 ? C.brandMid : C.bills }}>{fmt(row?.Net || 0)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Net >= 0 ? C.brand : C.bills }}>{fmt(row?.Net || 0)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Cumulative</span>
@@ -537,7 +537,7 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
             stroke={C.brand}
             strokeWidth={2.5}
             dot={false}
-            activeDot={{ r: 4, fill: C.brand, stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: C.brand, stroke: 'var(--ds-surface)', strokeWidth: 2 }}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -647,6 +647,7 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   name="whatif-reduction"
+                  aria-label="Reduction percentage"
                   min={0}
                   max={60}
                   step={1}
@@ -844,6 +845,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
           type="text"
           inputMode="decimal"
           name="runway-corpus"
+          aria-label="Runway corpus amount"
           min={0}
           step={1000}
           value={reserveCorpusInput}

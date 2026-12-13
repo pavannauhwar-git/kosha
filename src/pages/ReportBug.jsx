@@ -73,6 +73,14 @@ export default function ReportBug() {
     setReporterEmail(user?.email || '')
   }, [user?.email])
 
+  const copyRefTimerRef = useRef(null)
+  useEffect(() => () => {
+    if (copyRefTimerRef.current) {
+      clearTimeout(copyRefTimerRef.current)
+      copyRefTimerRef.current = null
+    }
+  }, [])
+
   useEffect(() => {
     let prefill = location.state?.prefill || null
 
@@ -265,7 +273,11 @@ export default function ReportBug() {
     const res = await copyToClipboard(String(submitted.id))
     if (res.success) {
       setCopiedRef(true)
-      setTimeout(() => setCopiedRef(false), 1500)
+      if (copyRefTimerRef.current) clearTimeout(copyRefTimerRef.current)
+      copyRefTimerRef.current = setTimeout(() => {
+        copyRefTimerRef.current = null
+        setCopiedRef(false)
+      }, 1500)
     }
   }
 
@@ -349,7 +361,7 @@ export default function ReportBug() {
                     Share what broke, what you expected, and a screenshot if possible.
                   </p>
                 </div>
-                <img src="/illustrations/report_bug.webp" alt="Report Bug" className="w-40 h-auto object-contain illustration shrink-0" />
+                <img src="/illustrations/report_bug.webp" alt="Report Bug" className="w-24 sm:w-40 h-auto object-contain illustration shrink-0" />
               </div>
               {displayReportedScreen && (
                 <div className="px-4 py-3 bg-kosha-surface border-t border-kosha-border">
@@ -495,7 +507,7 @@ export default function ReportBug() {
                       onClick={() => setSeverity(s.id)}
                       className={`px-3 py-1.5 rounded-pill text-label font-semibold border transition-colors disabled:opacity-50
                           ${severity === s.id
-                          ? 'bg-brand-container text-brand border-brand/20'
+                          ? 'bg-brand-container text-on-brand-container border-brand/20'
                           : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
                     >
                       {s.label}

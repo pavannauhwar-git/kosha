@@ -26,6 +26,7 @@ export default function KoshaErrorPage({
   const normalizedDetail = useMemo(() => String(detail || '').trim().slice(0, 1800), [detail])
   const headingRef = useRef(null)
   const mountedRef = useRef(true)
+  const copyTimerRef = useRef(null)
 
   const isNotFound = type === 'not-found'
   const badgeLabel = isNotFound ? '404' : 'System Error'
@@ -42,6 +43,10 @@ export default function KoshaErrorPage({
 
     return () => {
       window.cancelAnimationFrame(frameId)
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = null
+      }
       mountedRef.current = false
     }
   }, [])
@@ -51,7 +56,9 @@ export default function KoshaErrorPage({
     const res = await copyToClipboard(normalizedDetail)
     if (res.success && mountedRef.current) {
       setCopied(true)
-      setTimeout(() => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null
         if (mountedRef.current) setCopied(false)
       }, 1500)
     }

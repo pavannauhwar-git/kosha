@@ -57,7 +57,7 @@ function SettingRow({ icon, label, sublabel, onClick, destructive = false, disab
                   ${destructive ? 'text-expense-text' : 'text-ink'}`}
     >
       <div className={`w-8 h-8 rounded-chip flex items-center justify-center shrink-0
-                       ${destructive ? 'bg-expense-bg' : 'bg-brand-container'}`}>
+                       ${destructive ? 'bg-expense-bg' : 'bg-brand-container text-on-brand-container'}`}>
         {icon}
       </div>
       <div className="flex-1 min-w-0">
@@ -457,7 +457,7 @@ export default function Settings() {
               <div className="min-w-0 flex-1">
                 <p className="text-[18px] sm:text-[22px] font-bold text-ink tracking-tight truncate leading-tight">{displayName}</p>
                 <p className="text-[12px] sm:text-[13px] text-ink-3 truncate mt-0.5">{user?.email}</p>
-                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-pill bg-brand-container text-brand border border-brand/15 uppercase tracking-wider shadow-sm">
+                <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-pill bg-brand-container text-on-brand-container border border-brand/15 uppercase tracking-wider shadow-sm">
                   <ShieldWarning size={12} /> Private account
                 </div>
               </div>
@@ -466,13 +466,13 @@ export default function Settings() {
 
           <div className="flex flex-col">
             <SettingRow
-              icon={<PencilSimple size={16} className="text-brand" />}
+              icon={<PencilSimple size={16} />}
               label="Edit display name"
               onClick={() => setShowEditName(true)}
             />
             <Divider />
             <SettingRow
-              icon={<Camera size={16} className="text-brand" />}
+              icon={<Camera size={16} />}
               label="Update profile photo"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
@@ -504,7 +504,7 @@ export default function Settings() {
           </p>
           <div className="card overflow-hidden p-0">
             <SettingRow
-              icon={isDark ? <Moon size={16} className="text-accent-text" /> : <Sun size={16} className="text-accent-text" />}
+              icon={isDark ? <Moon size={16} /> : <Sun size={16} />}
               label="Dark mode"
               sublabel={isDark ? 'Currently dark' : 'Currently light'}
               onClick={toggleDarkMode}
@@ -522,7 +522,7 @@ export default function Settings() {
             </p>
             <div className="card overflow-hidden p-0">
               <SettingRow
-                icon={<ShieldWarning size={16} className="text-accent-text" />}
+                icon={<ShieldWarning size={16} />}
                 label="Change password"
                 sublabel="Update the password used for sign in"
                 onClick={() => {
@@ -531,7 +531,7 @@ export default function Settings() {
                   setPasswordMsg('')
                 }}
                 rightElement={(
-                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-pill ${showPasswordForm ? 'bg-brand-container text-brand' : 'bg-kosha-surface-2 text-ink-3'}`}>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-pill ${showPasswordForm ? 'bg-brand-container text-on-brand-container' : 'bg-kosha-surface-2 text-ink-3'}`}>
                     {showPasswordForm ? 'OPEN' : 'CLOSED'}
                   </span>
                 )}
@@ -704,7 +704,7 @@ export default function Settings() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <User size={16} className="text-brand" />
+                          <User size={16} className="text-on-brand-container" />
                         )}
                       </div>
                       <div className="min-w-0">

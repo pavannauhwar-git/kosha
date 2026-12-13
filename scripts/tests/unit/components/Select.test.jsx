@@ -52,4 +52,14 @@ describe('Select component', () => {
     expect(renderedOptions[0]).toHaveAttribute('disabled')
     expect(renderedOptions[0]).toHaveAttribute('value', '')
   })
+
+  it('keeps the element value synced when controlled value changes', async () => {
+    const { container, rerender } = render(<Select value="opt1" options={options} onChange={() => {}} />)
+    const el = container.querySelector('md-outlined-select')
+    if (el.updateComplete) await el.updateComplete
+    expect(el.value).toBe('opt1')
+    rerender(<Select value="opt2" options={options} onChange={() => {}} />)
+    if (el.updateComplete) await el.updateComplete
+    expect(el.value).toBe('opt2')
+  })
 })

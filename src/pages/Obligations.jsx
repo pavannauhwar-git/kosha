@@ -5,6 +5,7 @@ import PageHeaderPage from '../components/layout/PageHeaderPage'
 import { useLiabilities } from '../hooks/useLiabilities'
 import { useLoans } from '../hooks/useLoans'
 import { fmt, daysUntil } from '../lib/utils'
+import { fromRupees, toRupees } from '../lib/paise'
 import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
 import { summarizeBillBuckets } from '../lib/billBuckets'
@@ -45,17 +46,17 @@ export default function Obligations() {
 
   // ── Loans metrics ─────────────────────────────────────────────────────
   const { totalGiven, totalTaken } = useMemo(() => {
-    let totalGiven = 0
+    let totalGivenP = 0n
     for (let i = 0; i < given.length; i++) {
-      totalGiven += (Number(given[i].amount) - Number(given[i].amount_settled))
+      totalGivenP += fromRupees(given[i].amount) - fromRupees(given[i].amount_settled)
     }
 
-    let totalTaken = 0
+    let totalTakenP = 0n
     for (let i = 0; i < taken.length; i++) {
-      totalTaken += (Number(taken[i].amount) - Number(taken[i].amount_settled))
+      totalTakenP += fromRupees(taken[i].amount) - fromRupees(taken[i].amount_settled)
     }
 
-    return { totalGiven, totalTaken }
+    return { totalGiven: toRupees(totalGivenP), totalTaken: toRupees(totalTakenP) }
   }, [given, taken])
 
   const isLoading = billsLoading || loansLoading

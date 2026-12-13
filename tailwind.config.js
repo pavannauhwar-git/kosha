@@ -37,6 +37,7 @@ export default {
         'brand-mid':       'var(--ds-primary-light)',
         'brand-bg':        'var(--ds-surface-dim)',
         'brand-container': 'var(--ds-primary-container)',
+        'on-brand-container': 'var(--ds-on-primary-container)',
         'brand-on':        'var(--ds-on-primary)',
         'accent':          'var(--ds-accent)',
         'accent-text':     'var(--ds-accent-text)',

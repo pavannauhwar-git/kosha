@@ -33,7 +33,7 @@ function MetricTooltip({ active, payload, label }) {
       <p className="text-[11px] font-semibold text-ink mb-1">{label}</p>
       {payload.map((row) => (
         <div key={row.dataKey} className="flex items-center justify-between gap-3 text-[11px]">
-          <span style={{ color: row.color }}>{row.name}</span>
+          <span style={{ color: row.dataKey === 'current' ? 'var(--ds-primary)' : 'var(--ds-accent-text)' }}>{row.name}</span>
           <span className="font-semibold text-ink tabular-nums">{fmt(Number(row.value || 0), true)}</span>
         </div>
       ))}
@@ -204,13 +204,14 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
           <span>Compare with</span>
           <Select
             name="yoy-compare-year"
+            aria-label="Compare with year"
             value={compareYear || ''}
             onChange={(event) => setCompareYear(Number(event.target.value))}
             options={selectableYears.map((year) => ({
               value: year,
               label: String(year),
             }))}
-            style={{ width: '96px' }}
+            className="min-w-[104px]"
           />
         </div>
       </div>

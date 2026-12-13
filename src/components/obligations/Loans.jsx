@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 
 import {
@@ -13,8 +13,8 @@ import {
   updateLoanMutation,
   recordLoanPaymentMutation,
   deleteLoanMutation,
-  optimisticallyInsertLoan,
-  optimisticallyDeleteLoan,
+  stageLoanDeleteInCache,
+  restoreLoanDeleteInCache,
 } from '../../hooks/useLoans'
 import { accruedInterest, loanProgress } from '../../lib/loanMath'
 import { useAppMutation } from '../../hooks/useAppMutation'
@@ -85,6 +85,9 @@ export default function Loans({
   const [payLoan, setPayLoan] = useState(null)      // loan object being paid
   const { pushToast, dismissToast } = useAppToast()
   const actionGuard = useRef(false)
+  const shouldReduceMotion = useReducedMotion()
+  const lastFabPointerUpRef = useRef(0)
+  const openAddLoanSheet = useCallback(() => setShowAdd(true), [setShowAdd])
   // One ID per open sheet, so a retry after a lost response can't save twice.
   const loanDraftIdRef = useRef(null)
   const paymentDraftIdRef = useRef(null)
@@ -130,14 +133,16 @@ export default function Loans({
   const { mutateAsync: deleteLoanAsync } = useAppMutation(deleteLoanMutation, { context: 'loans:delete' })
 
   const { schedule, undo } = useUndoableDelete({
-    commit: (id) => deleteLoanAsync(id),
+    commit: async (id) => {
+      const result = await deleteLoanAsync(id)
+      if (result === false) {
+        throw new Error('Could not delete loan. Shared wallets are view-only.')
+      }
+      return result
+    },
     restore: ({ loan, walletUserId, txnIds }) => {
       setHiddenIds((prev) => { const n = new Set(prev); n.delete(loan.id); return n })
-      optimisticallyInsertLoan(loan, walletUserId)
-      import('../../hooks/useTransactions').then((m) => {
-        for (const txnId of txnIds) m.inFlightDeletedTxnIds.delete(txnId)
-        return m.invalidateCache()
-      })
+      restoreLoanDeleteInCache(loan, walletUserId, txnIds)
     },
     onError: (e) => pushToast(e.message || 'Could not delete loan.', { duration: 4200 }),
   })
@@ -146,9 +151,7 @@ export default function Loans({
     const loan = [...given, ...taken, ...settled].find((l) => l.id === id)
     if (!loan) return false
     setHiddenIds((prev) => new Set(prev).add(id))
-    optimisticallyDeleteLoan(id, activeWalletUserId)
-    const m = await import('../../hooks/useTransactions')
-    const txnIds = m.optimisticallyDeleteTransactionsByLoanId(id, activeWalletUserId) || new Set()
+    const txnIds = stageLoanDeleteInCache(id, activeWalletUserId)
     const toastId = pushToast('Loan deleted.', {
       action: () => { if (undo(id)) pushToast('Deletion canceled.', { duration: 2200 }) },
       actionLabel: 'Undo',
@@ -972,10 +975,10 @@ export default function Loans({
                           <div className="mb-2">
                             <div className="h-1.5 bg-kosha-border rounded-pill overflow-hidden mb-1">
                               <motion.div
-                                className={`h-full rounded-pill ${loan.direction === 'given' ? 'bg-income-text' : 'bg-expense-text'}`}
-                                initial={{ width: 0 }}
-                                animate={{ width: `${pct}%` }}
-                                transition={{ duration: 0.5, ease: [0.05, 0.7, 0.1, 1] }}
+                                className={`h-full w-full origin-left rounded-pill will-change-transform ${loan.direction === 'given' ? 'bg-income-text' : 'bg-expense-text'}`}
+                                initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                                animate={{ scaleX: Math.max(0, Math.min(1, pct / 100)) }}
+                                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.5, ease: [0.05, 0.7, 0.1, 1] }}
                               />
                             </div>
                             <div className="flex items-center justify-between">
@@ -1262,7 +1265,7 @@ export default function Loans({
                         aria-pressed={payMode === m.id}
                         className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-all
                           ${payMode === m.id
-                            ? 'bg-brand-container text-brand border-brand/20'
+                            ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
                       >{m.label}</button>
                     ))}
@@ -1453,12 +1456,17 @@ export default function Loans({
       {/* FAB */}
       {!embedded && !isViewingPartner && (
         <button
+          type="button"
           className="fab-loans"
           aria-label="Add loan"
-          onClick={() => setShowAdd(true)}
-          onPointerUp={() => {
-            // Bypass Safari blur swallow but wait for finger release so it feels natural
-            setShowAdd(true)
+          onPointerUp={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            lastFabPointerUpRef.current = Date.now()
+            openAddLoanSheet()
+          }}
+          onClick={() => {
+            if (Date.now() - lastFabPointerUpRef.current < 700) return
+            openAddLoanSheet()
           }}
         >
           <Plus size={24} className="text-brand-on" />

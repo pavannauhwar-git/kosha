@@ -15,6 +15,7 @@ import { undoLiabilityPaymentMutation } from '../../hooks/useLiabilities'
 import { undoLoanPaymentMutation } from '../../hooks/useLoans'
 import { useAppToast } from '../../context/ToastContext'
 import { toToastMessage } from '../../lib/errorTaxonomy'
+import { hapticTap, hapticHeavy, hapticSuccess } from '../../lib/haptics'
 import Sheet from '../ui/Sheet'
 
 const PEEK_X = 140
@@ -266,6 +267,16 @@ function TransactionItem({
   const [showLinkedInfo, setShowLinkedInfo] = useState(false)
   const swipeLearnedRef = useRef(false)
   const nudgePlayedRef = useRef(false)
+  const duplicateTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (duplicateTimerRef.current) {
+        clearTimeout(duplicateTimerRef.current)
+        duplicateTimerRef.current = null
+      }
+    }
+  }, [])
 
   const markSwipeLearned = useCallback(() => {
     if (swipeLearnedRef.current) return
@@ -301,7 +312,7 @@ function TransactionItem({
   const isExternalLinked = isSplitwiseLinked || isBillLinked || isLoanLinked
 
   const snapToPeek = useCallback(() => {
-    import('../../lib/haptics').then(m => m.hapticHeavy())
+    hapticHeavy()
     animate(x, -PEEK_X, { type: 'spring', stiffness: 600, damping: 45 })
   }, [x])
 
@@ -362,7 +373,7 @@ function TransactionItem({
     setDeleting(true)
     setHidden(true)
     animate(x, 0, M3_SPRING_SNAPPY)
-    import('../../lib/haptics').then(m => m.hapticTap())
+    hapticTap()
 
     if (!onDelete) {
       setDeleting(false)
@@ -390,8 +401,12 @@ function TransactionItem({
   const handleDuplicateTap = useCallback(() => {
     markSwipeLearned()
     snapToRest()
-    import('../../lib/haptics').then(m => m.hapticSuccess())
-    setTimeout(() => onDuplicate && onDuplicate(txn), 120)
+    hapticSuccess()
+    if (duplicateTimerRef.current) clearTimeout(duplicateTimerRef.current)
+    duplicateTimerRef.current = setTimeout(() => {
+      duplicateTimerRef.current = null
+      onDuplicate && onDuplicate(txn)
+    }, 120)
   }, [markSwipeLearned, onDuplicate, snapToRest, txn])
 
   const handleTap = useCallback(() => {
@@ -400,11 +415,11 @@ function TransactionItem({
       return
     }
     if (isExternalLinked) {
-      import('../../lib/haptics').then(m => m.hapticTap())
+      hapticTap()
       setShowLinkedInfo(true)
       return
     }
-    import('../../lib/haptics').then(m => m.hapticTap())
+    hapticTap()
     onTap && onTap(txn)
   }, [onTap, snapToRest, txn, x, isExternalLinked])
 
@@ -570,12 +585,12 @@ function TransactionItem({
                   </span>
                 )}
                 {isSplitwiseLinked && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     Splitwise
                   </span>
                 )}
                 {isBillLinked && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     Bill
                   </span>
                 )}
@@ -585,7 +600,7 @@ function TransactionItem({
                   </span>
                 )}
                 {isLoanLinked && !txn.is_repayment && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     {txn.type === 'expense' ? 'Loan Disbursement' : 'Loan Received'}
                   </span>
                 )}
@@ -628,12 +643,12 @@ function TransactionItem({
                   </span>
                 )}
                 {isSplitwiseLinked && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     Splitwise
                   </span>
                 )}
                 {isBillLinked && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     Bill
                   </span>
                 )}
@@ -643,7 +658,7 @@ function TransactionItem({
                   </span>
                 )}
                 {isLoanLinked && !txn.is_repayment && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-brand font-medium shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container font-medium shrink-0">
                     {txn.type === 'expense' ? 'Loan Disbursement' : 'Loan Received'}
                   </span>
                 )}

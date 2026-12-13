@@ -23,7 +23,7 @@ export default function AppToast({ message, onDismiss, action, actionLabel }) {
               <button
                 type="button"
                 onClick={action}
-                className="text-brand-mid font-semibold text-xs shrink-0 px-2.5 py-1 rounded-pill bg-on-grad/15 active:bg-on-grad/25 active:scale-[0.95] transition-[background-color,transform] duration-150"
+                className="text-[#A8C7FA] font-semibold text-xs shrink-0 px-2.5 py-1 rounded-pill bg-on-grad/15 active:bg-on-grad/25 active:scale-[0.95] transition-[background-color,transform] duration-150"
               >
                 {actionLabel || 'Undo'}
               </button>

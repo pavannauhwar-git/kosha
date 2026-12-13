@@ -89,7 +89,10 @@ export default function useOverlayFocusTrap(open, options = {}) {
 
       // On touch/mobile devices, avoid programmatically focusing inputs/textareas/selects/editable elements
       // on initial mount to prevent the virtual keyboard from automatically popping up and covering the sheet.
-      const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || (navigator && navigator.maxTouchPoints > 0));
+      const isCoarsePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(pointer: coarse)').matches
+        : false
+      const isTouchDevice = isCoarsePointer || (typeof window !== 'undefined' && 'ontouchstart' in window && (navigator?.maxTouchPoints ?? 0) > 0);
       if (isTouchDevice && nextTarget instanceof HTMLElement) {
         const tagName = nextTarget.tagName.toLowerCase();
         const isInput = tagName === 'input' || tagName === 'textarea' || tagName === 'select'
@@ -100,6 +103,13 @@ export default function useOverlayFocusTrap(open, options = {}) {
       }
 
       if (nextTarget instanceof HTMLElement) {
+        if (nextTarget.tagName.toLowerCase() === 'md-outlined-text-field' && nextTarget.shadowRoot) {
+          const inner = nextTarget.shadowRoot.querySelector('input, textarea')
+          if (inner instanceof HTMLElement) {
+            inner.focus({ preventScroll: true })
+            return
+          }
+        }
         nextTarget.focus({ preventScroll: true })
       }
     }

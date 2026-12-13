@@ -79,10 +79,10 @@ const GroupList = memo(function GroupList({
                     </div>
                     <span
                       className={`rounded-pill px-2 py-0.5 text-[11px] font-semibold border ${group.is_archived
-                        ? 'bg-kosha-border/60 text-white/70 border-white/10 backdrop-blur-md'
+                        ? 'bg-black/55 text-white/90 border-white/15 backdrop-blur-md'
                         : isAdmin
-                          ? 'bg-black/40 text-white border-white/20 backdrop-blur-md'
-                          : 'bg-black/40 text-white/70 border-white/10 backdrop-blur-md'
+                          ? 'bg-black/45 text-white border-white/20 backdrop-blur-md'
+                          : 'bg-black/45 text-white/90 border-white/15 backdrop-blur-md'
                         }`}
                     >
                       {group.is_archived

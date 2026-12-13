@@ -162,7 +162,7 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
 
       {showSwipeHint && (
         <div className="hint-card flex items-start gap-2.5 mb-2.5">
-          <div className="w-5 h-5 rounded-full bg-brand-container text-brand text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-5 h-5 rounded-full bg-brand-container text-on-brand-container text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
             i
           </div>
           <div className="min-w-0 flex-1">

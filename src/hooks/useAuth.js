@@ -282,6 +282,7 @@ export function useAuthState() {
           // Clear auth & active wallet BEFORE queryClient.clear() so
           // mounted useActiveWallet observers never re-seed the old user id.
           initialised = true
+          loadGenRef.current++
           clearAuthUser()
           clearActiveWallet()
           setCacheOwner(null)
@@ -380,6 +381,7 @@ export function useAuthState() {
 
   const signOut = useCallback(async () => {
     let forceReload = false
+    loadGenRef.current++
     // Order matters here:
     //  1. Tell the server to revoke the session FIRST. If this fails
     //     (network drop) we still purge locally; the server-side session
@@ -426,7 +428,7 @@ export function useAuthState() {
 
   const updateProfile = useCallback(async (updates) => {
     const userId = getAuthUserId()
-    loadGenRef.current++
+    const myGen = ++loadGenRef.current
     const { data, error } = await supabase
       .from('profiles')
       .update(updates)
@@ -435,6 +437,7 @@ export function useAuthState() {
       .single()
 
     if (error) throw error
+    if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
 
     setProfile(prev => {
       const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
@@ -449,7 +452,7 @@ export function useAuthState() {
     const trimmedName = String(displayName || '').trim()
     if (!trimmedName) throw new Error('Display name cannot be empty')
 
-    loadGenRef.current++
+    const myGen = ++loadGenRef.current
     const { data, error } = await supabase
       .from('profiles')
       .update({ display_name: trimmedName })
@@ -458,6 +461,7 @@ export function useAuthState() {
       .single()
 
     if (error) throw error
+    if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
 
     setProfile(prev => {
       const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
@@ -467,12 +471,17 @@ export function useAuthState() {
     return data
   }, [profileQueryKey])
 
+  const reloadLinkedData = useCallback(
+    () => (user?.id ? loadProfile(user.id) : Promise.resolve()),
+    [user, loadProfile]
+  )
+
   return {
     user, profile, loading, profileLoading, profileError,
     linkedUserIds, linkedProfiles,
     signInWithGoogle, signInWithEmail, signUpWithEmail,
     requestPasswordReset, updatePassword,
     signOut, updateProfile, updateDisplayName,
-    reloadLinkedData: () => user?.id ? loadProfile(user.id) : Promise.resolve(),
+    reloadLinkedData,
   }
 }

@@ -17,6 +17,7 @@ import {
   optimisticallyUpsertTransactionInCache,
   optimisticallyDeleteTransactionFromCache,
   optimisticallyDeleteTransactionsByBillId,
+  inFlightDeletedTxnIds,
   balanceAsOfKey
 } from './useTransactions.js'
 import { todayStr } from '../lib/utils.js'
@@ -367,7 +368,7 @@ export async function addLiabilityMutation(payload, __testOverrides = null) {
     // Guard: Shared wallets are VIEW-ONLY. Prevent any mutation attempt.
     if (targetUserId !== authUserId) {
       console.warn('[Kosha] Mutation blocked: Shared wallets are view-only.')
-      return null
+      return false
     }
 
     const snapshot = snapshotLiabilityCaches(targetUserId)
@@ -437,7 +438,7 @@ export async function markLiabilityPaidMutation(input, __testOverrides = null) {
     // Guard: Shared wallets are VIEW-ONLY. Prevent any mutation attempt.
     if (targetUserId !== authUserId) {
       console.warn('[Kosha] Mutation blocked: Shared wallets are view-only.')
-      return null
+      return false
     }
 
     await queryClient.cancelQueries({ queryKey: ['transactions'] })
@@ -614,6 +615,20 @@ export async function updateLiabilityMutation(id, updates) {
   })
 }
 
+export function stageBillDeleteInCache(bill, walletUserId) {
+  if (!bill?.id || !walletUserId) return new Set()
+  optimisticallyDeleteLiabilityFromCache(bill.id, walletUserId)
+  return optimisticallyDeleteTransactionsByBillId(bill.id, walletUserId, billPaymentTransactionId(bill)) || new Set()
+}
+
+export function restoreBillDeleteInCache(bill, walletUserId, txnIds = []) {
+  if (!bill) return
+  if (bill.paid) optimisticallyMarkLiabilityPaid(bill, walletUserId, { optimistic: false })
+  else optimisticallyInsertPendingLiability(bill, walletUserId)
+  for (const txnId of txnIds) inFlightDeletedTxnIds.delete(txnId)
+  void invalidateTransactionCache()
+}
+
 export async function deleteLiabilityMutation(id, __testOverrides = null) {
   return withOptimisticGuard(['liabilities'], async () => {
     const authUserId = getAuthUserId()
@@ -622,7 +637,7 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
     // Guard: Shared wallets are VIEW-ONLY. Prevent any mutation attempt.
     if (targetUserId !== authUserId) {
       console.warn('[Kosha] Mutation blocked: Shared wallets are view-only.')
-      return null
+      return false
     }
 
     await queryClient.cancelQueries({ queryKey: ['transactions'] })
@@ -634,7 +649,7 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
     suppress('liabilities')
     suppress('transactions')
     optimisticallyDeleteLiabilityFromCache(id, targetUserId)
-    optimisticallyDeleteTransactionsByBillId(id, targetUserId, paymentTxnId)
+    const deletedTxnIds = optimisticallyDeleteTransactionsByBillId(id, targetUserId, paymentTxnId)
 
     const deleteFn = __testOverrides?.deleteLiability || deleteLiability
     const invalidateLiabilityFn = __testOverrides?.invalidateLiabilityCache || invalidateLiabilityCache
@@ -662,6 +677,11 @@ export async function deleteLiabilityMutation(id, __testOverrides = null) {
         error,
         serverCommitted,
         snapshot,
+        onRollback: () => {
+          if (deletedTxnIds) {
+            for (const txnId of deletedTxnIds) inFlightDeletedTxnIds.delete(txnId)
+          }
+        },
         invalidators: [invalidateLiabilityFn, invalidateTransactionCache],
         scope: 'liabilities delete',
       })

@@ -328,7 +328,7 @@ function CategoryPicker({
 
           {showSwipeHint && (
             <div className="hint-card flex items-start gap-2.5 mb-4">
-              <div className="w-5 h-5 rounded-full bg-brand-container text-brand text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-brand-container text-on-brand-container text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 i
               </div>
               <div className="min-w-0 flex-1">
@@ -413,7 +413,7 @@ function ModePicker({ selected, onSelect, onClose }) {
                       />
                     </div>
                   )}
-                  <span className={`flex-1 text-[15px] ${selected === m.id ? 'text-brand font-medium' : 'text-ink'}`}>
+                  <span className={`flex-1 text-[15px] ${selected === m.id ? 'text-on-brand-container font-medium' : 'text-ink'}`}>
                     {m.label}
                   </span>
                   <span className={`text-lg w-5 text-right ${selected === m.id ? 'text-ink' : 'invisible'}`}>✓</span>
@@ -463,7 +463,7 @@ function VehiclePicker({
 
           {showSwipeHint && (
             <div className="hint-card flex items-start gap-2.5 mb-4">
-              <div className="w-5 h-5 rounded-full bg-brand-container text-brand text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-brand-container text-on-brand-container text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 i
               </div>
               <div className="min-w-0 flex-1">
@@ -950,7 +950,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded-full bg-brand-container flex items-center justify-center shrink-0">
-                    <Info size={12} weight="bold" className="text-brand" />
+                    <Info size={12} weight="bold" className="text-on-brand-container" />
                   </div>
                   <p className="text-[11px] font-medium text-ink truncate">
                     Link to pending bill: <span className="font-bold text-brand">{matchingBill.description}</span>?
@@ -1103,7 +1103,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
                       disabled={isSaving}
                       className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-120
                         ${recurrence === option
-                          ? 'bg-brand-container text-brand border-brand/20'
+                          ? 'bg-brand-container text-on-brand-container border-brand/20'
                           : 'bg-kosha-surface text-ink-2 border-kosha-border'}
                         ${isSaving ? 'opacity-50' : ''}`}
                     >
@@ -1198,7 +1198,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
             {editTxn && linkedSplitExpenseId && (
               <div className="px-4 py-2 border-t border-kosha-border flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full bg-brand-container flex items-center justify-center shrink-0">
-                  <span className="text-[11px] text-brand font-bold">🔗</span>
+                  <span className="text-[11px] text-on-brand-container font-bold">🔗</span>
                 </div>
                 <span className="text-[13px] text-ink-2 font-medium">Linked to a Splitwise group. Edits will sync automatically.</span>
               </div>

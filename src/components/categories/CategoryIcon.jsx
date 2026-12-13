@@ -40,19 +40,20 @@ function CategoryIcon({ categoryId, id, size = 20, className = '' }) {
 
   return (
     <div
-      className={`flex items-center justify-center rounded-full flex-shrink-0 ${className}`}
+      className={`category-icon-wrap flex items-center justify-center rounded-full flex-shrink-0 ${className}`}
       style={{
-        width:  size + 12,
+        width: size + 12,
         height: size + 12,
         ...(cat.color ? {
-          background: `color-mix(in srgb, ${cat.color} 18%, var(--ds-surface))`,
+          '--cat-color': cat.color,
+          background: 'color-mix(in srgb, var(--cat-color) 18%, var(--ds-surface))',
         } : { backgroundColor: 'var(--ds-surface-container)' }),
       }}
     >
       <Icon
         size={size}
         weight="duotone"
-        color={cat.color}
+        color="currentColor"
       />
     </div>
   )

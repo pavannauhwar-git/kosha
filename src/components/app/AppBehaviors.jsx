@@ -9,6 +9,7 @@ import { queryClient } from '../../lib/queryClient'
 import { supabase } from '../../lib/supabase'
 import { recordRuntimeRoute } from '../../lib/runtimeMonitor'
 import { fetchMonthSummary, syncRecurringTransactions, balanceAsOfKey, fetchBalanceAsOf } from '../../hooks/useTransactions'
+import { fromRupees, toRupees } from '../../lib/paise'
 import { ROUTE_PRELOADERS } from './AppRoutes'
 import { NAV, BOTTOM_NAV_HIDE_ON } from './Navigation'
 
@@ -127,7 +128,7 @@ export function DashboardWarmPrefetch() {
                 .eq('date', todayISO)
 
               if (error) throw error
-              return (data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
+              return toRupees((data || []).reduce((sum, row) => sum + fromRupees(row.amount), 0n))
             },
             staleTime: 30 * 1000,
           }),
@@ -166,10 +167,11 @@ export function EagerChunkPreloader() {
   useEffect(() => {
     const loaders = NAV.map(({ path }) => ROUTE_PRELOADERS[path]).filter(Boolean)
     let handle = null
+    const chunkTimers = []
 
     const run = () => {
       loaders.forEach((load, i) => {
-        setTimeout(() => void load().catch(() => { }), i * 80)
+        chunkTimers.push(setTimeout(() => void load().catch(() => { }), i * 80))
       })
     }
 
@@ -180,6 +182,7 @@ export function EagerChunkPreloader() {
     }
 
     return () => {
+      chunkTimers.forEach((t) => clearTimeout(t))
       if (typeof requestIdleCallback !== 'undefined' && handle) {
         cancelIdleCallback(handle)
       } else {
