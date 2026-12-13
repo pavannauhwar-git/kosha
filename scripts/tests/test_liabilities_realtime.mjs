@@ -70,7 +70,6 @@ async function main() {
   ])
 
   const channelName = `e2e-liabilities-${Date.now()}`
-  let realtimeChannel = null
   let insertedLiabilityId = null
   let deliveredAttempt = null
 
@@ -103,6 +102,9 @@ async function main() {
               }
             )
         })
+        // Attach a fallback handler so a timeout before `await eventPromise`
+        // (e.g. while subscribing or inserting) never skips `finally` cleanup.
+        eventPromise.catch(() => {})
 
         console.log(`Subscribing to liabilities realtime events (attempt ${attempt}/${MAX_ATTEMPTS})...`)
         await waitForSubscribed(attemptChannel)
@@ -134,7 +136,6 @@ async function main() {
         await eventPromise
         clearAttemptTimer()
 
-        realtimeChannel = attemptChannel
         insertedLiabilityId = attemptLiabilityId
         deliveredAttempt = attempt
         delivered = true
@@ -167,11 +168,16 @@ async function main() {
       await actorClient.from('liabilities').delete().eq('id', insertedLiabilityId)
     }
 
-    if (realtimeChannel) {
-      await listenerClient.removeChannel(realtimeChannel)
-    }
+    // Unsubscribe and close Realtime WebSockets immediately instead of waiting on
+    // RealtimeClient's 2 * HEARTBEAT_INTERVAL deferred empty-channel timer.
+    await Promise.allSettled([
+      listenerClient.removeAllChannels?.(),
+      actorClient.removeAllChannels?.(),
+    ])
 
-    await Promise.all([
+    await Promise.allSettled([
+      listenerClient.realtime?.disconnect?.(),
+      actorClient.realtime?.disconnect?.(),
       actorClient.auth.signOut(),
       listenerClient.auth.signOut(),
     ])

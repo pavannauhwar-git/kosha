@@ -37,4 +37,9 @@ describe('row level security in schema.sql', () => {
   it('includes every table a migration creates', () => {
     expect(tablesCreatedByMigrations().filter((name) => !tables.includes(name))).toEqual([])
   })
+
+  it('revokes table grants from anon and TRUNCATE from authenticated', () => {
+    expect(schema).not.toMatch(/^GRANT .* ON TABLE public\.\w+ TO anon;$/m)
+    expect(schema).not.toMatch(/^GRANT .*TRUNCATE.* TO (?:anon|authenticated);$/m)
+  })
 })

@@ -68,7 +68,16 @@ async function removeFiles(admin: any, bucket: string, prefix: string, search?: 
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: LIST_PAGE, search })
     if (error) throw error
-    const paths = (data || [])
+    const entries = data || []
+    if (entries.length === 0) return
+
+    const folders = entries.filter((item: any) => item?.name && !item.id)
+    for (const folder of folders) {
+      const childPrefix = prefix ? `${prefix}/${folder.name}` : folder.name
+      await removeFiles(admin, bucket, childPrefix)
+    }
+
+    const paths = entries
       .filter((item: any) => item?.name && item.id)
       .map((item: any) => (prefix ? `${prefix}/${item.name}` : item.name))
     if (paths.length === 0) return
@@ -76,6 +85,34 @@ async function removeFiles(admin: any, bucket: string, prefix: string, search?: 
     if (removeError) throw removeError
   }
   throw new Error(`too many files in ${bucket}`)
+}
+
+async function readJsonBodyWithLimit(req: Request, maxBytes: number): Promise<any> {
+  const reader = req.body?.getReader()
+  if (!reader) throw new SyntaxError('missing_body')
+
+  const chunks: Uint8Array[] = []
+  let received = 0
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    if (value) {
+      received += value.byteLength
+      if (received > maxBytes) {
+        await reader.cancel().catch(() => {})
+        throw new RangeError('payload_too_large')
+      }
+      chunks.push(value)
+    }
+  }
+
+  const merged = new Uint8Array(received)
+  let offset = 0
+  for (const chunk of chunks) {
+    merged.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return JSON.parse(new TextDecoder().decode(merged))
 }
 
 Deno.serve(async (req: Request) => {
@@ -95,12 +132,11 @@ Deno.serve(async (req: Request) => {
   try {
     let parsedBody: any
     try {
-      const bodyText = await req.text()
-      if (bodyText.length > MAX_BODY_BYTES) {
+      parsedBody = await readJsonBodyWithLimit(req, MAX_BODY_BYTES)
+    } catch (bodyError) {
+      if (bodyError instanceof RangeError) {
         return json(req, { ok: false, error: 'payload_too_large' }, 413)
       }
-      parsedBody = JSON.parse(bodyText)
-    } catch {
       return json(req, { ok: false, error: 'invalid_json' }, 400)
     }
 

@@ -14,6 +14,15 @@ function escapeSlack(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+// Neutralize masked Discord markdown links `[text](url)` and `@everyone` / role
+// mentions alongside `allowed_mentions: { parse: [] }`.
+function escapeDiscord(value: unknown): string {
+  return String(value ?? '')
+    .replace(/@/g, '@\u200B')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+}
+
 // CORS — pin allowed origins via the `ALLOWED_ORIGINS` function secret
 // (comma-separated list, e.g. "https://app.example.com,https://staging.example.com").
 // Falls back to "*" with a warning when not configured, so existing deploys
@@ -110,7 +119,7 @@ Deno.serve(async (req: Request) => {
     if (!reportId) return json(req, { ok: false, error: 'reportId is required' }, 400)
     if (typeof reportId !== 'string') return json(req, { ok: false, error: 'reportId must be a string' }, 400)
 
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(reportId)) return json(req, { ok: false, error: 'invalid reportId format' }, 400)
 
     const authHeader = req.headers.get('authorization')
@@ -145,6 +154,9 @@ Deno.serve(async (req: Request) => {
       .single()
 
     if (reportError) {
+      if (reportError.code === 'PGRST116') {
+        return json(req, { ok: false, error: 'not_found' }, 404)
+      }
       console.error('[bug-report-notify] report lookup failed', reportError)
       return json(req, { ok: false, error: 'internal' }, 500)
     }
@@ -179,8 +191,10 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const isDiscord = webhookUrl.includes('discord.com/api/webhooks')
-    const clean = (value: unknown) => (isDiscord ? String(value ?? '') : escapeSlack(value))
+    const isDiscord =
+      webhookUrl.includes('discord.com/api/webhooks') ||
+      webhookUrl.includes('discordapp.com/api/webhooks')
+    const clean = (value: unknown) => (isDiscord ? escapeDiscord(value) : escapeSlack(value))
 
     const textLines = [
       `New bug report (#${report.id})`,
@@ -230,11 +244,20 @@ Deno.serve(async (req: Request) => {
       return json(req, { ok: true, skipped: true, reason: 'already_notified' })
     }
 
-    const releaseClaim = () => admin
-      .from('bug_reports')
-      .update({ notified_at: null })
-      .eq('id', report.id)
-      .eq('notified_at', claimedAt)
+    const releaseClaim = async () => {
+      try {
+        const { error: releaseError } = await admin
+          .from('bug_reports')
+          .update({ notified_at: null })
+          .eq('id', report.id)
+          .eq('notified_at', claimedAt)
+        if (releaseError) {
+          console.error('[bug-report-notify] releaseClaim failed', releaseError)
+        }
+      } catch (releaseErr) {
+        console.error('[bug-report-notify] releaseClaim threw', releaseErr)
+      }
+    }
 
     let webhookRes: Response
     try {
