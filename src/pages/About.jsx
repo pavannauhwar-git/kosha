@@ -10,7 +10,7 @@ import { C } from '../lib/colors'
 import KoshaLogo from '../components/brand/KoshaLogo'
 import { CHANGELOG } from '../lib/changelog'
 import Divider from '../components/common/Divider'
-import { createFadeUp, createStagger } from '../lib/animations'
+import { createFadeUp, createStagger, M3_EASE_DECELERATE } from '../lib/animations'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import Button from '../components/ui/Button'
 import { copyToClipboard } from '../lib/share'
@@ -132,15 +132,15 @@ export default function About() {
           type="button"
           onClick={() => navigate('/')}
           aria-label="Go to dashboard"
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 active:bg-kosha-border transition-colors"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
         >
           <House size={16} className="text-ink-2" />
         </button>
       )}
     >
-      <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col gap-5 sm:gap-6">
+      <motion.div variants={stagger} initial="hidden" animate="show" className="page-stack flex flex-col gap-5 sm:gap-6 !space-y-0">
         <motion.div variants={fadeUp} className="card p-0 overflow-hidden">
-          <div className="px-4 py-5 bg-gradient-to-br from-brand-container/60 to-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
+          <div className="px-4 py-5 bg-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
             <div className="flex flex-col items-start text-left min-w-0">
               <div className="flex items-center gap-2 mb-1.5">
                 <KoshaLogo size={28} />
@@ -267,7 +267,7 @@ export default function About() {
                     initial={{ opacity: 0, height: 0, marginTop: 0 }}
                     animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
                     exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    transition={{ duration: 0.26, ease: M3_EASE_DECELERATE }}
                     className="overflow-hidden"
                   >
                     <div className="rounded-card border border-kosha-border bg-kosha-surface-2 p-3.5">

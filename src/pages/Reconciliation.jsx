@@ -601,7 +601,7 @@ export default function Reconciliation() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 active:bg-kosha-border"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to home"
         >
           <House size={16} className="text-ink-2" />

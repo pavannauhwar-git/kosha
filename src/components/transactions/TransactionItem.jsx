@@ -1,6 +1,6 @@
 import { memo, useState, useCallback, useEffect, useRef } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
-import { M3_EASE_DECELERATE } from '../../lib/animations'
+import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 import { Trash, CopySimple, CircleNotch } from '@phosphor-icons/react'
 import { ArrowUDownLeft, ArrowUpRight, ArrowDownLeft, ArrowSquareOut, Notepad } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
@@ -361,7 +361,7 @@ function TransactionItem({
     markSwipeLearned()
     setDeleting(true)
     setHidden(true)
-    animate(x, 0, { duration: 0.2 })
+    animate(x, 0, M3_SPRING_SNAPPY)
     import('../../lib/haptics').then(m => m.hapticTap())
 
     if (!onDelete) {
