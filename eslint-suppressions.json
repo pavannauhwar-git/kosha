@@ -70,11 +70,6 @@
       "count": 1
     }
   },
-  "src/pages/Guide.jsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
   "src/pages/InviteLanding.jsx": {
     "react-hooks/refs": {
       "count": 2

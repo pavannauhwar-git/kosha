@@ -34,6 +34,17 @@ const START_HERE = [
 
 const GUIDE_VIEWED_KEY = 'kosha:guide:viewed:v2'
 
+const GUIDE_TIPS = [
+  'Direction on Dashboard, precision in Transactions. Use each page for its strength.',
+  'Your analytics quality is directly tied to category consistency in raw entries.',
+  'A 5-minute weekly reconciliation saves 30+ minutes at month close.',
+]
+
+export function getTodayTip(nowMs = Date.now()) {
+  const daysSinceEpoch = Math.floor(nowMs / 8.64e7)
+  return GUIDE_TIPS[daysSinceEpoch % GUIDE_TIPS.length]
+}
+
 function getInitialViewed() {
   const parsed = readLocalJson(GUIDE_VIEWED_KEY, [])
   if (!Array.isArray(parsed)) return new Set()
@@ -286,16 +297,7 @@ export default function Guide() {
     if (nextId) openFeature(nextId)
   }
 
-  const todayTip = useMemo(() => {
-    const tips = [
-      'Direction on Dashboard, precision in Transactions. Use each page for its strength.',
-      'Your analytics quality is directly tied to category consistency in raw entries.',
-      'A 5-minute weekly reconciliation saves 30+ minutes at month close.',
-    ]
-    const daysSinceEpoch = Math.floor(Date.now() / 8.64e7)
-    const idx = daysSinceEpoch % tips.length
-    return tips[idx]
-  }, [])
+  const [todayTip] = useState(() => getTodayTip())
 
   return (
     <PageBackHeaderPage
