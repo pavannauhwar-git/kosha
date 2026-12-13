@@ -198,6 +198,12 @@ async function main() {
       await ownerClient.from('invites').delete().eq('token', inviteToken)
       console.log('  ✓ Done')
     }
+
+    await Promise.allSettled([
+      ownerClient.auth.signOut(),
+      partnerClient.auth.signOut(),
+      strangerClient.auth.signOut(),
+    ])
   }
 
   console.log('\nPASS: RLS partner isolation test complete. Data is fully isolated and secure.')

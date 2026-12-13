@@ -55,7 +55,8 @@ async function main() {
     if (upsertReviewError) {
       if (isMissingReconciliationTableError(upsertReviewError)) {
         console.error('SKIP: reconciliation_reviews not available in this environment yet.')
-        return process.exit(process.env.CI ? 1 : 0)
+        process.exitCode = process.env.CI ? 1 : 0
+        return
       }
       throw new Error(`Review upsert failed: ${upsertReviewError.message}`)
     }
