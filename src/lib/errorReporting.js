@@ -118,7 +118,7 @@ export function initErrorReporting() {
         environment: import.meta.env.MODE,            // 'development' | 'production'
         release: import.meta.env.VITE_APP_VERSION,    // optional — set in vite.config.js define block
         integrations: [
-          Sentry.reactRouterV6BrowserTracingIntegration({
+          Sentry.reactRouterBrowserTracingIntegration({
             useEffect,
             useLocation,
             useNavigationType,

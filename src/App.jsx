@@ -107,7 +107,7 @@ export default function App() {
     <ThemeProvider theme={getMuiTheme(mode)}>
       <CssBaseline />
       <MotionConfig reducedMotion="user">
-        <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <BrowserRouter>
           <AuthProvider>
             <PersistQueryClientProvider
               client={queryClient}
