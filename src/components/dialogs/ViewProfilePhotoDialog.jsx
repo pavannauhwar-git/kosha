@@ -12,7 +12,7 @@ export default function ViewProfilePhotoDialog({ open, onClose, avatarUrl, displ
       showHandle={false}
       contentClassName=""
       className="bg-transparent shadow-none w-full max-w-md p-4"
-      backdropClassName="backdrop-blur-md bg-black/40"
+      backdropClassName="backdrop-blur-md bg-black/70"
     >
       <div className="relative w-full aspect-square bg-kosha-surface-2 rounded-hero overflow-hidden shadow-2xl pointer-events-auto">
         <button
@@ -34,16 +34,16 @@ export default function ViewProfilePhotoDialog({ open, onClose, avatarUrl, displ
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-brand-container">
             <div className="w-32 h-32 rounded-full bg-kosha-surface/20 flex items-center justify-center border-4 border-kosha-surface/30">
-              <span className="text-[64px] font-bold text-brand">{initial}</span>
+              <span className="text-[64px] font-bold text-on-brand-container">{initial}</span>
             </div>
-            <p className="text-brand font-semibold text-[18px]">{displayName}</p>
+            <p className="text-on-brand-container font-semibold text-[18px]">{displayName}</p>
           </div>
         )}
       </div>
       
       <div className="mt-6 text-center pointer-events-auto">
         <p className="text-white font-bold text-[20px]">{displayName}</p>
-        <p className="text-white/60 text-[14px] mt-1">Profile Photo</p>
+        <p className="text-white/80 text-[14px] mt-1">Profile Photo</p>
       </div>
     </Sheet>
   )

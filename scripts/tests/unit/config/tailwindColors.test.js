@@ -27,4 +27,8 @@ describe('tailwind colour tokens', () => {
       expect(colors[`${name}-border`]({})).toBe(`var(--ds-${name}-border)`)
     }
   })
+
+  it('maps on-brand-container to the theme primary-container ink token', () => {
+    expect(colors['on-brand-container']({})).toBe('var(--ds-on-primary-container)')
+  })
 })

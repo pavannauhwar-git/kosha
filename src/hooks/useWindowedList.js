@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export default function useWindowedList({
   count,
@@ -15,7 +15,7 @@ export default function useWindowedList({
   const [revision, setRevision] = useState(0)
   const [range, setRange] = useState(() => {
     const initialEnd = enabled ? Math.min(count, initialCount) : count
-    return { start: 0, end: initialEnd }
+    return { start: 0, end: initialEnd, topPadding: 0, bottomPadding: 0 }
   })
 
   const getSize = useCallback((index) => {
@@ -24,26 +24,37 @@ export default function useWindowedList({
     return typeof estimateSize === 'function' ? estimateSize(index) : estimateSize
   }, [estimateSize])
 
-  const offsets = useMemo(() => {
-    const list = new Array(count + 1)
-    list[0] = revision ? 0 : 0
-    for (let i = 0; i < count; i++) {
-      list[i + 1] = list[i] + getSize(i)
-    }
-    return list
-  }, [count, getSize, revision])
-
   const computeRange = useCallback(() => {
     if (!enabled || count <= 0) {
-      setRange({ start: 0, end: count })
+      setRange((prev) => (
+        prev.start === 0 && prev.end === count && prev.topPadding === 0 && prev.bottomPadding === 0
+          ? prev
+          : { start: 0, end: count, topPadding: 0, bottomPadding: 0 }
+      ))
       return
+    }
+
+    const currentOffsets = new Array(count + 1)
+    currentOffsets[0] = 0
+    for (let i = 0; i < count; i++) {
+      currentOffsets[i + 1] = currentOffsets[i] + getSize(i)
+    }
+    const totalSize = currentOffsets[count]
+
+    const buildWindow = (nextStart, nextEnd) => {
+      const topPadding = currentOffsets[nextStart]
+      const renderedHeight = currentOffsets[nextEnd] - topPadding
+      const bottomPadding = Math.max(0, totalSize - topPadding - renderedHeight)
+      return { start: nextStart, end: nextEnd, topPadding, bottomPadding }
     }
 
     const containerEl = containerRef.current
     if (!containerEl) {
       setRange((prev) => {
-        const next = { start: 0, end: Math.min(count, Math.max(initialCount, overscan * 2)) }
-        return prev.start === next.start && prev.end === next.end ? prev : next
+        const next = buildWindow(0, Math.min(count, Math.max(initialCount, overscan * 2)))
+        return prev.start === next.start && prev.end === next.end && prev.topPadding === next.topPadding && prev.bottomPadding === next.bottomPadding
+          ? prev
+          : next
       })
       return
     }
@@ -58,7 +69,7 @@ export default function useWindowedList({
     let high = count
     while (low <= high) {
       const mid = Math.floor((low + high) / 2)
-      if (offsets[mid] <= viewportTop) {
+      if (currentOffsets[mid] <= viewportTop) {
         startIndex = mid
         low = mid + 1
       } else {
@@ -72,7 +83,7 @@ export default function useWindowedList({
     high = count
     while (low <= high) {
       const mid = Math.floor((low + high) / 2)
-      if (offsets[mid] <= viewportBottom) {
+      if (currentOffsets[mid] <= viewportBottom) {
         endIndex = mid
         low = mid + 1
       } else {
@@ -85,10 +96,16 @@ export default function useWindowedList({
     const nextEnd = Math.min(count, Math.max(nextStart, endIndex + overscan))
 
     setRange((prev) => {
-      if (prev.start === nextStart && prev.end === nextEnd) return prev
-      return { start: nextStart, end: nextEnd }
+      const next = buildWindow(nextStart, nextEnd)
+      if (
+        prev.start === next.start
+        && prev.end === next.end
+        && prev.topPadding === next.topPadding
+        && prev.bottomPadding === next.bottomPadding
+      ) return prev
+      return next
     })
-  }, [count, enabled, initialCount, overscan, offsets])
+  }, [count, enabled, getSize, initialCount, overscan])
 
   const scheduleComputeRange = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
@@ -100,6 +117,10 @@ export default function useWindowedList({
 
   useEffect(() => {
     scheduleComputeRange()
+  }, [scheduleComputeRange, revision])
+
+  useEffect(() => {
+    if (!enabled) return undefined
 
     window.addEventListener('scroll', scheduleComputeRange, { passive: true })
     window.addEventListener('resize', scheduleComputeRange)
@@ -116,7 +137,7 @@ export default function useWindowedList({
       window.removeEventListener('scroll', scheduleComputeRange)
       window.removeEventListener('resize', scheduleComputeRange)
     }
-  }, [scheduleComputeRange])
+  }, [enabled, scheduleComputeRange])
 
   const lastResetKeyRef = useRef(resetKey)
   useEffect(() => {
@@ -131,14 +152,11 @@ export default function useWindowedList({
       setRange({
         start: 0,
         end: enabled ? Math.min(count, initialCount) : count,
+        topPadding: 0,
+        bottomPadding: 0,
       })
     }
   }, [resetKey, count, enabled, initialCount])
-
-  useEffect(() => {
-    if (!enabled) return
-    scheduleComputeRange()
-  }, [enabled, revision, scheduleComputeRange])
 
   const measureElement = useCallback((index, node) => {
     if (!enabled || !node) return
@@ -172,15 +190,6 @@ export default function useWindowedList({
     }
   }, [enabled, estimateSize])
 
-  const totalSize = offsets[count]
-  const topPadding = offsets[range.start]
-  const renderedHeight = offsets[range.end] - offsets[range.start]
-
-  const bottomPadding = useMemo(
-    () => Math.max(0, totalSize - topPadding - renderedHeight),
-    [renderedHeight, topPadding, totalSize]
-  )
-
   const scrollToIndex = useCallback((index, options = {}) => {
     if (!Number.isFinite(index) || index < 0 || index >= count) return
 
@@ -190,7 +199,10 @@ export default function useWindowedList({
     const { behavior = 'smooth', block = 'center' } = options
 
     const containerTop = containerEl.getBoundingClientRect().top + window.scrollY
-    const offset = offsets[index]
+    let offset = 0
+    for (let i = 0; i < index; i++) {
+      offset += getSize(i)
+    }
     const itemSize = getSize(index)
 
     let targetTop = containerTop + offset
@@ -201,14 +213,14 @@ export default function useWindowedList({
     }
 
     window.scrollTo({ top: Math.max(0, targetTop), behavior })
-  }, [count, offsets, getSize])
+  }, [count, getSize])
 
   return {
     containerRef,
     startIndex: range.start,
     endIndex: range.end,
-    topPadding,
-    bottomPadding,
+    topPadding: range.topPadding,
+    bottomPadding: range.bottomPadding,
     measureElement,
     scrollToIndex,
   }

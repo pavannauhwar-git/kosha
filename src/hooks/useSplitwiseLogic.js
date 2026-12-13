@@ -44,7 +44,7 @@ import { downloadCsv, toCsv } from '../lib/csv'
 import { buildSplitsFromInputs } from '../lib/splitwiseMath'
 import { shareLink } from '../lib/share'
 import { readLocalStorage, writeLocalStorage, removeLocalStorage } from '../lib/safeStorage'
-import { round2 } from '../lib/paise'
+import { fromRupees, round2, toRupees } from '../lib/paise'
 import {
   expenseMemberOptions,
   expensePaidOwnBill,
@@ -462,10 +462,10 @@ export function useSplitwiseLogic() {
     return round2(row?.net || 0)
   }, [balances, selfMember?.id])
 
-  const totalExpenses = useMemo(
-    () => round2(expenses.reduce((sum, expense) => sum + Number(expense?.amount || 0), 0)),
-    [expenses]
-  )
+  const totalExpenses = useMemo(() => {
+    const totalP = (expenses || []).reduce((sum, expense) => sum + fromRupees(expense?.amount), 0n)
+    return toRupees(totalP)
+  }, [expenses])
 
   const groupStats = useMemo(() => {
     let adminActive = 0
@@ -1185,9 +1185,13 @@ export function useSplitwiseLogic() {
 
   const memberSpendingStats = useMemo(() => {
     if (!activeMembers.length) return []
+    const totalExpensesP = fromRupees(totalExpenses)
     return activeMembers.map(member => {
-      const spent = (expenses || []).filter(e => e.paid_by_member_id === member.id).reduce((sum, e) => sum + Number(e.amount), 0)
-      const percent = totalExpenses > 0 ? (spent / totalExpenses) * 100 : 0
+      const spentP = (expenses || [])
+        .filter(e => e.paid_by_member_id === member.id)
+        .reduce((sum, e) => sum + fromRupees(e.amount), 0n)
+      const spent = toRupees(spentP)
+      const percent = totalExpensesP > 0n ? (Number(spentP) / Number(totalExpensesP)) * 100 : 0
       return { member, spent, percent }
     })
   }, [activeMembers, expenses, totalExpenses])

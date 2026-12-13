@@ -17,7 +17,7 @@ import {
   Warning,
   X,
 } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -159,7 +159,7 @@ const FEATURE_CARDS = [
     icon: ChartLine,
     route: '/analytics',
     category: 'monthly',
-    accent: 'bg-brand-container text-brand',
+    accent: 'bg-brand-container text-on-brand-container',
     summary: 'Understand where money goes and how habits are changing.',
     whenToUse: 'Use this weekly for trend checks and monthly for decision-making.',
     workflow: [
@@ -208,7 +208,7 @@ const FEATURE_CARDS = [
     icon: Users,
     route: '/splitwise',
     category: 'weekly',
-    accent: 'bg-brand-container text-brand',
+    accent: 'bg-brand-container text-on-brand-container',
     summary: 'Create trip groups, invite friends via link, split expenses equally or by custom shares, and settle debts.',
     whenToUse: 'Use this whenever you travel or dine with others and need to track shared costs.',
     workflow: [
@@ -241,6 +241,7 @@ const GUIDE_TABS = [
 
 export default function Guide() {
   const navigate = useNavigate()
+  const shouldReduceMotion = useReducedMotion()
   const [activeTab, setActiveTab] = useState('all')
   const [viewed, setViewed] = useState(() => getInitialViewed())
   const [selectedId, setSelectedId] = useState(null)
@@ -323,7 +324,7 @@ export default function Guide() {
                 Practical workflows, mistakes to avoid, and quick next actions for every page.
               </p>
             </div>
-            <img src="/illustrations/guide_hero.webp" alt="Guide Hero" className="w-40 h-auto object-contain illustration shrink-0" />
+            <img src="/illustrations/guide_hero.webp" alt="Guide Hero" className="w-24 sm:w-40 h-auto object-contain illustration shrink-0" />
           </div>
 
           <div className="p-4">
@@ -349,10 +350,10 @@ export default function Guide() {
               </div>
               <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden">
                 <motion.div
-                  className="h-full rounded-pill bg-brand"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progressPct}%` }}
-                  transition={{ duration: 0.35, ease: [0.05, 0.7, 0.1, 1] }}
+                  className="h-full w-full origin-left rounded-pill bg-brand will-change-transform"
+                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                  animate={{ scaleX: Math.max(0, Math.min(1, progressPct / 100)) }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.35, ease: [0.05, 0.7, 0.1, 1] }}
                 />
               </div>
             </div>
@@ -386,7 +387,7 @@ export default function Guide() {
             {START_HERE.map((step, i) => (
               <div key={step} className="mini-panel px-3 py-2.5 flex items-start gap-2.5">
                 <div className="w-5 h-5 rounded-full bg-brand-container border border-brand/15 flex items-center justify-center shrink-0 mt-0.5">
-                  <span className="text-[11px] font-semibold text-brand">{i + 1}</span>
+                  <span className="text-[11px] font-semibold text-on-brand-container">{i + 1}</span>
                 </div>
                 <p className="text-[12px] text-ink-2 leading-relaxed">{step}</p>
               </div>
@@ -406,7 +407,7 @@ export default function Guide() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`h-9 px-3 rounded-pill text-[11px] font-semibold whitespace-nowrap border transition-[background-color,border-color,color,box-shadow] duration-150 will-change-transform
                     ${active
-                      ? 'bg-brand text-brand-on border-brand shadow-card-sm'
+                      ? 'bg-brand text-brand-on border-brand shadow-card'
                       : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-brand-container/45'}`}
                 >
                   {tab.label}

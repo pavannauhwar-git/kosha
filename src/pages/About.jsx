@@ -141,7 +141,7 @@ export default function About() {
             <div className="flex flex-col items-start text-left min-w-0">
               <div className="flex items-center gap-2 mb-1.5">
                 <KoshaLogo size={28} />
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-pill bg-brand-container text-brand border border-brand/20">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-pill bg-brand-container text-on-brand-container border border-brand/20">
                   v{latestVersion}
                 </span>
               </div>

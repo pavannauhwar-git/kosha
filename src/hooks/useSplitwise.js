@@ -69,19 +69,21 @@ async function resolveMutationUserId() {
   throw new Error('Not signed in')
 }
 
-async function fetchGroups() {
+async function fetchGroups(signal) {
   return traceQuery('splitwise:groups', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_groups')
       .select(GROUP_COLUMNS)
       .order('updated_at', { ascending: false })
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return data || []
   })
 }
 
-async function fetchGroupAccess() {
+async function fetchGroupAccess(signal) {
   let userId = null
   try {
     userId = getAuthUserId()
@@ -91,69 +93,79 @@ async function fetchGroupAccess() {
   if (!userId) return []
 
   return traceQuery('splitwise:group-access', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_group_access')
       .select(ACCESS_COLUMNS)
       .eq('user_id', userId)
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return data || []
   })
 }
 
-async function fetchGroupMemberAccess(groupId) {
+async function fetchGroupMemberAccess(groupId, signal) {
   if (!groupId) return []
 
   return traceQuery('splitwise:group-member-access', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_group_access')
       .select(GROUP_ACCESS_COLUMNS)
       .eq('group_id', groupId)
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return data || []
   })
 }
 
-async function fetchMembers(groupId) {
+async function fetchMembers(groupId, signal) {
   if (!groupId) return []
   return traceQuery('splitwise:members', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_group_members')
       .select(MEMBER_COLUMNS)
       .eq('group_id', groupId)
       .order('created_at', { ascending: true })
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return data || []
   })
 }
 
-async function fetchExpenses(groupId) {
+async function fetchExpenses(groupId, signal) {
   if (!groupId) return []
   return traceQuery('splitwise:expenses', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_expenses')
       .select(EXPENSE_COLUMNS)
       .eq('group_id', groupId)
       .order('expense_date', { ascending: false })
       .order('created_at', { ascending: false })
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return (data || []).filter((e) => !pendingDeletedSplitExpenseIds.has(e.id))
   })
 }
 
-async function fetchSettlements(groupId) {
+async function fetchSettlements(groupId, signal) {
   if (!groupId) return []
   return traceQuery('splitwise:settlements', async () => {
-    const { data, error } = await supabase
+    let q = supabase
       .from('split_settlements')
       .select(SETTLEMENT_COLUMNS)
       .eq('group_id', groupId)
       .order('settled_at', { ascending: false })
       .order('created_at', { ascending: false })
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
+    const { data, error } = await q
     if (error) throw error
     return (data || []).filter((s) => !pendingDeletedSplitSettlementIds.has(s.id))
   })
@@ -265,37 +277,37 @@ export function useSplitwise({ groupId, enabled = true } = {}) {
     queries: [
       {
         queryKey: splitGroupsKey(userId),
-        queryFn: fetchGroups,
+        queryFn: ({ signal }) => fetchGroups(signal),
         enabled: enabled && ownWallet,
         refetchOnMount: true,
       },
       {
         queryKey: splitGroupAccessKey(userId),
-        queryFn: fetchGroupAccess,
+        queryFn: ({ signal }) => fetchGroupAccess(signal),
         enabled: enabled && ownWallet,
         refetchOnMount: true,
       },
       {
         queryKey: splitGroupMembersAccessKey(groupId),
-        queryFn: () => fetchGroupMemberAccess(groupId),
+        queryFn: ({ signal }) => fetchGroupMemberAccess(groupId, signal),
         enabled: groupEnabled,
         refetchOnMount: true,
       },
       {
         queryKey: splitMembersKey(groupId),
-        queryFn: () => fetchMembers(groupId),
+        queryFn: ({ signal }) => fetchMembers(groupId, signal),
         enabled: groupEnabled,
         refetchOnMount: true,
       },
       {
         queryKey: splitExpensesKey(groupId),
-        queryFn: () => fetchExpenses(groupId),
+        queryFn: ({ signal }) => fetchExpenses(groupId, signal),
         enabled: groupEnabled,
         refetchOnMount: true,
       },
       {
         queryKey: splitSettlementsKey(groupId),
-        queryFn: () => fetchSettlements(groupId),
+        queryFn: ({ signal }) => fetchSettlements(groupId, signal),
         enabled: groupEnabled,
         refetchOnMount: true,
       },
@@ -401,9 +413,10 @@ export async function createSplitGroupMutation({ name, selfDisplayName = 'You', 
       'splitwise group audit'
     )
 
-    optimisticallyInsertSplitGroup(rpcGroup, userId)
+    const createdGroup = { ...rpcGroup, my_role: rpcGroup.my_role || 'admin' }
+    optimisticallyInsertSplitGroup(createdGroup, userId)
     runInBackground(invalidateSplitwiseCache(), 'split_create_group invalidation')
-    return rpcGroup
+    return createdGroup
   }
 
   const rpcMessage = String(rpcError?.message || '').toLowerCase()

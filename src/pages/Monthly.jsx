@@ -20,6 +20,7 @@ import PageHeaderPage from '../components/layout/PageHeaderPage'
 import SkeletonLayout from '../components/common/SkeletonLayout'
 import PickerNavigator from '../components/common/PickerNavigator'
 import EmptyState from '../components/common/EmptyState'
+import LoadErrorCard from '../components/common/LoadErrorCard'
 import SectionHeader from '../components/common/SectionHeader'
 import MonthHeroCard from '../components/cards/monthly/MonthHeroCard'
 import DailySpendTrend from '../components/cards/monthly/DailySpendTrend'
@@ -74,7 +75,7 @@ export default function Monthly() {
     return { year, month: month - 1 }
   }, [year, month])
 
-  const { data, loading } = useMonthSummary(year, month)
+  const { data, loading, error: monthError, refetch: refetchMonth } = useMonthSummary(year, month)
   const { data: previousMonthData } = useMonthSummary(previousPeriod.year, previousPeriod.month)
   const { data: monthlyExpenseDailyTotals = {}, loading: monthlyExpenseTotalsLoading } = useMonthExpenseDailyTotals(year, month)
   const { pending: monthPendingBills } = useLiabilitiesByMonth(year, month)
@@ -536,7 +537,9 @@ export default function Monthly() {
           transition={M3_SPRING_SNAPPY}
           className="page-stack"
         >
-          {!hasMonthData ? (
+          {monthError && !data ? (
+            <LoadErrorCard title="Couldn’t load this month" onRetry={refetchMonth} />
+          ) : !hasMonthData ? (
             <EmptyState
               className="py-10"
               imageUrl="/illustrations/monthly_empty.webp"

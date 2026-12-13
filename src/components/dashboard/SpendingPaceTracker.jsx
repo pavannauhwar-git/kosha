@@ -70,7 +70,7 @@ export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, drif
   const statusTone = driftData.status === 'high'
     ? 'bg-warning-bg text-warning-text'
     : driftData.status === 'watch'
-      ? 'bg-brand-container text-brand'
+      ? 'bg-brand-container text-on-brand-container'
       : 'bg-income-bg text-income-text'
 
   const driftTone = driftData.driftPct == null ? 'text-ink-3' : driftData.driftPct <= 0 ? 'text-income-text' : 'text-warning-text'

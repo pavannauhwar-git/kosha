@@ -23,22 +23,22 @@ function duplicateKey(txn) {
 // Returns the per-wallet localStorage key for reviewed reconciliation ids,
 // or `null` when no active wallet is known so unauthenticated state is never
 // stored under a shared literal "…:null" key across users on the same device.
-function reviewedStorageKey() {
-  const userId = getActiveWalletUserId()
+function reviewedStorageKey(explicitUserId) {
+  const userId = explicitUserId || getActiveWalletUserId()
   if (!userId) return null
   return `${RECON_REVIEWED_KEY_PREFIX}${userId}`
 }
 
-export function getReviewedReconciliationIds() {
-  const key = reviewedStorageKey()
+export function getReviewedReconciliationIds(explicitUserId) {
+  const key = reviewedStorageKey(explicitUserId)
   if (!key) return new Set()
   const list = readLocalJson(key, [])
   if (!Array.isArray(list)) return new Set()
   return new Set(list.filter(Boolean))
 }
 
-export function setReviewedReconciliationIds(nextIds) {
-  const key = reviewedStorageKey()
+export function setReviewedReconciliationIds(nextIds, explicitUserId) {
+  const key = reviewedStorageKey(explicitUserId)
   if (!key) {
     console.warn('[Kosha] Skipping reconciliation review save — no active wallet yet.')
     return

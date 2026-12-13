@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { BRAND_COLORS, BRAND_CSS_VARIABLES } from '../../../../src/lib/brandColors'
+import { C } from '../../../../src/lib/colors'
 
 const ROOT = path.resolve(__dirname, '../../../..')
 const css = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8')
@@ -35,5 +36,10 @@ describe('brand colours', () => {
       colors.primary, colors.primaryDark, colors.primaryContainer,
     ]))
     for (const hex of brandHex) expect(source).not.toContain(hex.toUpperCase())
+  })
+
+  it('gives portfolio charts 6 distinct tokens in both light and dark modes', () => {
+    expect(new Set(C.portfolio).size).toBe(6)
+    expect(new Set(C.portfolioDark).size).toBe(6)
   })
 })

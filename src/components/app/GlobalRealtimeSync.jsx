@@ -149,7 +149,7 @@ export function GlobalRealtimeSync() {
     let active = true
     let fallbackMode = false
     let channelLive = false
-    let lastFreshnessAt = 0
+    let lastFreshnessAt = Date.now()
     let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : 0
 
     function queryKeySignature(queryKey) {

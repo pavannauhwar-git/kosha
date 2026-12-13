@@ -88,4 +88,19 @@ describe('Input component', () => {
     fireEvent.keyDown(inside, { key: 'a' })
     expect(handleSubmit).not.toHaveBeenCalled()
   })
+
+  it('does not steal focus onto the field when tapping the trailing icon button', () => {
+    const handleClear = vi.fn()
+    const { container, getByRole } = render(
+      <Input
+        value="coffee"
+        onChange={() => {}}
+        iconRight={<button type="button" aria-label="Clear search" onClick={handleClear}>x</button>}
+      />
+    )
+    const field = container.querySelector('md-outlined-text-field')
+    const focusSpy = vi.spyOn(field, 'focus')
+    fireEvent.pointerUp(getByRole('button', { name: 'Clear search' }))
+    expect(focusSpy).not.toHaveBeenCalled()
+  })
 })

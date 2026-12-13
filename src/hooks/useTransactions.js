@@ -29,35 +29,48 @@ export const yearYoyKey = (year, targetUserId) => ['yearYoy', year, targetUserId
 
 /** Shared parser for get_month_summary RPC rows — used by hook and prefetch */
 export function parseMonthSummaryRows(rows) {
-  const safeRows   = rows || []
-  const byCategory = {}
-  const byVehicle  = {}
-  let earned = 0, repayments = 0, expense = 0, investment = 0
+  const safeRows = rows || []
+  const byCategoryP = {}
+  const byVehicleP = {}
+  let earnedP = 0n, repaymentsP = 0n, expenseP = 0n, investmentP = 0n
 
   for (const row of safeRows) {
-    const amount = Number(row.total || 0)
+    const amtP = fromRupees(row.total)
     if (row.type === 'income') {
-      if (row.is_repayment) repayments += amount
-      else earned += amount
+      if (row.is_repayment) repaymentsP += amtP
+      else earnedP += amtP
     }
     if (row.type === 'expense') {
-      expense += amount
+      expenseP += amtP
       if (row.category) {
-        byCategory[row.category] = (byCategory[row.category] || 0) + amount
+        byCategoryP[row.category] = (byCategoryP[row.category] || 0n) + amtP
       }
     }
     if (row.type === 'investment') {
-      investment += amount
+      investmentP += amtP
       const vehicle = row.investment_vehicle || 'Other'
-      byVehicle[vehicle] = (byVehicle[vehicle] || 0) + amount
+      byVehicleP[vehicle] = (byVehicleP[vehicle] || 0n) + amtP
     }
   }
 
+  const byCategory = {}
+  for (const [category, p] of Object.entries(byCategoryP)) {
+    byCategory[category] = toRupees(p)
+  }
+  const byVehicle = {}
+  for (const [vehicle, p] of Object.entries(byVehicleP)) {
+    byVehicle[vehicle] = toRupees(p)
+  }
+
   return {
-    earned, repayments, expense, investment,
-    byCategory, byVehicle,
-    balance: earned + repayments - expense - investment,
-    count:   safeRows.length,
+    earned: toRupees(earnedP),
+    repayments: toRupees(repaymentsP),
+    expense: toRupees(expenseP),
+    investment: toRupees(investmentP),
+    byCategory,
+    byVehicle,
+    balance: toRupees(earnedP + repaymentsP - expenseP - investmentP),
+    count: safeRows.length,
   }
 }
 
@@ -101,6 +114,7 @@ const RECURRING_SYNC_COOLDOWN_MS = 60 * 1000
 const RECURRING_SYNC_WAIT_MS = 220
 let lastRecurringSyncAt = 0
 let recurringSyncPromise = null
+let pendingBackgroundRefreshTimer = null
 
 // Reset the in-memory recurring-sync cooldown. Called on sign-out so the next
 // user to sign in on the same device is not skipped by the previous user's
@@ -108,6 +122,10 @@ let recurringSyncPromise = null
 export function _resetRecurringSyncState() {
   lastRecurringSyncAt = 0
   recurringSyncPromise = null
+  if (pendingBackgroundRefreshTimer) {
+    clearTimeout(pendingBackgroundRefreshTimer)
+    pendingBackgroundRefreshTimer = null
+  }
 }
 
 async function maybeGenerateRecurringTransactions(userId) {
@@ -157,12 +175,19 @@ function getRecurringSyncPromise(userId) {
 
 async function ensureRecurringTransactionsReady(userId) {
   const syncPromise = getRecurringSyncPromise(userId)
+  let timerId = null
 
   // Keep page loads responsive: wait briefly for sync, then continue fetching.
-  await Promise.race([
-    syncPromise,
-    new Promise((resolve) => setTimeout(resolve, RECURRING_SYNC_WAIT_MS)),
-  ])
+  try {
+    await Promise.race([
+      syncPromise,
+      new Promise((resolve) => {
+        timerId = setTimeout(resolve, RECURRING_SYNC_WAIT_MS)
+      }),
+    ])
+  } finally {
+    if (timerId) clearTimeout(timerId)
+  }
 }
 
 export function syncRecurringTransactions(userId) {
@@ -301,8 +326,9 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
   const month = Number(mStr)
   if (!year || !month) return
 
-  const amount = Number(txn.amount) || 0
-  const impact = amount * sign // +1 for insert/restore, -1 for delete
+  const amountP = fromRupees(txn.amount)
+  const impactP = sign < 0 ? -amountP : amountP // positive for insert/restore, negative for delete
+  const clampZeroP = (p) => (p > 0n ? p : 0n)
 
   // 1. Month Summary
   const monthKey = ['month', year, month, targetUserId]
@@ -310,15 +336,15 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
   if (monthData) {
     const nextMonth = { ...monthData }
     if (txn.type === 'expense') {
-      nextMonth.expense = Math.max(0, (nextMonth.expense || 0) + impact)
+      nextMonth.expense = toRupees(clampZeroP(fromRupees(nextMonth.expense || 0) + impactP))
     } else if (txn.type === 'income') {
       if (txn.is_repayment) {
-        nextMonth.repayments = Math.max(0, (nextMonth.repayments || 0) + impact)
+        nextMonth.repayments = toRupees(clampZeroP(fromRupees(nextMonth.repayments || 0) + impactP))
       } else {
-        nextMonth.earned = Math.max(0, (nextMonth.earned || 0) + impact)
+        nextMonth.earned = toRupees(clampZeroP(fromRupees(nextMonth.earned || 0) + impactP))
       }
     } else if (txn.type === 'investment') {
-      nextMonth.investment = Math.max(0, (nextMonth.investment || 0) + impact)
+      nextMonth.investment = toRupees(clampZeroP(fromRupees(nextMonth.investment || 0) + impactP))
     }
     queryClient.setQueryData(monthKey, nextMonth)
   }
@@ -328,10 +354,10 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
   const balanceKey = balanceAsOfKey(todayISO, targetUserId)
   const currentBalance = queryClient.getQueryData(balanceKey)
   if (typeof currentBalance === 'number' && String(txn.date).slice(0, 10) <= todayISO) {
-    let diff = 0
-    if (txn.type === 'expense' || txn.type === 'investment') diff = -impact
-    if (txn.type === 'income') diff = impact
-    queryClient.setQueryData(balanceKey, currentBalance + diff)
+    let diffP = 0n
+    if (txn.type === 'expense' || txn.type === 'investment') diffP = -impactP
+    if (txn.type === 'income') diffP = impactP
+    queryClient.setQueryData(balanceKey, toRupees(fromRupees(currentBalance) + diffP))
   }
 }
 
@@ -398,11 +424,11 @@ export function useTransactions({ type, category, vehicle, paymentMode, search, 
   const { data: countData } = useQuery({
     queryKey: txnCountKey({ type, category, vehicle, paymentMode, search, startDate, endDate, linkedLoanId, linkedBillId, linkedSplitExpenseId, linkedSplitSettlementId }, targetUserId),
     enabled: shouldFetchCount,
-    queryFn: () => traceQuery('transactions:count', async () => {
+    queryFn: ({ signal }) => traceQuery('transactions:count', async () => {
       try {
         const allUserIds = [targetUserId]
 
-        const q = applyTransactionFilters(
+        let q = applyTransactionFilters(
           supabase
             .from('transactions')
             .select('id', { count: 'exact', head: true })
@@ -412,6 +438,7 @@ export function useTransactions({ type, category, vehicle, paymentMode, search, 
             linkedLoanId, linkedBillId, linkedSplitExpenseId, linkedSplitSettlementId,
           }
         )
+        if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
 
         const { count, error: err } = await q
         if (err) throw err
@@ -603,17 +630,20 @@ export function useTodayExpenses(options = {}) {
     queryKey: ['todayExpenses', todayISO, targetUserId],
     enabled: enabled && !!targetUserId,
     refetchOnMount: true,
-    queryFn: () => traceQuery('transactions:today-expenses', async () => {
+    queryFn: ({ signal }) => traceQuery('transactions:today-expenses', async () => {
       try {
-        const { data: r, error: qError } = await supabase
+        let q = supabase
           .from('transactions')
           .select('amount')
           .eq('user_id', targetUserId)
           .eq('type', 'expense')
           .eq('date', todayISO)
+        if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
+
+        const { data: r, error: qError } = await q
 
         if (qError) throw qError
-        return (r || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
+        return toRupees((r || []).reduce((sum, row) => sum + fromRupees(row.amount), 0n))
       } catch (err) {
         logQueryError('today expenses', err)
         throw err
@@ -637,7 +667,7 @@ export async function fetchMonthSummary(year, month, targetUserId) {
 export function useMonthSummary(year, month, options = {}) {
   const { enabled = true } = options
   const targetUserId = useActiveWallet()
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['month', year, month, targetUserId],
     enabled: enabled && !!targetUserId,
     refetchOnMount: true,
@@ -652,7 +682,7 @@ export function useMonthSummary(year, month, options = {}) {
     placeholderData: (prev, query) => (query?.queryKey?.[3] === targetUserId) ? prev : undefined,
   })
 
-  return { data, loading: isLoading, fetching: isFetching, error }
+  return { data, loading: isLoading, fetching: isFetching, error, refetch }
 }
 
 export async function fetchYearSummary(year, targetUserId) {
@@ -750,7 +780,7 @@ export async function fetchBalanceAsOf(dateISO, targetUserId) {
 
 export function useBalanceAsOf(dateISO) {
   const targetUserId = useActiveWallet()
-  const { data, isLoading, isFetching, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: balanceAsOfKey(dateISO, targetUserId),
     enabled: !!targetUserId && !!dateISO,
     refetchOnMount: true,
@@ -764,7 +794,7 @@ export function useBalanceAsOf(dateISO) {
     },
     placeholderData: (prev, query) => (query?.queryKey?.[3] === targetUserId ? prev : undefined),
   })
-  return { balance: data, loading: isLoading, fetching: isFetching, error }
+  return { balance: data, loading: isLoading, fetching: isFetching, error, refetch }
 }
 
 // ── Mutations — centralized pipeline ──────────────────────────────────────
@@ -1152,7 +1182,11 @@ function refreshTransactionCachesInBackground(invalidateFn, scope) {
   // Firing refetches immediately can cause state updates on the exiting
   // page, which interferes with the entering page's render/animation
   // and produces a blank screen on tab switch.
-  setTimeout(() => {
+  if (pendingBackgroundRefreshTimer) {
+    clearTimeout(pendingBackgroundRefreshTimer)
+  }
+  pendingBackgroundRefreshTimer = setTimeout(() => {
+    pendingBackgroundRefreshTimer = null
     runInBackground(
       (async () => {
         import('./useSplitwise.js').then(m => m.invalidateSplitwiseCache()).catch(() => {})
@@ -1177,7 +1211,13 @@ export async function saveTransactionMutation({ id, clientId, payload, __testOve
   }
 
   return withOptimisticGuard(['transactions'], async (tempId) => {
-    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ['transactions'] }),
+      queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
+      queryClient.cancelQueries({ queryKey: ['todayExpenses'] }),
+      queryClient.cancelQueries({ queryKey: ['month'] }),
+      queryClient.cancelQueries({ queryKey: ['balance'] }),
+    ])
 
     const snapshot = snapshotCacheFamilies([
       ['transactions'],
@@ -1243,7 +1283,13 @@ export async function removeTransactionMutation(id, __testOverrides = null) {
   }
 
   return withOptimisticGuard(['transactions'], async () => {
-    await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ['transactions'] }),
+      queryClient.cancelQueries({ queryKey: ['transactionsRecent'] }),
+      queryClient.cancelQueries({ queryKey: ['todayExpenses'] }),
+      queryClient.cancelQueries({ queryKey: ['month'] }),
+      queryClient.cancelQueries({ queryKey: ['balance'] }),
+    ])
 
     const cachedTxn = getTransactionFromCacheById(id)
     const snapshot = snapshotCacheFamilies([

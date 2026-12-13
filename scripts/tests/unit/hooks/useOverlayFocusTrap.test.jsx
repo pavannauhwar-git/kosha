@@ -36,4 +36,31 @@ describe('useOverlayFocusTrap', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('focuses inside md-outlined-text-field Shadow DOM on non-touch devices', () => {
+    const innerFocus = vi.fn()
+    function FieldOverlay() {
+      const ref = useOverlayFocusTrap(true, {
+        initialFocusSelector: 'md-outlined-text-field,input,[contenteditable]',
+        restoreFocus: false,
+      })
+      return (
+        <div ref={ref} role="dialog" aria-modal="true" tabIndex={-1}>
+          <md-outlined-text-field
+            ref={(node) => {
+              if (node && !node.shadowRoot) {
+                const sr = node.attachShadow({ mode: 'open' })
+                const inner = document.createElement('input')
+                inner.focus = innerFocus
+                sr.appendChild(inner)
+              }
+            }}
+          />
+        </div>
+      )
+    }
+
+    render(<FieldOverlay />)
+    expect(innerFocus).toHaveBeenCalled()
+  })
 })

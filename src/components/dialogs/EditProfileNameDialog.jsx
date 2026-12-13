@@ -55,7 +55,7 @@ export default function EditProfileNameDialog({ open, onClose }) {
       title="Edit Display Name"
       dismissOnBackdrop={!saving}
       showClose={!saving}
-      initialFocusSelector="input,[contenteditable]"
+      initialFocusSelector="md-outlined-text-field,input,[contenteditable]"
     >
       <Input
         ref={inputRef}

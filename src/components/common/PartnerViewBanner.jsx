@@ -16,7 +16,7 @@ export default function PartnerViewBanner() {
 
   return (
     <div
-      className="fixed bottom-safe-bottom-nav left-0 right-0 mx-auto max-w-md px-4 pb-4 z-20 pointer-events-none"
+      className="fixed left-0 right-0 mx-auto max-w-md px-4 pb-4 z-20 pointer-events-none"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 80px)' }}
     >
       <AnimatePresence>

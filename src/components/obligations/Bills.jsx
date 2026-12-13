@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 import { Plus, X, Check, Repeat, CircleNotch, DownloadSimple, BookOpen, ArrowRight, PencilSimple, CalendarDots, DotsThreeVertical, Trash, ArrowUpRight, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -10,8 +10,8 @@ import {
   markLiabilityPaidMutation,
   undoLiabilityPaymentMutation,
   deleteLiabilityMutation,
-  optimisticallyDeleteLiabilityFromCache,
-  billPaymentTransactionId,
+  stageBillDeleteInCache,
+  restoreBillDeleteInCache,
   LIABILITY_TO_TXN_MODE,
 } from '../../hooks/useLiabilities'
 import { useAppMutation } from '../../hooks/useAppMutation'
@@ -105,12 +105,15 @@ export default function Bills({
   const isViewingPartner = isViewingPartnerProp ?? (!!activeWalletUserId && activeWalletUserId !== getAuthUserId())
 
   const navigate = useNavigate()
+  const shouldReduceMotion = useReducedMotion()
+  const lastFabPointerUpRef = useRef(0)
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState(() => resolveBillsTabQuery(searchParams, tabParam).value)
   const { pending, paid, loading, pendingLoading, paidLoading, loadError: billsLoadError, refetch: refetchBills } = useLiabilities({ includePaid: true })
   const [showAddInternal, setShowAddInternal] = useState(false)
   const showAdd = showAddExternal !== undefined ? showAddExternal : showAddInternal
   const setShowAdd = onShowAddChange || setShowAddInternal
+  const openAddBillSheet = useCallback(() => setShowAdd(true), [setShowAdd])
 
   const [editBill, setEditBill] = useState(null)
   const [payingId, setPayingId] = useState(null)
@@ -165,17 +168,16 @@ export default function Bills({
   const [hiddenBillIds, setHiddenBillIds] = useState(() => new Set())
 
   const { schedule, undo } = useUndoableDelete({
-    commit: (id) => retryWhileBusy(() => deleteLiability.mutateAsync(id)),
+    commit: async (id) => {
+      const result = await retryWhileBusy(() => deleteLiability.mutateAsync(id))
+      if (result === false) {
+        throw new Error('Could not delete bill. Shared wallets are view-only.')
+      }
+      return result
+    },
     restore: ({ bill, walletUserId, txnIds }) => {
       setHiddenBillIds(prev => { const n = new Set(prev); n.delete(bill.id); return n })
-      import('../../hooks/useLiabilities').then(m => {
-        if (bill.paid) m.optimisticallyMarkLiabilityPaid(bill, walletUserId, { optimistic: false })
-        else m.optimisticallyInsertPendingLiability(bill, walletUserId)
-      })
-      import('../../hooks/useTransactions').then(m => {
-        for (const txnId of txnIds) m.inFlightDeletedTxnIds.delete(txnId)
-        return m.invalidateCache()
-      })
+      restoreBillDeleteInCache(bill, walletUserId, txnIds)
     },
     onError: (e) => pushToast(toToastMessage(e, 'Could not delete bill.'), { duration: 4200 }),
   })
@@ -187,9 +189,7 @@ export default function Bills({
     if (!bill) return false
 
     setHiddenBillIds(prev => { const n = new Set(prev); n.add(id); return n })
-    optimisticallyDeleteLiabilityFromCache(id, activeWalletUserId)
-    const m = await import('../../hooks/useTransactions')
-    const txnIds = m.optimisticallyDeleteTransactionsByBillId(id, activeWalletUserId, billPaymentTransactionId(bill)) || new Set()
+    const txnIds = stageBillDeleteInCache(bill, activeWalletUserId)
     
     const toastId = pushToast('Bill deleted.', {
       action: () => { if (undo(id)) pushToast('Deletion canceled.', { duration: 2200 }) },
@@ -713,9 +713,10 @@ export default function Bills({
             <div className="mt-3.5">
               <div className="h-1.5 bg-kosha-border rounded-pill overflow-hidden mb-1.5">
                 <motion.div
-                  className={`h-full rounded-pill ${urgentCount > 0 ? 'bg-warning-text' : 'bg-income-text'}`}
-                  initial={{ width: 0 }} animate={{ width: `${barPct || 100}%` }}
-                  transition={{ duration: 0.4, ease: [0.05, 0.7, 0.1, 1] }}
+                  className={`h-full w-full origin-left rounded-pill will-change-transform ${urgentCount > 0 ? 'bg-warning-text' : 'bg-income-text'}`}
+                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                  animate={{ scaleX: Math.max(0, Math.min(1, (barPct || 100) / 100)) }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.4, ease: [0.05, 0.7, 0.1, 1] }}
                 />
               </div>
               <div className="flex justify-between">
@@ -1091,7 +1092,7 @@ export default function Bills({
                         onClick={() => setForm(f => ({ ...f, payment_mode: m.id }))}
                         className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-all disabled:opacity-50
                           ${form.payment_mode === m.id
-                            ? 'bg-brand-container text-brand border-brand/20'
+                            ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
                       >{m.label}</button>
                     ))}
@@ -1106,7 +1107,7 @@ export default function Bills({
                     className={`flex items-center gap-2 px-3 py-2 rounded-card text-sm font-medium
                                 border transition-[background-color,border-color,color] duration-150 disabled:opacity-50
                       ${form.is_recurring
-                        ? 'bg-brand-container text-brand border-brand/20'
+                        ? 'bg-brand-container text-on-brand-container border-brand/20'
                         : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
                   >
                     <Repeat size={14} /> Recurring
@@ -1120,7 +1121,7 @@ export default function Bills({
                           onClick={() => setForm(f => ({ ...f, recurrence: r }))}
                           className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-150 disabled:opacity-50
                             ${form.recurrence === r
-                              ? 'bg-brand-container text-brand border-brand/20'
+                              ? 'bg-brand-container text-on-brand-container border-brand/20'
                               : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
                         >{r}</button>
                       ))}
@@ -1219,7 +1220,7 @@ export default function Bills({
                         aria-pressed={payMode === m.id}
                         className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-all
                           ${payMode === m.id
-                            ? 'bg-brand-container text-brand border-brand/20'
+                            ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
                       >{m.label}</button>
                     ))}
@@ -1253,12 +1254,17 @@ export default function Bills({
       {/* FAB */}
       {!embedded && !isViewingPartner && (
         <button
+          type="button"
           className="fab-bills"
           aria-label="Add bill"
-          onClick={() => setShowAdd(true)}
-          onPointerUp={() => {
-            // Bypass Safari blur swallow but wait for finger release so it feels natural
-            setShowAdd(true)
+          onPointerUp={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            lastFabPointerUpRef.current = Date.now()
+            openAddBillSheet()
+          }}
+          onClick={() => {
+            if (Date.now() - lastFabPointerUpRef.current < 700) return
+            openAddBillSheet()
           }}
         >
           <Plus size={24} className="text-brand-on" />

@@ -26,7 +26,7 @@ function MenuItem({ icon, label, onClick }) {
       className="w-full flex items-center gap-3 px-3 py-2 text-left rounded-chip
                  transition-all duration-150 text-ink hover:bg-kosha-surface-2 active:scale-[0.98] select-none"
     >
-      <div className="w-8 h-8 rounded-chip flex items-center justify-center shrink-0 bg-brand-container text-brand">
+      <div className="w-8 h-8 rounded-chip flex items-center justify-center shrink-0 bg-brand-container text-on-brand-container">
         {icon}
       </div>
       <span className="text-[13px] font-semibold">{label}</span>
@@ -188,7 +188,7 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
         {/* Identity Section (Centered Header Card) */}
         <div className="pt-4 px-4 pb-4 flex flex-col items-center text-center">
           <div className="relative mb-2">
-            <div className="w-16 h-16 rounded-full bg-brand-container text-brand flex items-center justify-center overflow-hidden border border-brand/15 text-[22px] font-bold shrink-0">
+            <div className="w-16 h-16 rounded-full bg-brand-container text-on-brand-container flex items-center justify-center overflow-hidden border border-brand/15 text-[22px] font-bold shrink-0">
               {avatarUrl ? (
                 <SecureAvatar
                   src={avatarUrl}

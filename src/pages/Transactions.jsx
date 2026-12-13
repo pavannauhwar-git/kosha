@@ -93,6 +93,12 @@ export default function Transactions() {
   const internalUrlUpdateRef = useRef(false)
   const searchParamsRef = useRef(searchParams)
   const focusRanForRef = useRef(null)
+  const lastFabPointerUpRef = useRef(0)
+  const openAddTxnSheet = useCallback(() => {
+    setEditTxn(null)
+    setAddType('expense')
+    setShowAdd(true)
+  }, [])
 
   const debouncedSearch = useDebounce(search, 300)
   const isSearchDebouncing = search !== debouncedSearch
@@ -936,7 +942,7 @@ export default function Transactions() {
           <div className="hint-card mb-4">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-brand-container flex items-center justify-center shrink-0">
-                <BookOpen size={16} className="text-accent-text" />
+                <BookOpen size={16} className="text-on-brand-container" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-body font-semibold text-ink">Transactions tip</p>
@@ -960,7 +966,7 @@ export default function Transactions() {
 
         {showSwipeHint && groups.length > 0 && (
           <div className="hint-card flex items-start gap-2.5 mb-4">
-            <div className="w-5 h-5 rounded-full bg-brand-container text-brand text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-5 h-5 rounded-full bg-brand-container text-on-brand-container text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
               i
             </div>
             <p className="text-[11px] text-ink-2 leading-relaxed flex-1 min-w-0">
@@ -1089,7 +1095,7 @@ export default function Transactions() {
                   <p className="text-[12px] text-ink-3 mt-0.5">Quick read of the health of your currently loaded rows.</p>
                 </div>
                 <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-pill border whitespace-nowrap ${(hasActiveFilters || linkedLoanFilter)
-                  ? 'bg-brand-container text-brand border-brand/20'
+                  ? 'bg-brand-container text-on-brand-container border-brand/20'
                   : 'bg-kosha-surface text-ink-3 border-kosha-border'
                   }`}>
                   {(hasActiveFilters || linkedLoanFilter) ? 'Filtered view' : 'Full timeline'}
@@ -1213,7 +1219,7 @@ export default function Transactions() {
                       next.delete('linked_loan')
                       setSearchParams(next, { replace: true })
                     }}
-                    className="chip-control chip-control-sm bg-brand-container text-brand border-brand/20 flex items-center gap-1"
+                    className="chip-control chip-control-sm bg-brand-container text-on-brand-container border-brand/20 flex items-center gap-1"
                   >
                     Loan repayments
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
@@ -1253,12 +1259,17 @@ export default function Transactions() {
       {/* FAB — hidden in partner wallet view-only mode */}
       {!isViewingPartner && (
         <button
+          type="button"
           className="fab"
           aria-label="Add transaction"
-          onClick={() => { setEditTxn(null); setAddType('expense'); setShowAdd(true) }}
-          onPointerUp={() => {
-            // Bypass Safari blur swallow but wait for finger release so it feels natural
-            setEditTxn(null); setAddType('expense'); setShowAdd(true)
+          onPointerUp={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            lastFabPointerUpRef.current = Date.now()
+            openAddTxnSheet()
+          }}
+          onClick={() => {
+            if (Date.now() - lastFabPointerUpRef.current < 700) return
+            openAddTxnSheet()
           }}
         >
           <Plus size={24} className="text-brand-on" />

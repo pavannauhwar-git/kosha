@@ -57,22 +57,22 @@ export const C = {
   // Each stop is a different hue so segments are immediately distinguishable.
   // Order: Sapphire · Emerald · Violet · Amber · Cyan · Slate
   portfolio: [
-    'var(--ds-primary)',        // 0 — Brand anchor
-    'var(--ds-accent)',         // 1 — Brand accent
-    'var(--ds-primary-light)',  // 2 — Light blue
-    'var(--ds-accent-dark)',    // 3 — High-contrast yellow
-    '#94A3B8',                  // 4 — Slate (neutral)
-    '#64748B',                  // 5 — Slate dark
+    'var(--ds-primary)',   // 0 — Sapphire (Primary anchor)
+    'var(--ds-income)',    // 1 — Emerald
+    'var(--ds-invest)',    // 2 — Violet
+    '#D97706',             // 3 — Amber (high-contrast on light)
+    '#0D9488',             // 4 — Teal
+    '#64748B',             // 5 — Slate (neutral)
   ],
 
-  // Dark-mode variants — keeping consistent brand ramps
+  // Dark-mode variants — luminous, high-contrast, hue-distinct
   portfolioDark: [
-    'var(--ds-primary)',
-    'var(--ds-accent)',
-    'rgba(var(--ds-primary-rgb), 0.7)',
-    'var(--ds-accent-dark)',
-    '#94A3B8',
-    '#64748B',
+    'var(--ds-primary)',   // 0 — Luminous Sapphire
+    'var(--ds-income)',    // 1 — Luminous Emerald
+    'var(--ds-invest)',    // 2 — Luminous Violet
+    '#FBBF24',             // 3 — Bright Amber
+    '#2DD4BF',             // 4 — Bright Teal
+    '#94A3B8',             // 5 — Light Slate
   ],
 
 }

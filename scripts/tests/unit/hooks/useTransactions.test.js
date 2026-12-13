@@ -80,6 +80,21 @@ describe('useTransactions hooks', () => {
       // Balance = earned(2000) + repayments(100) - expense(500) - investment(300) = 1300
       expect(result.balance).toBe(1300)
     })
+
+    it('sums decimal rupee totals using exact integer paise', () => {
+      const rows = [
+        { type: 'income', total: '0.1' },
+        { type: 'income', total: '0.2' },
+        { type: 'expense', total: '0.07', category: 'food' },
+        { type: 'expense', total: '0.13', category: 'food' },
+        { type: 'investment', total: '0.05', investment_vehicle: 'Gold' },
+      ]
+      const result = parseMonthSummaryRows(rows)
+      expect(result.earned).toBe(0.3)
+      expect(result.expense).toBe(0.2)
+      expect(result.byCategory.food).toBe(0.2)
+      expect(result.balance).toBe(0.05)
+    })
   })
 
   describe('sanitizeTransactionSearchNeedle', () => {

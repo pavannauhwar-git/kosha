@@ -104,6 +104,7 @@ export default function PixelDatePicker({
   useEffect(() => {
     if (!open) return
 
+    let focusTimerId = null
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setOpen(false)
@@ -155,7 +156,9 @@ export default function PixelDatePicker({
           setMonthDir(nextIndex > curIndex ? 1 : -1)
         }
         setViewDate(nextDate)
-        setTimeout(() => {
+        if (focusTimerId) clearTimeout(focusTimerId)
+        focusTimerId = setTimeout(() => {
+          focusTimerId = null
           const btn = document.getElementById(`day-${toIsoDate(nextDate)}`)
           if (btn) btn.focus()
         }, 0)
@@ -163,7 +166,10 @@ export default function PixelDatePicker({
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      if (focusTimerId) clearTimeout(focusTimerId)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open, viewDate, onChange])
 
   const displayText = selectedDate ? DISPLAY_FORMATTER.format(selectedDate) : placeholder

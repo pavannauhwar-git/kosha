@@ -218,4 +218,42 @@ describe('useAuthState', () => {
       expect(getActiveWalletUserId()).toBe(USER_B)
     })
   })
+
+  it('discards stale updateDisplayName state writes if the user signed out mid-request', async () => {
+    let resolveUpdate
+    const pendingUpdate = new Promise((resolve) => { resolveUpdate = resolve })
+
+    const { result } = renderHook(() => useAuthState(), { wrapper })
+
+    await act(async () => {
+      await authCallback('INITIAL_SESSION', { user: { id: USER_A } })
+    })
+    expect(getAuthUserId()).toBe(USER_A)
+
+    supabaseMock.from.mockImplementationOnce(() => ({
+      update: () => ({
+        eq: () => ({
+          select: () => ({
+            single: () => pendingUpdate,
+          }),
+        }),
+      }),
+    }))
+
+    let updatePromise
+    act(() => {
+      updatePromise = result.current.updateDisplayName('New Name')
+    })
+
+    await act(async () => {
+      await authCallback('SIGNED_OUT', null)
+    })
+
+    await act(async () => {
+      resolveUpdate({ data: { id: USER_A, display_name: 'New Name', onboarded: true }, error: null })
+      await updatePromise
+    })
+
+    expect(result.current.profile).toBeNull()
+  })
 })

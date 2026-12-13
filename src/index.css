@@ -742,6 +742,14 @@ a,
     border: 1px solid var(--ds-border);
   }
 
+  .category-icon-wrap {
+    color: var(--cat-color, var(--ds-text-2));
+  }
+
+  .dark .category-icon-wrap {
+    color: color-mix(in srgb, var(--cat-color, var(--ds-text-2)) 62%, #ffffff);
+  }
+
   /* -- Premium Hint Callout ────────────────────────────────────────── */
   .hint-card {
     @apply relative overflow-hidden p-3.5 sm:p-4 rounded-card;
