@@ -77,9 +77,16 @@ export default function Transactions() {
   const { pushToast } = useAppToast()
   const [duplicateTxn, setDuplicateTxn] = useState(null)
   const [highlightedTxnId, setHighlightedTxnId] = useState(null)
-  const [showGuideHint, setShowGuideHint] = useState(true)
-  const [showSwipeHint, setShowSwipeHint] = useState(false)
-  const [triggerSwipeNudge, setTriggerSwipeNudge] = useState(false)
+  const [showGuideHint, setShowGuideHint] = useState(
+    () => readLocalStorage(TXN_GUIDE_HINT_KEY, '0') !== '1'
+  )
+  const [showSwipeHint, setShowSwipeHint] = useState(
+    () => readLocalStorage(SWIPE_HINT_DISMISSED_KEY, '0') !== '1'
+      && readLocalStorage(SWIPE_HINT_LEARNED_KEY, '0') !== '1'
+  )
+  const [triggerSwipeNudge, setTriggerSwipeNudge] = useState(
+    () => readLocalStorage(SWIPE_HINT_NUDGED_KEY, '0') !== '1'
+  )
   const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const activeWalletUserId = useActiveWallet()
@@ -521,20 +528,6 @@ export default function Transactions() {
       band: scoreRiskBand(concentrationPct, { high: 72, watch: 56 }),
     }
   }, [signalAggregates, data, categoryLabelById])
-
-  useEffect(() => {
-    const hidden = readLocalStorage(TXN_GUIDE_HINT_KEY, '0') === '1'
-    if (hidden) setShowGuideHint(false)
-  }, [])
-
-  useEffect(() => {
-    const dismissed = readLocalStorage(SWIPE_HINT_DISMISSED_KEY, '0') === '1'
-    const learned = readLocalStorage(SWIPE_HINT_LEARNED_KEY, '0') === '1'
-    const nudged = readLocalStorage(SWIPE_HINT_NUDGED_KEY, '0') === '1'
-
-    setShowSwipeHint(!dismissed && !learned)
-    setTriggerSwipeNudge(!nudged)
-  }, [])
 
   useEffect(() => {
     searchParamsRef.current = searchParams
