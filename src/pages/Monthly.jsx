@@ -1,4 +1,6 @@
 import { useState, useMemo, useCallback } from 'react'
+import { motion } from 'framer-motion'
+import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useNavigate } from 'react-router-dom'
 import { useMonthSummary, useTransactions, useMonthExpenseDailyTotals } from '../hooks/useTransactions'
 import { useBudgets, budgetMap as buildBudgetMap } from '../hooks/useBudgets'
@@ -63,6 +65,7 @@ export default function Monthly() {
   const currentDayOfMonth = now.getDate()
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
+  const [pageDirection, setPageDirection] = useState(0)
   const monthParam = `${year}-${String(month).padStart(2, '0')}`
 
   const previousPeriod = useMemo(() => {
@@ -91,6 +94,7 @@ export default function Monthly() {
   const [showBudgetSheet, setShowBudgetSheet] = useState(false)
 
   function prev() {
+    setPageDirection(-1)
     if (month === 1) {
       setMonth(12)
       setYear(y => y - 1)
@@ -100,6 +104,7 @@ export default function Monthly() {
   }
 
   function next() {
+    setPageDirection(1)
     if (month === 12) {
       setMonth(1)
       setYear(y => y + 1)
@@ -505,6 +510,11 @@ export default function Monthly() {
         minYear={MIN_NAV_YEAR}
         maxYear={MAX_NAV_YEAR}
         onSelectMonthYear={({ month: selectedMonth, year: selectedYear }) => {
+          const prevOrder = year * 12 + month
+          const nextOrder = selectedYear * 12 + selectedMonth
+          if (nextOrder !== prevOrder) {
+            setPageDirection(nextOrder > prevOrder ? 1 : -1)
+          }
           setYear(selectedYear)
           setMonth(selectedMonth)
         }}
@@ -519,7 +529,14 @@ export default function Monthly() {
           ]}
         />
       ) : (
-        <div key={`${year}-${month}`} className="page-stack">
+        <div className="overflow-x-clip">
+        <motion.div
+          key={`${year}-${month}`}
+          initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={M3_SPRING_SNAPPY}
+          className="page-stack"
+        >
           {!hasMonthData ? (
             <EmptyState
               className="py-10"
@@ -538,8 +555,13 @@ export default function Monthly() {
                   navigate('/transactions')
                   return
                 }
-                setYear(now.getFullYear())
-                setMonth(now.getMonth() + 1)
+                const curYear = now.getFullYear()
+                const curMonth = now.getMonth() + 1
+                const prevOrder = year * 12 + month
+                const nextOrder = curYear * 12 + curMonth
+                if (nextOrder !== prevOrder) setPageDirection(nextOrder > prevOrder ? 1 : -1)
+                setYear(curYear)
+                setMonth(curMonth)
               }}
               secondaryLabel={
                 isViewingPartner
@@ -781,6 +803,7 @@ export default function Monthly() {
 
           </>
           )}
+        </motion.div>
         </div>
       )}
 

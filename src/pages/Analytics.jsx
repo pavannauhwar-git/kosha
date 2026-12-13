@@ -1,5 +1,7 @@
 import { useCategoryLabel } from '../hooks/useUserCategories'
 import { lazy, Suspense, useState, useMemo, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useYearSummary, useYearDailyExpenseTotals, useBalanceAsOf } from '../hooks/useTransactions'
 import { fmt, todayStr } from '../lib/utils'
 import { isActiveMonth, positiveMonthCount, rankedCategoryShare } from '../lib/analyticsMetrics'
@@ -53,6 +55,7 @@ export default function Analytics() {
   const now = new Date()
   const currentYear = now.getFullYear()
   const [year, setYear] = useState(currentYear)
+  const [pageDirection, setPageDirection] = useState(0)
   const { setSafeTimeout } = useSafeTimeout()
   const [heavyReady, setHeavyReady] = useState(false)
 
@@ -221,14 +224,22 @@ export default function Analytics() {
       <PickerNavigator
         className="mb-3"
         label={year}
-        onPrev={() => setYear((y) => Math.max(MIN_NAV_YEAR, y - 1))}
-        onNext={() => setYear((y) => Math.min(MAX_NAV_YEAR, y + 1))}
+        onPrev={() => {
+          setPageDirection(-1)
+          setYear((y) => Math.max(MIN_NAV_YEAR, y - 1))
+        }}
+        onNext={() => {
+          setPageDirection(1)
+          setYear((y) => Math.min(MAX_NAV_YEAR, y + 1))
+        }}
         mode="year"
         year={year}
         minYear={MIN_NAV_YEAR}
         maxYear={MAX_NAV_YEAR}
         onSelectYear={(selectedYear) => {
-          setYear(Math.min(MAX_NAV_YEAR, Math.max(MIN_NAV_YEAR, selectedYear)))
+          const clamped = Math.min(MAX_NAV_YEAR, Math.max(MIN_NAV_YEAR, selectedYear))
+          if (clamped !== year) setPageDirection(clamped > year ? 1 : -1)
+          setYear(clamped)
         }}
       />
 
@@ -244,7 +255,14 @@ export default function Analytics() {
       ) : yearError && !data ? (
         <LoadErrorCard title={`Couldn’t load ${year}`} onRetry={refetchYear} />
       ) : (
-        <div key={year} className="page-stack">
+        <div className="overflow-x-clip">
+        <motion.div
+          key={year}
+          initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={M3_SPRING_SNAPPY}
+          className="page-stack"
+        >
           {hasYearData ? (
             <>
               <div className="fade-up fade-up-1 card p-3.5 border-0">
@@ -419,6 +437,7 @@ export default function Analytics() {
                   navigate('/transactions')
                   return
                 }
+                if (currentYear !== year) setPageDirection(currentYear > year ? 1 : -1)
                 setYear(currentYear)
               }}
               secondaryLabel={isViewingPartner ? undefined : (year === currentYear ? undefined : 'Add transaction')}
@@ -426,6 +445,7 @@ export default function Analytics() {
             />
           )}
 
+        </motion.div>
         </div>
       )}
       <PartnerViewBanner />

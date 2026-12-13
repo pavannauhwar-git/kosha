@@ -32,6 +32,20 @@ export const TYPE_CHIP = {
   investment: 'bg-invest-bg text-invest-text border-invest-border',
 }
 
+const TYPE_CHIP_TEXT = {
+  all: 'text-brand-on border-brand',
+  expense: 'text-expense-text border-expense-border',
+  income: 'text-income-text border-income-border',
+  investment: 'text-invest-text border-invest-border',
+}
+
+const TYPE_CHIP_PILL = {
+  all: 'bg-brand',
+  expense: 'bg-expense-bg',
+  income: 'bg-income-bg',
+  investment: 'bg-invest-bg',
+}
+
 export default function TransactionFilterBar({
   search,
   setSearch,
@@ -181,12 +195,20 @@ export default function TransactionFilterBar({
               key={preset.id}
               type="button"
               onClick={() => handleDatePreset(preset.id)}
-              className={`chip-control chip-control-sm ${datePreset === preset.id
-                ? 'bg-brand text-brand-on border-brand'
+              className={`chip-control chip-control-sm relative ${datePreset === preset.id
+                ? 'text-brand-on border-brand'
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'
                 }`}
             >
-              {preset.label}
+              {datePreset === preset.id && (
+                <motion.span
+                  layoutId="txn-date-preset-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-pill bg-brand"
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">{preset.label}</span>
             </button>
           ))}
         </FilterRow>
@@ -253,11 +275,19 @@ export default function TransactionFilterBar({
               key={t.id}
               type="button"
               onClick={() => handleTypeFilter(t.id)}
-              className={`chip-control chip-control-sm ${typeFilter === t.id
-                ? TYPE_CHIP[t.id]
+              className={`chip-control chip-control-sm relative ${typeFilter === t.id
+                ? TYPE_CHIP_TEXT[t.id]
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'}`}
             >
-              {t.label}
+              {typeFilter === t.id && (
+                <motion.span
+                  layoutId="txn-type-filter-pill"
+                  aria-hidden="true"
+                  className={`absolute inset-0 rounded-pill ${TYPE_CHIP_PILL[t.id]}`}
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">{t.label}</span>
             </button>
           ))}
 

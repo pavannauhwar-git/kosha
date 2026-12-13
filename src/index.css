@@ -1152,34 +1152,40 @@ a,
 
   /* -- Route transitions — applied to .page-stack so fixed bars stay pinned -- */
   @keyframes route-tab-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
 
   @keyframes route-push-in {
     from {
       opacity: 0;
-      transform: translateX(22px);
+      transform: translateX(26px) scale(0.99);
     }
     to {
       opacity: 1;
-      transform: translateX(0);
+      transform: translateX(0) scale(1);
     }
   }
 
   @keyframes route-pop-in {
     from {
       opacity: 0;
-      transform: translateX(-16px);
+      transform: translateX(-18px) scale(0.99);
     }
     to {
       opacity: 1;
-      transform: translateX(0);
+      transform: translateX(0) scale(1);
     }
   }
 
   [data-route-motion="tab"] .page-stack {
-    animation: route-tab-in var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard-decelerate) backwards;
+    animation: route-tab-in 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
   }
 
   [data-route-motion="push"] .page-stack {

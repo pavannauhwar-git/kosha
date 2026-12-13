@@ -28,6 +28,7 @@ import FormField from '../ui/FormField'
 
 
 import { todayStr } from '../../lib/utils'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { nextRecurringDate, nextRecurringDateAfter } from '../../lib/recurrence'
 import { hapticSuccess, hapticError, hapticSelection } from '../../lib/haptics'
 import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
@@ -872,13 +873,21 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
               <button key={t.id}
                 onClick={() => setType(t.id)}
                 disabled={isSaving || isLinkedToSplitwise}
-                className={`flex-1 py-2 rounded-card text-[13px] font-semibold border transition-[background-color,border-color,color] duration-120
-                  min-w-0 truncate disabled:opacity-50
+                className={`relative flex-1 py-2 rounded-card text-[13px] font-semibold border transition-colors duration-150
+                  min-w-0 truncate disabled:opacity-50 active:scale-[0.97]
                   ${type === t.id
-                    ? `${t.bg} ${t.color} border-transparent`
+                    ? `${t.color} border-transparent`
                     : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
               >
-                {t.label}
+                {type === t.id && (
+                  <motion.span
+                    layoutId="add-txn-type-pill"
+                    aria-hidden="true"
+                    className={`absolute inset-0 rounded-card ${t.bg}`}
+                    transition={M3_SPRING_SNAPPY}
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
               </button>
             ))}
           </div>
