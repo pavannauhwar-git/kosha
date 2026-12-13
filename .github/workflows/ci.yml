@@ -97,6 +97,36 @@ jobs:
       - name: Build
         run: npm run build
 
+  visual-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.ref }}-visual-e2e
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright visual smoke suite
+        run: npm run test:e2e
+      - name: Upload Playwright screenshots & report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-visual-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
   deploy-readiness:
     runs-on: ubuntu-latest
     timeout-minutes: 10
