@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { MONTH_SHORT } from '../../lib/constants'
 import Sheet from '../ui/Sheet'
@@ -25,13 +25,13 @@ export default function PickerNavigator({
   const [draftMonth, setDraftMonth] = useState(month || 1)
   const [draftYear, setDraftYear] = useState(year || new Date().getFullYear())
 
-  useEffect(() => {
-    if (!open) return
+  function openPicker() {
     if (mode === 'month') {
       setDraftMonth(month || 1)
     }
     setDraftYear(year || new Date().getFullYear())
-  }, [open, mode, month, year])
+    setOpen(true)
+  }
 
   const yearOptions = useMemo(() => {
     const count = Math.max(0, maxYear - minYear + 1)
@@ -119,7 +119,7 @@ export default function PickerNavigator({
         <button
           type="button"
           className="cursor-pointer leading-none"
-          onClick={() => setOpen(true)}
+          onClick={openPicker}
         >
           <h1 className="text-value font-semibold text-ink tracking-tight leading-[1.05]">{label}</h1>
           <p className="text-[11px] text-ink-4 text-center mt-1.5">Jump to</p>
