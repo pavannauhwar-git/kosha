@@ -12,7 +12,7 @@ Human maintainers govern direction and merge PRs. Agents work only on feature/ch
 - `scripts/tests/unit/` — Vitest unit tests (never place test files inside `src/`).
 - `scripts/tests/` & `scripts/ops/` — No-network integration scripts, live Supabase runtime checks, and readiness/release scripts.
 - `.github/workflows/ci.yml` — Authoritative CI pipeline (`lint`, `unit-tests`, `version-changelog-check`, `build`, `deploy-readiness`, `runtime-verification`).
-- `.agents/skills/` — Role runbooks (`product-owner`, `pr-judge`, `dependency-upgrade`, `codebase-sweeper`). Directory-scoped rules live in `src/AGENTS.md` and `supabase/AGENTS.md`.
+- `.agents/skills/` — Role runbooks (`product-owner`, `pr-judge`, `dependency-upgrade`, `codebase-sweeper`, `weekly-maintenance`). Directory-scoped rules live in `src/AGENTS.md` and `supabase/AGENTS.md`.
 
 ## Required Verification Commands
 
