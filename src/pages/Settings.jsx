@@ -7,7 +7,6 @@ import { supabase } from '../lib/supabase'
 import EditProfileNameDialog from '../components/dialogs/EditProfileNameDialog'
 import ViewProfilePhotoDialog from '../components/dialogs/ViewProfilePhotoDialog'
 import Divider from '../components/common/Divider'
-import { createFadeUp, createStagger } from '../lib/animations'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
@@ -30,8 +29,6 @@ import { writeLocalStorage } from '../lib/safeStorage'
 import { isValidImageMagicBytes } from '../lib/bugReportUtils'
 import { downscaleImage } from '../lib/imageResize'
 import { useAppMutation } from '../hooks/useAppMutation'
-const fadeUp = createFadeUp()
-const stagger = createStagger()
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const APP_VERSION = CHANGELOG[0]?.version || '—'
 
@@ -420,8 +417,8 @@ export default function Settings() {
         </button>
       )}
     >
-      <motion.div variants={stagger} initial="hidden" animate="show" className="page-stack">
-        <motion.div variants={fadeUp} className="card p-0 overflow-hidden relative border border-kosha-border/50">
+      <div className="page-stack">
+        <div className="fade-up fade-up-1 card p-0 overflow-hidden relative border border-kosha-border/50">
           <div className="p-5 sm:p-6 bg-kosha-card-header border-b border-kosha-border relative overflow-hidden">
 
             <div className="flex items-center gap-5 sm:gap-7 relative z-10">
@@ -499,10 +496,10 @@ export default function Settings() {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Appearance section ──────────────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-2">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Appearance
           </p>
@@ -516,11 +513,11 @@ export default function Settings() {
               rightElement={<Switch checked={isDark} decorative />}
             />
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Security section ────────────────────────────────────── */}
         {user?.app_metadata?.provider === 'email' && (
-          <motion.div variants={fadeUp}>
+          <div className="fade-up fade-up-3">
             <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
               Security
             </p>
@@ -598,11 +595,11 @@ export default function Settings() {
                 {passwordError || passwordMsg}
               </p>
             )}
-          </motion.div>
+          </div>
         )}
 
         {/* ── Reminders section ───────────────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-3">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Reminders
           </p>
@@ -675,10 +672,10 @@ export default function Settings() {
           {reminderMsg && (
             <p className="text-[12px] text-ink-3 mt-2 px-1">{reminderMsg}</p>
           )}
-        </motion.div>
+        </div>
 
         {/* ── Linked wallets section ────────────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-4">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Linked Wallets
           </p>
@@ -734,10 +731,10 @@ export default function Settings() {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Invite to link section ───────────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-5">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Invite to Link Wallet
           </p>
@@ -832,10 +829,10 @@ export default function Settings() {
               {walletError || walletMsg}
             </p>
           )}
-        </motion.div>
+        </div>
 
         {/* ── Share Kosha section ─────────────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-6">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Share Kosha
           </p>
@@ -861,9 +858,9 @@ export default function Settings() {
               Share App
             </Button>
           </div>
-        </motion.div>
+        </div>
         {/* ── Privacy and account section ─────────────────────────── */}
-        <motion.div variants={fadeUp}>
+        <div className="fade-up fade-up-7">
           <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-[0.08em] mb-2 px-1">
             Privacy and account
           </p>
@@ -932,13 +929,13 @@ export default function Settings() {
               </>
             )}
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={fadeUp} className="py-6 flex flex-col items-center gap-1 opacity-50">
+        <div className="fade-up fade-up-8 py-6 flex flex-col items-center gap-1 opacity-50">
           <p className="text-[11px] font-bold text-ink-3 uppercase tracking-widest">Kosha Finance</p>
           <p className="text-[11px] text-ink-4">Version {APP_VERSION}</p>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
       {/* Hidden file inputs */}
       <input

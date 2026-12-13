@@ -578,7 +578,7 @@ export default function Monthly() {
             />
           ) : (
           <>
-          <div className="fade-up fade-up-1 mb-3">
+          <div className="mb-3">
             <MonthHeroCard month={month} year={year} data={data} />
           </div>
 

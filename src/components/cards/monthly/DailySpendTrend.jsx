@@ -153,7 +153,7 @@ export default memo(function DailySpendTrend({ dailyTotals, year, month, onRevie
       </div>
 
       <div className="rounded-card bg-kosha-surface-2 p-2.5">
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={180} initialDimension={{ width: 320, height: 180 }}>
           <BarChart data={seriesWithFlags} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--ds-border)" />
             <XAxis

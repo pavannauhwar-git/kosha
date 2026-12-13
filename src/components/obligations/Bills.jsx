@@ -122,7 +122,9 @@ export default function Bills({
   const [undoingId, setUndoingId] = useState(null)
   const [deletingId] = useState(null)
   const [highlightedBillId, setHighlightedBillId] = useState(null)
-  const [showGuideHint, setShowGuideHint] = useState(true)
+  const [showGuideHint, setShowGuideHint] = useState(
+    () => readLocalStorage(BILLS_GUIDE_HINT_KEY, '0') !== '1'
+  )
   const actionGuard = useRef(false)
   const billDraftIdRef = useRef(null)
 
@@ -356,11 +358,6 @@ export default function Bills({
   const totalBills = visiblePending.length + visiblePaid.length
   const focusBillId = searchParams.get('focus')
   const { value: tabFromQuery, source: tabSource } = resolveBillsTabQuery(searchParams, tabParam)
-
-  useEffect(() => {
-    const hidden = readLocalStorage(BILLS_GUIDE_HINT_KEY, '0') === '1'
-    if (hidden) setShowGuideHint(false)
-  }, [])
 
   useEffect(() => {
     if (tabSource) {
@@ -680,9 +677,9 @@ export default function Bills({
 
       <motion.div
         key={tab}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
         className="space-y-3"
       >
 

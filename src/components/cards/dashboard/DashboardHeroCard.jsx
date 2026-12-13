@@ -4,7 +4,7 @@ import { fmt, splitFmtAmount } from '../../../lib/utils'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
-import { M3_SPRING_EXPRESSIVE, M3_SPRING_SNAPPY } from '../../../lib/animations'
+import { M3_SPRING_SNAPPY } from '../../../lib/animations'
 import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
@@ -36,9 +36,8 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
     return (
       <motion.div
         className="card-hero p-5 sm:p-6 relative overflow-hidden"
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.22, ease: [0.05, 0.7, 0.1, 1] }}
       >
         <div className="fade-in">
           <div className="flex items-center justify-between mb-3.5 gap-2">
@@ -93,9 +92,8 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
   return (
     <motion.div
       className="card-hero p-5 sm:p-6 relative overflow-hidden"
-      initial={{ opacity: 0, y: 12, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={M3_SPRING_EXPRESSIVE}
+      initial={false}
+      animate={{ opacity: 1 }}
     >
       {/* Top row — label + mode switch */}
       <div className="flex items-center justify-between mb-3.5 gap-2">

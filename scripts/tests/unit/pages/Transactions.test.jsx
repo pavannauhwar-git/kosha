@@ -1,6 +1,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import Transactions from '../../../../src/pages/Transactions'
 import { ToastProvider } from '../../../../src/context/ToastContext'
@@ -55,6 +56,7 @@ import useWindowedList from '../../../../src/hooks/useWindowedList'
 describe('Transactions Page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.localStorage.clear()
     useTransactionSignalAggregates.mockReturnValue({ data: {} })
   })
 
@@ -152,5 +154,49 @@ describe('Transactions Page', () => {
 
     // TransactionItem should render the description
     expect(screen.getByText('Test Expense')).toBeInTheDocument()
+  })
+
+  it('does not flash dismissed tips on initial render frame before effects run', () => {
+    window.localStorage.setItem('kosha:dismiss-guide-transactions-v1', '1')
+    window.localStorage.setItem('kosha:swipe-delete-hint-dismissed-v1', '1')
+    const txns = [
+      {
+        id: 'txn-1',
+        date: '2023-10-01',
+        amount: 100,
+        type: 'expense',
+        description: 'Test Expense',
+        category: 'food',
+      },
+    ]
+
+    useTransactions.mockReturnValue({
+      data: txns,
+      total: 1,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    })
+
+    useWindowedList.mockReturnValue({
+      containerRef: { current: null },
+      visibleItems: [
+        { index: 0, item: txns[0], top: 0, isPlaceholder: false },
+      ],
+      totalHeight: 100,
+      offsetY: 0,
+      measureElement: vi.fn(),
+    })
+
+    const initialHtml = renderToString(
+      <ToastProvider>
+        <MemoryRouter>
+          <Transactions />
+        </MemoryRouter>
+      </ToastProvider>
+    )
+
+    expect(initialHtml).not.toContain('Transactions tip')
+    expect(initialHtml).not.toContain('Quick tip: swipe left on a transaction row')
   })
 })
