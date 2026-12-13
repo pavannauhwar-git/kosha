@@ -5,6 +5,7 @@ import Input from '../ui/Input'
 import Select from '../ui/Select'
 import FilterRow from '../common/FilterRow'
 import SectionHeader from '../common/SectionHeader'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { PAYMENT_MODES } from '../../lib/categories'
 import { MONTH_SHORT } from '../../lib/constants'
 import { formatMonthInputLabel, monthInputFromDate } from '../../lib/dateUtils'
@@ -29,6 +30,20 @@ export const TYPE_CHIP = {
   expense: 'bg-expense-bg text-expense-text border-expense-border',
   income: 'bg-income-bg text-income-text border-income-border',
   investment: 'bg-invest-bg text-invest-text border-invest-border',
+}
+
+const TYPE_CHIP_TEXT = {
+  all: 'text-brand-on border-brand',
+  expense: 'text-expense-text border-expense-border',
+  income: 'text-income-text border-income-border',
+  investment: 'text-invest-text border-invest-border',
+}
+
+const TYPE_CHIP_PILL = {
+  all: 'bg-brand',
+  expense: 'bg-expense-bg',
+  income: 'bg-income-bg',
+  investment: 'bg-invest-bg',
 }
 
 export default function TransactionFilterBar({
@@ -111,29 +126,38 @@ export default function TransactionFilterBar({
         <p className="text-[15px] font-semibold text-ink">Find and filter</p>
         <p className="text-[12px] text-ink-3 mt-0.5">Search by merchant or note, then narrow by date, type, category, and payment mode.</p>
 
-        {(linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter) && (
-          <div className="mt-3 flex flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-brand border border-brand/20">
-              <BookOpen size={13} className="shrink-0" />
-              <span className="text-[11px] font-semibold">
-                {linkedLoanFilter ? 'Loan history' :
-                  linkedBillFilter ? 'Bill history' :
-                    linkedSplitExpenseFilter ? 'Split expense' :
-                      'Split settlement'}
-              </span>
-              {total > 0 && (
-                <span className="text-[11px] opacity-60 font-medium tabular-nums">· {total} records</span>
-              )}
-              <button
-                onClick={clearLinkedFilters}
-                className="ml-0.5 p-0.5 hover:bg-brand/10 rounded-full transition-colors flex items-center justify-center"
-                title="Clear linked filter"
-              >
-                <X size={12} weight="bold" />
-              </button>
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {(linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter) && (
+            <motion.div
+              key="linked-filter-chip"
+              initial={{ opacity: 0, y: -4, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.97 }}
+              transition={M3_SPRING_SNAPPY}
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-brand border border-brand/20">
+                <BookOpen size={13} className="shrink-0" />
+                <span className="text-[11px] font-semibold">
+                  {linkedLoanFilter ? 'Loan history' :
+                    linkedBillFilter ? 'Bill history' :
+                      linkedSplitExpenseFilter ? 'Split expense' :
+                        'Split settlement'}
+                </span>
+                {total > 0 && (
+                  <span className="text-[11px] opacity-60 font-medium tabular-nums">· {total} records</span>
+                )}
+                <button
+                  onClick={clearLinkedFilters}
+                  className="ml-0.5 p-0.5 hover:bg-brand/10 rounded-full transition-colors flex items-center justify-center"
+                  title="Clear linked filter"
+                >
+                  <X size={12} weight="bold" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-3">
           <Input
@@ -180,12 +204,20 @@ export default function TransactionFilterBar({
               key={preset.id}
               type="button"
               onClick={() => handleDatePreset(preset.id)}
-              className={`chip-control chip-control-sm ${datePreset === preset.id
-                ? 'bg-brand text-brand-on border-brand'
+              className={`chip-control chip-control-sm relative ${datePreset === preset.id
+                ? 'text-brand-on border-brand'
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'
                 }`}
             >
-              {preset.label}
+              {datePreset === preset.id && (
+                <motion.span
+                  layoutId="txn-date-preset-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-pill bg-brand"
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">{preset.label}</span>
             </button>
           ))}
         </FilterRow>
@@ -193,10 +225,10 @@ export default function TransactionFilterBar({
         <AnimatePresence>
           {datePreset === 'custom-month' && (
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -252,11 +284,19 @@ export default function TransactionFilterBar({
               key={t.id}
               type="button"
               onClick={() => handleTypeFilter(t.id)}
-              className={`chip-control chip-control-sm ${typeFilter === t.id
-                ? TYPE_CHIP[t.id]
+              className={`chip-control chip-control-sm relative ${typeFilter === t.id
+                ? TYPE_CHIP_TEXT[t.id]
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'}`}
             >
-              {t.label}
+              {typeFilter === t.id && (
+                <motion.span
+                  layoutId="txn-type-filter-pill"
+                  aria-hidden="true"
+                  className={`absolute inset-0 rounded-pill ${TYPE_CHIP_PILL[t.id]}`}
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">{t.label}</span>
             </button>
           ))}
 
@@ -314,10 +354,10 @@ export default function TransactionFilterBar({
             <motion.div
               id="txn-category-filter-panel"
               ref={categoryPanelRef}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -373,10 +413,10 @@ export default function TransactionFilterBar({
             <motion.div
               id="txn-payment-filter-panel"
               ref={paymentPanelRef}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: -8, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.985 }}
+              transition={M3_SPRING_SNAPPY}
               className="mini-panel p-3 flex flex-wrap gap-2"
             >
               {PAYMENT_MODES.map(mode => (

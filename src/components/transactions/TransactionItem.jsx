@@ -1,5 +1,6 @@
 import { memo, useState, useCallback, useEffect, useRef } from 'react'
-import { motion, useMotionValue, useTransform, animate } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
+import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 import { Trash, CopySimple, CircleNotch } from '@phosphor-icons/react'
 import { ArrowUDownLeft, ArrowUpRight, ArrowDownLeft, ArrowSquareOut, Notepad } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
@@ -360,7 +361,7 @@ function TransactionItem({
     markSwipeLearned()
     setDeleting(true)
     setHidden(true)
-    animate(x, 0, { duration: 0.2 })
+    animate(x, 0, M3_SPRING_SNAPPY)
     import('../../lib/haptics').then(m => m.hapticTap())
 
     if (!onDelete) {
@@ -407,12 +408,16 @@ function TransactionItem({
     onTap && onTap(txn)
   }, [onTap, snapToRest, txn, x, isExternalLinked])
 
-  if (hidden) return null
-
   return (
     <>
-      <div
+      <AnimatePresence initial={false}>
+      {!hidden && (
+      <motion.div
         id={`txn-${txn.id}`}
+        initial={isOptimistic ? { opacity: 0, y: 8 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, height: 0, overflow: 'hidden' }}
+        transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
         className={`relative overflow-hidden bg-kosha-surface ${isHighlighted ? 'txn-focus-highlight' : ''}`}
       >
 
@@ -661,7 +666,9 @@ function TransactionItem({
         {!isLast && (
           <div className={`absolute bottom-0 right-0 h-[0.5px] bg-kosha-border ${compact ? 'left-0' : 'left-[60px]'}`} />
         )}
-      </div>
+      </motion.div>
+      )}
+      </AnimatePresence>
 
       {/* Splitwise info sheet — rendered outside the overflow-hidden parent */}
       {showLinkedInfo && (

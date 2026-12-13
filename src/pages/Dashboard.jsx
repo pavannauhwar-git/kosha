@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { motion } from 'framer-motion'
+import { M3_EASE_DECELERATE } from '../lib/animations'
 
 import { Plus, Wallet, TrendDown, ArrowRight } from '@phosphor-icons/react'
 import {
@@ -796,7 +798,12 @@ export default function Dashboard() {
                     <p className="text-[11px] font-semibold tabular-nums text-ink">{daysRemaining}/{daysInMonth} ({runwayBalance.daysLeftPct}%)</p>
                   </div>
                   <div className="h-1.5 rounded-pill bg-kosha-surface-2 overflow-hidden">
-                    <div className="h-full rounded-pill bg-brand" style={{ width: `${runwayBalance.daysLeftPct}%` }} />
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: Math.max(0, Math.min(1, runwayBalance.daysLeftPct / 100)) }}
+                      transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                      className="h-full w-full origin-left rounded-pill bg-brand will-change-transform"
+                    />
                   </div>
                 </div>
 
@@ -806,9 +813,11 @@ export default function Dashboard() {
                     <p className="text-[11px] font-semibold tabular-nums text-ink">{fmt(spendableToday.remaining)} ({runwayBalance.moneyLeftPct}%)</p>
                   </div>
                   <div className="h-1.5 rounded-pill bg-kosha-surface-2 overflow-hidden">
-                    <div
-                      className={`h-full rounded-pill ${runwayBalance.band === 'high' ? 'bg-warning-text' : runwayBalance.band === 'watch' ? 'bg-accent' : 'bg-income-text'}`}
-                      style={{ width: `${runwayBalance.moneyLeftPct}%` }}
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: Math.max(0, Math.min(1, runwayBalance.moneyLeftPct / 100)) }}
+                      transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                      className={`h-full w-full origin-left rounded-pill will-change-transform ${runwayBalance.band === 'high' ? 'bg-warning-text' : runwayBalance.band === 'watch' ? 'bg-accent' : 'bg-income-text'}`}
                     />
                   </div>
                 </div>

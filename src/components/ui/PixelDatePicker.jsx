@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import Sheet from './Sheet'
 import Button from './Button'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   month: 'long',
@@ -85,13 +87,16 @@ export default function PixelDatePicker({
   const selectedDate = useMemo(() => parseIsoDate(value), [value])
   const [open, setOpen] = useState(false)
   const [viewDate, setViewDate] = useState(() => selectedDate || new Date())
+  const [monthDir, setMonthDir] = useState(1)
 
   const monthGrid = useMemo(() => buildMonthGrid(viewDate), [viewDate])
+  const monthKey = `${viewDate.getFullYear()}-${viewDate.getMonth()}`
   // Read on every render so a picker left mounted past midnight moves on.
   const today = startOfToday()
 
   useEffect(() => {
     if (open) {
+      setMonthDir(1)
       setViewDate(selectedDate || new Date())
     }
   }, [open, selectedDate])
@@ -144,6 +149,11 @@ export default function PixelDatePicker({
 
       if (nextDate) {
         e.preventDefault()
+        const curIndex = viewDate.getFullYear() * 12 + viewDate.getMonth()
+        const nextIndex = nextDate.getFullYear() * 12 + nextDate.getMonth()
+        if (nextIndex !== curIndex) {
+          setMonthDir(nextIndex > curIndex ? 1 : -1)
+        }
         setViewDate(nextDate)
         setTimeout(() => {
           const btn = document.getElementById(`day-${toIsoDate(nextDate)}`)
@@ -185,20 +195,34 @@ export default function PixelDatePicker({
           <div className="flex items-center justify-between gap-3 mb-3">
             <button
               type="button"
-              onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1, 12))}
+              onClick={() => {
+                setMonthDir(-1)
+                setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1, 12))
+              }}
               className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97]"
               aria-label="Previous month"
             >
               <CaretLeft size={16} />
             </button>
 
-            <p className="text-[15px] font-semibold text-ink tracking-tight">
-              {MONTH_FORMATTER.format(viewDate)}
-            </p>
+            <div className="flex-1 overflow-x-clip text-center">
+              <motion.p
+                key={`month-label-${monthKey}`}
+                initial={{ opacity: 0, x: monthDir * 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={M3_SPRING_SNAPPY}
+                className="text-[15px] font-semibold text-ink tracking-tight"
+              >
+                {MONTH_FORMATTER.format(viewDate)}
+              </motion.p>
+            </div>
 
             <button
               type="button"
-              onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))}
+              onClick={() => {
+                setMonthDir(1)
+                setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))
+              }}
               className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97]"
               aria-label="Next month"
             >
@@ -214,7 +238,14 @@ export default function PixelDatePicker({
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="overflow-x-clip">
+            <motion.div
+              key={`month-grid-${monthKey}`}
+              initial={{ opacity: 0, x: monthDir * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={M3_SPRING_SNAPPY}
+              className="grid grid-cols-7 gap-1.5"
+            >
             {monthGrid.map((day) => {
               const isSelected = isSameDay(day.date, selectedDate)
               const isToday = isSameDay(day.date, today)
@@ -233,7 +264,7 @@ export default function PixelDatePicker({
                     setOpen(false)
                   }}
                   className={[
-                    'h-9 rounded-full text-[12px] font-semibold transition-[transform,background-color] duration-150 will-change-transform',
+                    'h-9 rounded-full text-[12px] font-semibold transition-[transform,background-color] duration-150 will-change-transform active:scale-[0.94]',
                     isSelected
                       ? 'bg-brand text-brand-on shadow-[0_4px_10px_rgba(var(--ds-primary-rgb),0.26)]'
                       : day.inMonth
@@ -248,6 +279,7 @@ export default function PixelDatePicker({
                 </button>
               )
             })}
+            </motion.div>
           </div>
 
           <div className="flex items-center justify-end gap-2 mt-4">

@@ -1,6 +1,8 @@
 import { memo, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { investmentStreaks } from '../../../lib/analyticsMetrics'
+import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 export default memo(function InvestmentConsistencyCard({ monthlyData, year }) {
   const [hoveredMonth, setHoveredMonth] = useState(null)
@@ -140,8 +142,11 @@ export default memo(function InvestmentConsistencyCard({ monthlyData, year }) {
               onClick={() => setHoveredMonth(index)}
             >
               {bar.invested ? (
-                <div
-                  className="w-full rounded-t-sm bg-invest"
+                <motion.div
+                  initial={{ scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={{ duration: 0.45, delay: Math.min(index * 0.02, 0.24), ease: M3_EASE_DECELERATE }}
+                  className="w-full rounded-t-sm bg-invest origin-bottom will-change-transform"
                   style={{ height: `${Math.max(12, Math.min(100, bar.deployRate * 1.2))}%` }}
                   title={`${bar.label}: ${fmt(bar.amount)} (${bar.deployRate}%)`}
                 />

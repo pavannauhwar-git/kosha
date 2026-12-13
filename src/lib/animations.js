@@ -1,25 +1,69 @@
 /**
- * Motion system — only the two factories actively used by the codebase.
- * All deprecated MD3 constants and variants were removed (dead code).
+ * Motion system — Material 3 Expressive springs, curves, and route helpers.
  */
 
-// Used as default `ease` for createFadeUp
-const EASE_STANDARD_DECELERATE = [0.0, 0.0, 0.0, 1.0]
+// M3 Emphasized Decelerate (elements entering & settling cleanly)
+export const M3_EASE_DECELERATE = [0.05, 0.7, 0.1, 1.0]
 
-// Default `duration` for createFadeUp (MD3 medium4 = 0.4s)
-const DUR_MEDIUM4 = 0.4
+// Default timing for createFadeUp matching M3 Expressive CSS (.fade-up)
+const DUR_EXPRESSIVE_IN = 0.26
+
+// Pixel / M3 Expressive spring presets
+export const M3_SPRING_EXPRESSIVE = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 30,
+  mass: 0.9,
+}
+
+export const M3_SPRING_SNAPPY = {
+  type: 'spring',
+  stiffness: 560,
+  damping: 36,
+  mass: 0.85,
+}
+
+const SUB_ROUTE_PREFIXES = [
+  '/bills',
+  '/loans',
+  '/settings',
+  '/guide',
+  '/about',
+  '/report-bug',
+  '/reconciliation',
+]
+
+export function isSubRoute(pathname = '') {
+  return SUB_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+}
+
+/**
+ * Classifies route transition direction between two pathnames:
+ * - 'push' when navigating into a detail/sub-page
+ * - 'pop' when returning from a sub-page to a main tab
+ * - 'tab' for top-level tab switches and initial entry
+ */
+export function classifyRouteTransition(prevPathname, nextPathname) {
+  if (!prevPathname || prevPathname === nextPathname) return 'tab'
+  const fromSub = isSubRoute(prevPathname)
+  const toSub = isSubRoute(nextPathname)
+  if (!fromSub && toSub) return 'push'
+  if (fromSub && !toSub) return 'pop'
+  if (fromSub && toSub) return 'push'
+  return 'tab'
+}
 
 /**
  * Page-level fade + slide variant.
  * @param {number} y  — translate offset in px
  * @param {number} duration — in seconds
  */
-export function createFadeUp(y = 12, duration = DUR_MEDIUM4) {
+export function createFadeUp(y = 10, duration = DUR_EXPRESSIVE_IN) {
   return {
     hidden: { opacity: 0, y },
     show: {
       opacity: 1, y: 0,
-      transition: { duration, ease: EASE_STANDARD_DECELERATE },
+      transition: { duration, ease: M3_EASE_DECELERATE },
     },
   }
 }
@@ -29,7 +73,7 @@ export function createFadeUp(y = 12, duration = DUR_MEDIUM4) {
  * @param {number} staggerChildren — delay between children (s)
  * @param {number} delayChildren — initial delay before first child (s)
  */
-export function createStagger(staggerChildren = 0.05, delayChildren = 0.0) {
+export function createStagger(staggerChildren = 0.03, delayChildren = 0.0) {
   return {
     hidden: {},
     show: { transition: { staggerChildren, delayChildren } },

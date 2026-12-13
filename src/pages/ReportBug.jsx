@@ -273,13 +273,13 @@ export default function ReportBug() {
         <button
           type="button"
           onClick={goDashboard}
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 active:bg-kosha-border"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to dashboard"
         >
           <House size={16} className="text-ink-2" />
         </button>
       )}
-      rootStyle={{ paddingBottom: 'env(safe-area-inset-bottom, 0.75rem)' }}
+      contentClassName={submitted ? 'page page--no-nav min-h-0' : 'page page--with-bar min-h-0'}
     >
 
       <div className="page-stack">
@@ -337,7 +337,7 @@ export default function ReportBug() {
           </motion.div>
         ) : (
           <>
-            <div className="card p-0 overflow-hidden">
+            <div className="fade-up fade-up-1 card p-0 overflow-hidden">
               <div className="px-4 py-5 bg-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
                 <div className="flex flex-col items-start text-left min-w-0">
                   <p className="text-[22px] font-bold text-ink tracking-tight leading-tight truncate">Help us fix this</p>
@@ -356,7 +356,7 @@ export default function ReportBug() {
               )}
             </div>
 
-            <form id="report-bug-form" onSubmit={handleSubmit} className="space-y-3">
+            <form id="report-bug-form" onSubmit={handleSubmit} className="fade-up fade-up-2 space-y-3">
               <Input
                 label="Title"
                 name="bug-title"

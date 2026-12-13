@@ -4,6 +4,8 @@ import { fmt, splitFmtAmount, toDisplayAmount } from '../../../lib/utils'
 import { savingsRate, formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
 import { MONTH_NAMES } from '../../../lib/constants'
+import { M3_SPRING_EXPRESSIVE } from '../../../lib/animations'
+import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
   if (length <= 11) return 'text-[clamp(1.92rem,8.9vw,3.12rem)]'
@@ -41,9 +43,9 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
   return (
     <motion.div
       className="card-hero p-5 sm:p-6 relative overflow-hidden"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
+      initial={{ opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={M3_SPRING_EXPRESSIVE}
     >
       <div className="flex items-center justify-between mb-3.5">
         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: heroAccentStrong }}>
@@ -59,12 +61,22 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
         className={`${balanceClass} font-bold leading-[0.95] tracking-tight tabular-nums max-w-full whitespace-normal [overflow-wrap:anywhere] text-white`}
         style={balance < 0 ? { color: C.heroNegative } : undefined}
       >
-        {balanceParts.main}
-        {balanceParts.decimal && (
-          <span className="text-[0.6em] font-semibold opacity-75 align-baseline ml-[0.04em]">
-            {balanceParts.decimal}
-          </span>
-        )}
+        <AnimatedAmount
+          value={balance}
+          renderParts={(animatedVal) => {
+            const parts = splitFmtAmount(animatedVal)
+            return (
+              <>
+                {parts.main}
+                {parts.decimal && (
+                  <span className="text-[0.6em] font-semibold opacity-75 align-baseline ml-[0.04em]">
+                    {parts.decimal}
+                  </span>
+                )}
+              </>
+            )
+          }}
+        />
       </p>
 
       <div
@@ -84,7 +96,7 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
 
       <div className="mb-3.5" style={{ borderTop: `1px solid ${C.heroDivider}` }} />
 
-      {/* Stat chips — CSS stagger, no JS animation */}
+      {/* Stat chips — render together with the hero card without stagger lag */}
       <div className="flex justify-between gap-2">
         {[
           { label: 'Earned',   val: earned   },
@@ -103,7 +115,7 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
                 {s.label}
               </p>
               <p className={`${statValueClass} font-semibold text-white tabular-nums leading-tight tracking-[-0.01em] whitespace-normal [overflow-wrap:anywhere]`}>
-                {statText}
+                <AnimatedAmount value={s.val} format={fmt} />
               </p>
             </div>
           )

@@ -1031,8 +1031,8 @@ a,
       opacity 200ms var(--ds-ease-standard),
       box-shadow var(--ds-dur-spring-effects-fast) var(--ds-spring-effects),
       background-color 200ms var(--ds-ease-standard);
-    /* Entrance animation — springs in with expressive overshoot */
-    animation: fab-spring-in var(--ds-dur-spring-expressive) var(--ds-spring-expressive) both;
+    /* Entrance animation — backwards fill lets hover/active transforms apply after settle */
+    animation: fab-spring-in var(--ds-dur-spring-expressive) var(--ds-spring-expressive) backwards;
   }
 
   /* Hide FABs when sheet is open to prevent visual clutter */
@@ -1108,17 +1108,108 @@ a,
       inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
   }
 
-  /* -- Page entry — M3 fade through. Every section fades in together, with no
-     slide or stagger, so switching tabs feels like one quick page fade. The
-     fade-up-N classes are kept on elements but no longer delay anything. -- */
+  /* -- Page & card entry — Pixel / M3 Expressive fade + subtle settle ── */
   @keyframes fade-up-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
-  .fade-up,
+  @keyframes card-spring-in {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .fade-up {
+    animation: fade-up-in 260ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+  }
+
   .card-spring-in {
-    animation: fade-up-in var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard-decelerate) both;
+    animation: card-spring-in 320ms var(--ds-spring-effects) both;
+  }
+
+  /* Short 30ms cadence keeps multi-card pages responsive */
+  .fade-up-1 { animation-delay: 0ms; }
+  .fade-up-2 { animation-delay: 30ms; }
+  .fade-up-3 { animation-delay: 60ms; }
+  .fade-up-4 { animation-delay: 90ms; }
+  .fade-up-5 { animation-delay: 120ms; }
+  .fade-up-6 { animation-delay: 150ms; }
+  .fade-up-7 { animation-delay: 180ms; }
+  .fade-up-8 { animation-delay: 210ms; }
+  .fade-up-9 { animation-delay: 240ms; }
+
+  /* -- Route transitions — applied to .page-stack so fixed bars stay pinned -- */
+  @keyframes route-tab-in {
+    from {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes route-push-in {
+    from {
+      opacity: 0;
+      transform: translateX(26px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes route-pop-in {
+    from {
+      opacity: 0;
+      transform: translateX(-18px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  [data-route-motion="tab"] .page-stack {
+    animation: route-tab-in 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  }
+
+  [data-route-motion="push"] .page-stack {
+    animation: route-push-in 280ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  }
+
+  [data-route-motion="pop"] .page-stack {
+    animation: route-pop-in 240ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  }
+
+  /* -- List row entrance settle ──────────────────────────────────────── */
+  @keyframes row-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .row-enter {
+    animation: row-enter 220ms var(--md-sys-motion-easing-emphasized-decelerate) backwards;
   }
 
   /* -- CSS opacity-only fade — for data-gated sections (no translate = no CLS) */
@@ -1342,10 +1433,18 @@ a,
     padding-left: 1rem;
     padding-right: 1rem;
     padding-top: 1rem;
-    padding-bottom: calc(var(--nav-height) + 1.15rem);
+    padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 1.15rem);
     max-width: var(--app-shell-max);
     margin-left: auto;
     margin-right: auto;
+  }
+
+  .page--no-nav {
+    --page-nav-clearance: var(--ds-safe-bottom);
+  }
+
+  .page--with-bar {
+    --page-nav-clearance: calc(4rem + var(--ds-safe-bottom));
   }
 
   .card.p-4 {
@@ -1361,7 +1460,7 @@ a,
       padding-left: 1.5rem;
       padding-right: 1.5rem;
       padding-top: 1.25rem;
-      padding-bottom: calc(var(--nav-height) + 1.5rem);
+      padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 1.5rem);
     }
 
     .page-stack {
@@ -1627,7 +1726,7 @@ a,
     padding-top: 0.75rem;
     padding-left: 0.875rem;
     padding-right: 0.875rem;
-    padding-bottom: calc(var(--nav-height) + 0.75rem);
+    padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 0.75rem);
   }
 
   .page-stack {
@@ -1885,7 +1984,10 @@ a,
   .fab-loans,
   .close-btn,
   .input,
-  .fade-up {
+  .fade-up,
+  .card-spring-in,
+  .row-enter,
+  [data-route-motion] .page-stack {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;

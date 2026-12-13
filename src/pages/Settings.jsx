@@ -30,8 +30,8 @@ import { writeLocalStorage } from '../lib/safeStorage'
 import { isValidImageMagicBytes } from '../lib/bugReportUtils'
 import { downscaleImage } from '../lib/imageResize'
 import { useAppMutation } from '../hooks/useAppMutation'
-const fadeUp = createFadeUp(6, 0.18)
-const stagger = createStagger(0.05, 0.04)
+const fadeUp = createFadeUp()
+const stagger = createStagger()
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const APP_VERSION = CHANGELOG[0]?.version || '—'
 

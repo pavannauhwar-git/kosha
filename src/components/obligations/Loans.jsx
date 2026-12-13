@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
+import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 
 import {
   Plus, X, Check, CircleNotch, DownloadSimple, ArrowDownLeft, ArrowUpRight,
@@ -744,22 +745,37 @@ export default function Loans({
       {/* ── Tabs ──────────────────────────────────────────────────────── */}
       <div className="mb-2.5 grid grid-cols-3 gap-2">
         {[
-          { key: 'given', label: 'Given', count: visibleGiven.length, activeClass: 'bg-income-bg text-income-text border-income-border shadow-card' },
-          { key: 'taken', label: 'Taken', count: visibleTaken.length, activeClass: 'bg-expense-bg text-expense-text border-expense-border shadow-card' },
-          { key: 'settled', label: 'Settled', count: visibleSettled.length, activeClass: 'bg-repay-bg text-repay-text border-repay-border shadow-card' },
+          { key: 'given', label: 'Given', count: visibleGiven.length, pillClass: 'bg-income-bg', textClass: 'text-income-text border-income-border shadow-card' },
+          { key: 'taken', label: 'Taken', count: visibleTaken.length, pillClass: 'bg-expense-bg', textClass: 'text-expense-text border-expense-border shadow-card' },
+          { key: 'settled', label: 'Settled', count: visibleSettled.length, pillClass: 'bg-repay-bg', textClass: 'text-repay-text border-repay-border shadow-card' },
         ].map(t => (
           <button
             key={t.key}
+            type="button"
             onClick={() => setTab(t.key)}
-            className={`h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97]
-              ${tab === t.key ? t.activeClass : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
+            className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
+              ${tab === t.key ? t.textClass : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
           >
-            {t.label} ({t.count})
+            {tab === t.key && (
+              <motion.span
+                layoutId="loans-tab-pill"
+                aria-hidden="true"
+                className={`absolute inset-0 rounded-card ${t.pillClass}`}
+                transition={M3_SPRING_SNAPPY}
+              />
+            )}
+            <span className="relative z-10">{t.label} ({t.count})</span>
           </button>
         ))}
       </div>
 
-      <div className="space-y-3">
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
+        className="space-y-3"
+      >
 
         {/* ── Summary card ──────────────────────────────────────────────── */}
         {activeLoans.length > 0 && tab !== 'settled' && (
@@ -900,10 +916,13 @@ export default function Loans({
                 const isOptimistic = loan.__optimistic || String(loan.id || '').startsWith('optimistic-')
 
                 return (
-                  <div
+                  <motion.div
                     id={`loan-${loan.id}`}
                     key={loan.id}
                     ref={(node) => measureLoanRow(rowIndex, node)}
+                    initial={isOptimistic ? { opacity: 0, y: 10 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
                     className={`card p-3 sm:p-3.5 ${highlightLoanId === loan.id ? 'txn-focus-highlight' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1118,7 +1137,7 @@ export default function Loans({
                         </div>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 )
               })}
               {loanBottomPadding > 0 && <div aria-hidden="true" style={{ height: `${loanBottomPadding}px` }} />}
@@ -1126,7 +1145,7 @@ export default function Loans({
           </div>
         )}
 
-      </div>
+      </motion.div>
 
       {/* ── Record Payment Sheet ──────────────────────────────────────── */}
       <Sheet

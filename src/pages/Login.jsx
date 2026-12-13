@@ -11,7 +11,7 @@ import { createFadeUp } from '../lib/animations'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 
-const fadeUp = createFadeUp(10, 0.22)
+const fadeUp = createFadeUp()
 
 function GoogleLogo() {
   return (

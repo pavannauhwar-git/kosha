@@ -9,8 +9,8 @@ import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
 import { createFadeUp, createStagger } from '../lib/animations'
 
-const fadeUp = createFadeUp(12, 0.4)
-const stagger = createStagger(0.06, 0.04)
+const fadeUp = createFadeUp()
+const stagger = createStagger()
 
 export default function LoansPage() {
   const navigate = useNavigate()

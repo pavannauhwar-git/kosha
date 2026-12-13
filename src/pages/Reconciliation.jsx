@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { Warning, ArrowRight, ClockCounterClockwise, House, LinkSimple, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppMutation } from '../hooks/useAppMutation'
@@ -600,18 +601,18 @@ export default function Reconciliation() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 active:bg-kosha-border"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to home"
         >
           <House size={16} className="text-ink-2" />
         </button>
       )}
-      contentClassName="page"
+      contentClassName="page page--no-nav min-h-0"
     >
       <div className="page-stack">
 
       {/* ── Summary strip ──────────────────────────────────── */}
-      <div className="card p-0 overflow-hidden">
+      <div className="fade-up fade-up-1 card p-0 overflow-hidden">
         <div className="px-4 py-5 bg-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
           <div className="flex flex-col items-start text-left min-w-0">
             <p className="text-[22px] font-bold text-ink tracking-tight leading-tight truncate">Reconciliation</p>
@@ -674,7 +675,7 @@ export default function Reconciliation() {
       )}
 
       {/* ── Tab bar ────────────────────────────────────────── */}
-      <div className="card-inset p-1.5 grid grid-cols-3 gap-1">
+      <div className="fade-up fade-up-2 card-inset p-1.5 grid grid-cols-3 gap-1">
         {TABS.map((t) => {
           const active = t.id === tab
           return (
@@ -685,17 +686,27 @@ export default function Reconciliation() {
               whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.12 }}
               aria-pressed={active}
-              className={`h-10 rounded-card text-[12px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 border
+              className={`relative h-10 rounded-card text-[12px] font-semibold transition-colors duration-150 border
                 ${active
-                  ? 'bg-kosha-surface text-brand border-brand/20 shadow-card-sm'
+                  ? 'text-brand border-brand/20 shadow-card-sm'
                   : 'bg-transparent text-ink-3 border-transparent hover:bg-kosha-surface'}`}
             >
-              {t.label}
-              {t.count != null && (
-                <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-brand-container text-brand' : 'bg-kosha-surface-2 text-ink-3'}`}>
-                  {t.count}
-                </span>
+              {active && (
+                <motion.span
+                  layoutId="recon-tab-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-card bg-kosha-surface shadow-card-sm"
+                  transition={M3_SPRING_SNAPPY}
+                />
               )}
+              <span className="relative z-10 inline-flex items-center">
+                {t.label}
+                {t.count != null && (
+                  <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-brand-container text-brand' : 'bg-kosha-surface-2 text-ink-3'}`}>
+                    {t.count}
+                  </span>
+                )}
+              </span>
             </motion.button>
           )
         })}
@@ -710,12 +721,10 @@ export default function Reconciliation() {
                 const active = chip.id === reviewStateFilter
                 const count = reviewCounts[chip.id] || 0
                 return (
-                  <motion.button
+                  <button
                     key={chip.id}
                     type="button"
                     onClick={() => setReviewStateFilter(chip.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
@@ -723,7 +732,7 @@ export default function Reconciliation() {
                     <span className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-black/10 text-current' : 'bg-kosha-surface-2 text-ink-3'}`}>
                       {count}
                     </span>
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
@@ -733,12 +742,10 @@ export default function Reconciliation() {
                 const active = chip.id === filter
                 const count = qualityCounts[chip.id] || 0
                 return (
-                  <motion.button
+                  <button
                     key={chip.id}
                     type="button"
                     onClick={() => setFilter(chip.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
@@ -746,37 +753,33 @@ export default function Reconciliation() {
                     <span className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-black/10 text-current' : 'bg-kosha-surface-2 text-ink-3'}`}>
                       {count}
                     </span>
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
 
             <FilterRow className="mt-2">
-              <motion.button
+              <button
                 type="button"
                 onClick={() => setPaymentModeFilter('')}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
                 aria-pressed={!paymentModeFilter}
                 className={`chip-control ${!paymentModeFilter ? 'chip-control-active' : 'chip-control-muted'}`}
               >
                 All payment modes
-              </motion.button>
+              </button>
 
               {PAYMENT_MODES.map((mode) => {
                 const active = paymentModeFilter === mode.id
                 return (
-                  <motion.button
+                  <button
                     key={mode.id}
                     type="button"
                     onClick={() => setPaymentModeFilter(mode.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
                     {mode.label}
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
@@ -823,9 +826,8 @@ export default function Reconciliation() {
                 : () => navigate('/transactions')}
             />
           ) : (
-            <motion.div ref={queueListRef} className="space-y-2.5" style={{ overflowAnchor: 'none' }}>
+            <div ref={queueListRef} className="space-y-2.5" style={{ overflowAnchor: 'none' }}>
               {queueTopPadding > 0 && <div aria-hidden="true" style={{ height: `${queueTopPadding}px` }} />}
-              <AnimatePresence initial={false} mode="sync">
                 {renderedQueueItems.map((item, localIndex) => {
                   const rowIndex = queueStartIndex + localIndex
                   const txn = item.txn
@@ -835,9 +837,6 @@ export default function Reconciliation() {
                       key={txn.id}
                       ref={(node) => measureQueueRow(rowIndex, node)}
                       id={`recon-item-${txn.id}`}
-                      initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
                       whileHover={{ y: -2, scale: 1.005 }}
                       whileTap={{ scale: 0.99 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 22, mass: 0.8 }}
@@ -906,9 +905,8 @@ export default function Reconciliation() {
                     </motion.div>
                   )
                 })}
-              </AnimatePresence>
               {queueBottomPadding > 0 && <div aria-hidden="true" style={{ height: `${queueBottomPadding}px` }} />}
-            </motion.div>
+            </div>
           )}
         </>
       )}

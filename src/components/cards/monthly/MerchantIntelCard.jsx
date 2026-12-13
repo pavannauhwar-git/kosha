@@ -1,7 +1,9 @@
 import { memo, useMemo } from 'react'
+import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { repeatMerchants } from '../../../lib/merchants'
 import Button from '../../ui/Button'
+import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 function capitalize(str) {
   if (!str) return ''
@@ -121,9 +123,11 @@ export default memo(function MerchantIntelCard({ txnRows = [], onReviewExpenses,
             </div>
 
             <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden mt-1.5">
-              <div
-                className="h-full rounded-pill bg-expense-text"
-                style={{ width: `${Math.max(5, m.sharePct)}%` }}
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.max(0.05, Math.min(1, m.sharePct / 100)) }}
+                transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                className="h-full w-full origin-left rounded-pill bg-expense-text will-change-transform"
               />
             </div>
           </div>

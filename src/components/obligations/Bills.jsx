@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { motion } from 'framer-motion'
+import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 import { Plus, X, Check, Repeat, CircleNotch, DownloadSimple, BookOpen, ArrowRight, PencilSimple, CalendarDots, DotsThreeVertical, Trash, ArrowUpRight, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -641,27 +642,49 @@ export default function Bills({
           type="button"
           aria-pressed={tab === 'pending'}
           onClick={() => setTab('pending')}
-          className={`h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97]
+          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
             ${tab === 'pending'
-              ? 'bg-brand-container text-brand border border-brand shadow-card'
+              ? 'text-brand border border-brand shadow-card'
               : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
         >
-          Pending ({visiblePending.length})
+          {tab === 'pending' && (
+            <motion.span
+              layoutId="bills-tab-pill"
+              aria-hidden="true"
+              className="absolute inset-0 rounded-card bg-brand-container"
+              transition={M3_SPRING_SNAPPY}
+            />
+          )}
+          <span className="relative z-10">Pending ({visiblePending.length})</span>
         </button>
         <button
           type="button"
           aria-pressed={tab === 'paid'}
           onClick={() => setTab('paid')}
-          className={`h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97]
+          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
             ${tab === 'paid'
-              ? 'bg-income-bg text-income-text border border-income-border shadow-card'
+              ? 'text-income-text border border-income-border shadow-card'
               : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
         >
-          Paid ({visiblePaid.length})
+          {tab === 'paid' && (
+            <motion.span
+              layoutId="bills-tab-pill"
+              aria-hidden="true"
+              className="absolute inset-0 rounded-card bg-income-bg"
+              transition={M3_SPRING_SNAPPY}
+            />
+          )}
+          <span className="relative z-10">Paid ({visiblePaid.length})</span>
         </button>
       </div>
 
-      <div className="space-y-3">
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
+        className="space-y-3"
+      >
 
         {/* ── Summary card ─────────────────────────────────────────────── */}
         {tab === 'pending' && visiblePending.length > 0 && (
@@ -828,7 +851,13 @@ export default function Bills({
                 const showBucketHeader = tab === 'pending' && (index === 0 || previousRow?._bucket !== bill._bucket)
                 const bucketLabelClass = BUCKET_LABEL_CLASS[bill._bucket] || BUCKET_LABEL_CLASS.later
                 return (
-                  <div key={bill.id} ref={(node) => measureBillRow(index, node)}>
+                  <motion.div
+                    key={bill.id}
+                    ref={(node) => measureBillRow(index, node)}
+                    initial={bill.__optimistic ? { opacity: 0, y: 10 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
+                  >
                     {showBucketHeader && (
                       <div className="px-1 mb-1 mt-2">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-pill text-[11px] font-semibold uppercase tracking-wide ${bucketLabelClass}`}>
@@ -992,7 +1021,7 @@ export default function Bills({
                         )}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 )
               })}
               {billBottomPadding > 0 && <div aria-hidden="true" style={{ height: `${billBottomPadding}px` }} />}
@@ -1000,7 +1029,7 @@ export default function Bills({
           </div>
         )}
 
-      </div>
+      </motion.div>
 
       {/* ── Add Bill Sheet ────────────────────────────────────────────── */}
       <Sheet

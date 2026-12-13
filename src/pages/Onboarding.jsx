@@ -21,8 +21,8 @@ import { resolvePostAuthPath } from '../lib/invites'
 import { sanitizeAmountInput, validateAmount } from '../lib/validateAmount.js'
 
 
-const fadeUp = createFadeUp(8, 0.2)
-const stepStagger = createStagger(0.07, 0)
+const fadeUp = createFadeUp()
+const stepStagger = createStagger()
 
 const EXPENSE_CATS = EXPENSE_CATEGORIES
 

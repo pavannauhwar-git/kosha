@@ -1,5 +1,7 @@
 import { memo, useEffect, useMemo, useState, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { hapticSelection } from '../../lib/haptics'
+import { M3_EASE_DECELERATE } from '../../lib/animations'
 import {
   BarChart, Bar,
   LineChart, Line,
@@ -695,11 +697,13 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="w-16 text-[11px] text-ink-3">Current</span>
-                <div className="flex-1 h-2 rounded-pill" style={{ background: 'var(--ds-border)' }}>
-                  <div
-                    className="h-full rounded-pill"
+                <div className="flex-1 h-2 rounded-pill overflow-hidden" style={{ background: 'var(--ds-border)' }}>
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0, Math.min(1, currentBarWidth / 100)) }}
+                    transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                    className="h-full w-full origin-left rounded-pill will-change-transform"
                     style={{
-                      width: `${currentBarWidth}%`,
                       background: currentSurplus >= 0 ? 'var(--ds-primary)' : 'var(--ds-expense)',
                     }}
                   />
@@ -711,11 +715,13 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
 
               <div className="flex items-center gap-2">
                 <span className="w-16 text-[11px] text-ink-3">Projected</span>
-                <div className="flex-1 h-2 rounded-pill" style={{ background: 'var(--ds-border)' }}>
-                  <div
-                    className="h-full rounded-pill"
+                <div className="flex-1 h-2 rounded-pill overflow-hidden" style={{ background: 'var(--ds-border)' }}>
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0, Math.min(1, projectedBarWidth / 100)) }}
+                    transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                    className="h-full w-full origin-left rounded-pill will-change-transform"
                     style={{
-                      width: `${projectedBarWidth}%`,
                       background: projectedSurplus >= 0 ? 'var(--ds-accent)' : 'var(--ds-expense)',
                     }}
                   />

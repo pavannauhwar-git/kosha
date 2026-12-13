@@ -2,8 +2,10 @@ import { C } from '../../../lib/colors'
 import { fmt } from '../../../lib/utils'
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import PortfolioMixDonut from '../../common/PortfolioMixDonut'
 import Button from '../../ui/Button'
+import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 /**
  * Reads the .dark class on <html> to pick the right palette variant.
@@ -213,13 +215,12 @@ export default function YearlyPortfolioSnapshotCard({ data, vehicleData = [], is
                 </div>
                 {/* Progress bar */}
                 <div className="h-2 rounded-pill overflow-hidden" style={{ background: 'var(--ds-border)' }}>
-                  <div
-                    className="h-full rounded-pill"
-                    style={{
-                      width: `${Math.max(3, row.pct)}%`,
-                      background: row.color,
-                      transition: 'width 600ms cubic-bezier(0.05,0.7,0.1,1)',
-                    }}
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0.03, Math.min(1, row.pct / 100)) }}
+                    transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                    className="h-full w-full origin-left rounded-pill will-change-transform"
+                    style={{ background: row.color }}
                   />
                 </div>
               </div>

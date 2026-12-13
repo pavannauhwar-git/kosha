@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Popover from '@mui/material/Popover'
-import Fade from '@mui/material/Fade'
+import Grow from '@mui/material/Grow'
 import { SignOut, Bug, Info, BookOpen, LinkSimple } from '@phosphor-icons/react'
 import { useAuth } from '../../context/AuthContext'
 import { useActiveWallet, setActiveWalletUserId } from '../../lib/walletStore'
@@ -156,13 +156,21 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
         onClose={handleClose}
         disableScrollLock
         marginThreshold={0}
-        slots={{ transition: Fade }}
+        slots={{ transition: Grow }}
         transformOrigin={{
           vertical: dropUp ? 'bottom' : 'top',
           horizontal: 'right',
         }}
         slotProps={{
-          transition: { timeout: { enter: 200, exit: 150 } },
+          transition: {
+            timeout: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+              ? 0
+              : { enter: 220, exit: 140 },
+            easing: {
+              enter: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+              exit: 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+            },
+          },
           paper: {
             className: 'bg-kosha-surface border border-kosha-border rounded-hero shadow-card-md overflow-hidden',
             sx: {
@@ -172,6 +180,7 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
               width: '300px',
               maxWidth: 'calc(100vw - 2rem)',
               backgroundImage: 'none',
+              transformOrigin: dropUp ? 'bottom right' : 'top right',
             },
           },
         }}
