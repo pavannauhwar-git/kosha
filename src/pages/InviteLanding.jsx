@@ -19,8 +19,8 @@ import KoshaLogo from '../components/brand/KoshaLogo'
 import Button from '../components/ui/Button'
 import { createFadeUp, createStagger } from '../lib/animations'
 
-const fadeUp = createFadeUp(12, 0.4)
-const stagger = createStagger(0.08, 0.05)
+const fadeUp = createFadeUp()
+const stagger = createStagger()
 
 export default function InviteLanding() {
   const params = useParams()

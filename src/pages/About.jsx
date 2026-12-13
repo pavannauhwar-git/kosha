@@ -21,8 +21,8 @@ function isAndroid() {
   return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 }
 
-const fadeUp = createFadeUp(6, 0.18)
-const stagger = createStagger(0.06, 0.04)
+const fadeUp = createFadeUp()
+const stagger = createStagger()
 
 const UPI_ID = 'kumar.pavan.pk96@okicici'
 const REPO_URL = 'https://github.com/pavannauhwar-git/kosha'

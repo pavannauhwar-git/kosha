@@ -126,29 +126,38 @@ export default function TransactionFilterBar({
         <p className="text-[15px] font-semibold text-ink">Find and filter</p>
         <p className="text-[12px] text-ink-3 mt-0.5">Search by merchant or note, then narrow by date, type, category, and payment mode.</p>
 
-        {(linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter) && (
-          <div className="mt-3 flex flex-wrap gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-brand border border-brand/20">
-              <BookOpen size={13} className="shrink-0" />
-              <span className="text-[11px] font-semibold">
-                {linkedLoanFilter ? 'Loan history' :
-                  linkedBillFilter ? 'Bill history' :
-                    linkedSplitExpenseFilter ? 'Split expense' :
-                      'Split settlement'}
-              </span>
-              {total > 0 && (
-                <span className="text-[11px] opacity-60 font-medium tabular-nums">· {total} records</span>
-              )}
-              <button
-                onClick={clearLinkedFilters}
-                className="ml-0.5 p-0.5 hover:bg-brand/10 rounded-full transition-colors flex items-center justify-center"
-                title="Clear linked filter"
-              >
-                <X size={12} weight="bold" />
-              </button>
-            </div>
-          </div>
-        )}
+        <AnimatePresence>
+          {(linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter) && (
+            <motion.div
+              key="linked-filter-chip"
+              initial={{ opacity: 0, y: -4, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.97 }}
+              transition={M3_SPRING_SNAPPY}
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-brand border border-brand/20">
+                <BookOpen size={13} className="shrink-0" />
+                <span className="text-[11px] font-semibold">
+                  {linkedLoanFilter ? 'Loan history' :
+                    linkedBillFilter ? 'Bill history' :
+                      linkedSplitExpenseFilter ? 'Split expense' :
+                        'Split settlement'}
+                </span>
+                {total > 0 && (
+                  <span className="text-[11px] opacity-60 font-medium tabular-nums">· {total} records</span>
+                )}
+                <button
+                  onClick={clearLinkedFilters}
+                  className="ml-0.5 p-0.5 hover:bg-brand/10 rounded-full transition-colors flex items-center justify-center"
+                  title="Clear linked filter"
+                >
+                  <X size={12} weight="bold" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-3">
           <Input

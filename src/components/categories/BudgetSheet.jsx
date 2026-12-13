@@ -194,7 +194,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                         strokeLinecap="round"
                         strokeDasharray={`${Math.min(100, pct) * 0.9425} 94.25`}
                         transform="rotate(-90 18 18)"
-                        style={{ transition: 'stroke-dasharray 0.4s ease' }}
+                        style={{ transition: 'stroke-dasharray 0.45s cubic-bezier(0.05, 0.7, 0.1, 1)' }}
                       />
                     </svg>
                     <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums tracking-tighter text-ink">
