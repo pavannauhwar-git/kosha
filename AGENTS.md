@@ -12,6 +12,7 @@ Human maintainers govern direction and merge PRs. Agents work only on feature/ch
 - `scripts/tests/unit/` — Vitest unit tests (never place test files inside `src/`).
 - `scripts/tests/` & `scripts/ops/` — No-network integration scripts, live Supabase runtime checks, and readiness/release scripts.
 - `.github/workflows/ci.yml` — Authoritative CI pipeline (`lint`, `unit-tests`, `version-changelog-check`, `build`, `deploy-readiness`, `runtime-verification`).
+- `.agents/skills/` — Role runbooks (`product-owner`, `pr-judge`, `dependency-upgrade`, `codebase-sweeper`). Directory-scoped rules live in `src/AGENTS.md` and `supabase/AGENTS.md`.
 
 ## Required Verification Commands
 
@@ -34,7 +35,7 @@ npm audit --omit=dev --audit-level=high
 
 - **Never push to `main` or merge PRs.** Always branch from `origin/main`, commit cleanly, push your branch, and open a PR following `.github/pull_request_template.md`.
 - **Never run live Supabase tests, SQL, or deploys locally** (`test:join-flow`, `test:rls-*`, `test:deploy-readiness`, `test:liabilities-realtime`, `test:mutation-stress`, `test:reconciliation-*`, `test:splitwise-viewer-invite-flow`) unless explicitly authorized for a live verification run. CI runs those in `runtime-verification`.
-- **Protected files (do not edit unless the task explicitly asks for it):** `AGENTS.md`, `CLAUDE.md`, `.github/CODEOWNERS`, `.github/workflows/`, `package.json`'s `"version"`, `src/lib/changelog.js`, and `eslint-suppressions.json` (only prune via `npm run lint:prune` when fixing suppressed violations).
+- **Protected files (do not edit unless the task explicitly asks for it):** `AGENTS.md`, `CLAUDE.md`, `src/AGENTS.md`, `supabase/AGENTS.md`, `.agents/`, `.github/CODEOWNERS`, `.github/workflows/`, `package.json`'s `"version"`, `src/lib/changelog.js`, and `eslint-suppressions.json` (only prune via `npm run lint:prune` when fixing suppressed violations).
 - **Never weaken checks:** Do not delete, `.skip`, or relax test assertions or ESLint rules to make a PR pass.
 - **Git hygiene:** Stage files by name (`git add <file>`). Never run `git add -A` or `git add .`, and never commit `.env*`, `.cursor/`, `node_modules/`, or `.vitest/`.
 
