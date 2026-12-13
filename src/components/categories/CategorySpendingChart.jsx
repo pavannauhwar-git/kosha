@@ -1,8 +1,10 @@
 import { memo, useMemo } from 'react'
+import { motion } from 'framer-motion'
 import CategoryIcon from './CategoryIcon'
 import { fmt } from '../../lib/utils'
 import { getCategory } from '../../lib/categories'
 import Button from '../ui/Button'
+import { M3_EASE_DECELERATE } from '../../lib/animations'
 
 const FALLBACK_BAR_PALETTE = ['#FF6B35', '#00C896', '#0EA5E9', '#F59E0B', '#7C3AED', '#EC4899']
 
@@ -137,9 +139,12 @@ const CategorySpendingChart = memo(function CategorySpendingChart({
             </div>
 
             <div className="mt-1.5 h-1.5 rounded-pill bg-kosha-border overflow-hidden">
-              <div
-                className="h-full rounded-pill"
-                style={{ width: `${Math.max(4, row.sharePct)}%`, background: row.barColor }}
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.max(0.04, Math.min(1, row.sharePct / 100)) }}
+                transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                className="h-full w-full origin-left rounded-pill will-change-transform"
+                style={{ background: row.barColor }}
               />
             </div>
           </div>

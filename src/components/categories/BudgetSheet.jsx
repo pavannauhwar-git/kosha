@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { Wallet } from '@phosphor-icons/react'
+import { M3_EASE_DECELERATE } from '../../lib/animations'
 import { useUserCategories } from '../../hooks/useUserCategories'
 import { getCategoriesForType, getCategory } from '../../lib/categories'
 import { upsertBudget as upsertBudgetApi, deleteBudget as deleteBudgetApi } from '../../hooks/useBudgets'
@@ -260,15 +262,17 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
               {hasBudget && budgetNum > 0 && (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="flex-1 h-1.5 rounded-pill bg-kosha-border overflow-hidden">
-                    <div
-                      className={`h-full rounded-pill transition-[width] duration-400 ease-[cubic-bezier(0.05,0.7,0.1,1)] ${
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: Math.max(0, Math.min(1, pct / 100)) }}
+                      transition={{ duration: 0.45, ease: M3_EASE_DECELERATE }}
+                      className={`h-full w-full origin-left rounded-pill will-change-transform ${
                         pct >= 100
                           ? 'bg-expense-text'
                           : pct >= 80
                             ? 'bg-warning-text'
                             : 'bg-brand'
                       }`}
-                      style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                     />
                   </div>
                   <span className={`text-[11px] font-semibold shrink-0 ${

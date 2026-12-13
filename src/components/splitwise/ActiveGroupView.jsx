@@ -1,8 +1,10 @@
 import { Trash, Receipt, ArrowsLeftRight } from '@phosphor-icons/react'
 import { memo } from 'react'
+import { motion } from 'framer-motion'
 import Button from '../ui/Button'
 import SecureAvatar from '../ui/SecureAvatar'
 import { memberRole as getMemberRole } from '../../lib/tripMembers'
+import { M3_EASE_DECELERATE } from '../../lib/animations'
 
 const ActiveGroupView = memo(function ActiveGroupView({
   activeBanner,
@@ -195,10 +197,12 @@ const ActiveGroupView = memo(function ActiveGroupView({
                   <span className="text-[12px] text-ink-3 shrink-0 tabular-nums">{fmt(spent)}</span>
                 </div>
                 <div className="w-full bg-kosha-surface-2 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="bg-brand h-full rounded-full transition-[width] duration-400 ease-[cubic-bezier(0.05,0.7,0.1,1)]"
-                    style={{ width: `${percent}%` }}
-                  ></div>
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0, Math.min(1, Number(percent) / 100)) }}
+                    transition={{ duration: 0.45, ease: M3_EASE_DECELERATE }}
+                    className="bg-brand h-full w-full origin-left rounded-full will-change-transform"
+                  />
                 </div>
               </div>
             ))}

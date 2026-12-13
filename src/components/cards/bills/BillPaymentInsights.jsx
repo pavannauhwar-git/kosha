@@ -1,5 +1,7 @@
 import { memo, useMemo } from 'react'
+import { motion } from 'framer-motion'
 import { fmt, daysUntil } from '../../../lib/utils'
+import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 function paidLagDays(bill) {
   if (!bill?.paid_at || !bill?.due_date) return null
@@ -124,7 +126,12 @@ export default memo(function BillPaymentInsights({ paidBills, pendingBills }) {
       {/* Progress bar */}
       <div className="h-2 bg-kosha-border rounded-pill overflow-hidden mb-1.5">
         {insights.timedCount > 0 && (
-          <div className="h-full flex">
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+            className="h-full flex origin-left will-change-transform"
+          >
             {insights.earlyCount > 0 && (
               <div
                 className="h-full bg-income-text"
@@ -143,7 +150,7 @@ export default memo(function BillPaymentInsights({ paidBills, pendingBills }) {
                 style={{ width: `${Math.round((insights.lateEstimate / insights.timedCount) * 100)}%` }}
               />
             )}
-          </div>
+          </motion.div>
         )}
       </div>
       <div className="flex items-center gap-3 text-[11px] text-ink-3">
