@@ -1,0 +1,54 @@
+name: Agent task
+description: Scoped task for a coding, upgrade, UI, or backend agent to implement via PR.
+title: "[Agent]: "
+labels:
+  - agent-task
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the goal and boundaries clearly. An agent will create a branch from `main`, implement the change, run local verification, and open a PR for owner approval.
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      options:
+        - UI / Product Design
+        - Dependency / Security Upgrade
+        - Backend / Supabase
+        - Bug Fix / Refactor
+        - CI / Tooling / Docs
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal & Acceptance Criteria
+      description: What should change and what does "done" look like?
+      placeholder: |
+        - ...
+        - ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints / Out of Scope
+      description: Files not to touch, compatibility notes, or design constraints (e.g., light/dark mode, mobile viewport).
+      placeholder: |
+        - Do not change database schema or `package.json` version.
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Required Verification
+      options:
+        - label: "`npm run lint`, `npm run test:unit -- --run`, `npm run test:no-network`, `npm run build`"
+          required: true
+        - label: "`npm audit --omit=dev --audit-level=high` exits 0"
+          required: false
+        - label: "Browser / mobile visual check on Vercel Preview (required for UI changes)"
+          required: false
