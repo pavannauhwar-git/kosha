@@ -721,12 +721,10 @@ export default function Reconciliation() {
                 const active = chip.id === reviewStateFilter
                 const count = reviewCounts[chip.id] || 0
                 return (
-                  <motion.button
+                  <button
                     key={chip.id}
                     type="button"
                     onClick={() => setReviewStateFilter(chip.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
@@ -734,7 +732,7 @@ export default function Reconciliation() {
                     <span className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-black/10 text-current' : 'bg-kosha-surface-2 text-ink-3'}`}>
                       {count}
                     </span>
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
@@ -744,12 +742,10 @@ export default function Reconciliation() {
                 const active = chip.id === filter
                 const count = qualityCounts[chip.id] || 0
                 return (
-                  <motion.button
+                  <button
                     key={chip.id}
                     type="button"
                     onClick={() => setFilter(chip.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
@@ -757,37 +753,33 @@ export default function Reconciliation() {
                     <span className={`text-[11px] px-1.5 py-0.5 rounded-full tabular-nums ${active ? 'bg-black/10 text-current' : 'bg-kosha-surface-2 text-ink-3'}`}>
                       {count}
                     </span>
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
 
             <FilterRow className="mt-2">
-              <motion.button
+              <button
                 type="button"
                 onClick={() => setPaymentModeFilter('')}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
                 aria-pressed={!paymentModeFilter}
                 className={`chip-control ${!paymentModeFilter ? 'chip-control-active' : 'chip-control-muted'}`}
               >
                 All payment modes
-              </motion.button>
+              </button>
 
               {PAYMENT_MODES.map((mode) => {
                 const active = paymentModeFilter === mode.id
                 return (
-                  <motion.button
+                  <button
                     key={mode.id}
                     type="button"
                     onClick={() => setPaymentModeFilter(mode.id)}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ duration: 0.12 }}
                     aria-pressed={active}
                     className={`chip-control ${active ? 'chip-control-active' : 'chip-control-muted'}`}
                   >
                     {mode.label}
-                  </motion.button>
+                  </button>
                 )
               })}
             </FilterRow>
