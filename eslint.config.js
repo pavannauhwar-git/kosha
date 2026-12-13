@@ -88,11 +88,11 @@ export default [
           paths: [
             {
               name: '@mui/material/SwipeableDrawer',
-              message: 'Use <Sheet> from src/components/ui/Sheet.jsx instead. See .cursor/rules/ui-primitives.mdc',
+              message: 'Use <Sheet> from src/components/ui/Sheet.jsx instead. See src/AGENTS.md',
             },
             {
               name: '@radix-ui/react-dialog',
-              message: 'Use <Sheet> from src/components/ui/Sheet.jsx instead. See .cursor/rules/ui-primitives.mdc',
+              message: 'Use <Sheet> from src/components/ui/Sheet.jsx instead. See src/AGENTS.md',
             },
           ],
           patterns: [

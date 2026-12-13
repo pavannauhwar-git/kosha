@@ -23,3 +23,7 @@ supabase/.temp/
 # Playwright artifacts
 test-results/
 playwright-report/
+
+# Local tooling directories
+.venv/
+.cursor/

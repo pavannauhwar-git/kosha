@@ -3,8 +3,7 @@ import { Bug, House, ArrowClockwise } from '@phosphor-icons/react'
 import KoshaErrorPage from './KoshaErrorPage'
 import { getRuntimeDiagnostics } from '../../lib/runtimeMonitor'
 import { captureError } from '../../lib/errorReporting'
-
-const RUNTIME_PREFILL_KEY = 'kosha-runtime-bug-prefill'
+import { RUNTIME_PREFILL_KEY } from '../../lib/bugReportUtils'
 
 export class GlobalErrorBoundary extends React.Component {
   constructor(props) {

@@ -29,7 +29,7 @@ import FormField from '../ui/FormField'
 
 import { todayStr } from '../../lib/utils'
 import { M3_SPRING_SNAPPY } from '../../lib/animations'
-import { nextRecurringDate, nextRecurringDateAfter } from '../../lib/recurrence'
+import { nextRecurringDate, nextRecurringDateAfter, RECURRENCE_OPTIONS } from '../../lib/recurrence'
 import { hapticSuccess, hapticError, hapticSelection } from '../../lib/haptics'
 import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
 
@@ -39,7 +39,6 @@ const TYPES = [
   { id: 'investment', label: 'Investment', color: 'text-invest-text', bg: 'bg-invest-bg' },
 ]
 
-const RECURRENCE_OPTIONS = ['monthly', 'quarterly', 'yearly']
 const PICKER_PEEK_X = 140
 const PICKER_OPEN_THRESHOLD = PICKER_PEEK_X * 0.42
 const PICKER_ACTIONS_ENABLE_X = -36

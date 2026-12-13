@@ -1,6 +1,12 @@
 import { useQueries } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { queryClient } from '../lib/queryClient'
+import {
+  runInBackground,
+  refreshCachesInBackground,
+  snapshotEntityAndTransactionCaches,
+  restoreCacheSnapshot,
+} from '../lib/queryCacheHelpers'
 import { getAuthUserId } from '../lib/authStore';
 import { getActiveWalletUserId, useActiveWallet } from '../lib/walletStore'
 import { suppress } from '../lib/mutationGuard'
@@ -24,12 +30,6 @@ export const LOAN_ACTIVE_TAKEN_KEY = (targetUserId) => ['loans', 'active', 'take
 export const LOAN_SETTLED_KEY = (targetUserId) => ['loans', 'settled', targetUserId]
 const LOAN_COLUMNS =
   'id, direction, counterparty, amount, amount_settled, interest_rate, loan_date, due_date, note, settled, created_at'
-
-function runInBackground(promise, scope) {
-  void promise.catch((error) => {
-    console.warn(`[Kosha] ${scope} background refresh failed`, error)
-  })
-}
 
 async function invalidateLoanCache() {
   suppress('loans')
@@ -246,63 +246,16 @@ async function deleteLoan(id, _cachedLoan = null) {
 
 // ── Cache helpers ─────────────────────────────────────────────────────────
 
-function cloneCacheData(data) {
-  if (typeof globalThis.structuredClone === 'function') {
-    return globalThis.structuredClone(data)
-  }
-  return JSON.parse(JSON.stringify(data))
-}
-
 function snapshotLoanCaches(targetUserId) {
-  const snap = [
-    [LOAN_ACTIVE_GIVEN_KEY(targetUserId), cloneCacheData(queryClient.getQueryData(LOAN_ACTIVE_GIVEN_KEY(targetUserId)) || [])],
-    [LOAN_ACTIVE_TAKEN_KEY(targetUserId), cloneCacheData(queryClient.getQueryData(LOAN_ACTIVE_TAKEN_KEY(targetUserId)) || [])],
-    [LOAN_SETTLED_KEY(targetUserId), cloneCacheData(queryClient.getQueryData(LOAN_SETTLED_KEY(targetUserId)) || [])],
-  ]
-
-  // Snapshot running balance
-  const balanceKey = balanceAsOfKey(todayStr(), targetUserId)
-  const balanceData = queryClient.getQueryData(balanceKey)
-  if (typeof balanceData !== 'undefined') {
-    snap.push([balanceKey, cloneCacheData(balanceData)])
-  }
-
-  // Snapshot month keys for any transactions that might be adjusted
-  const monthKeys = new Set()
-  for (const family of [['transactions'], ['transactionsRecent']]) {
-    const entries = queryClient.getQueriesData({ queryKey: family })
-    for (const [key, data] of entries) {
-      snap.push([key, cloneCacheData(data ?? null)])
-      if (Array.isArray(data)) {
-        for (const txn of data) {
-          if (txn?.date) {
-            const [yStr, mStr] = String(txn.date).split('-')
-            const year = Number(yStr)
-            const month = Number(mStr)
-            if (year && month) {
-              monthKeys.add(JSON.stringify(['month', year, month, targetUserId]))
-            }
-          }
-        }
-      }
-    }
-  }
-
-  for (const mKeyStr of monthKeys) {
-    const mKey = JSON.parse(mKeyStr)
-    const mData = queryClient.getQueryData(mKey)
-    if (typeof mData !== 'undefined') {
-      snap.push([mKey, cloneCacheData(mData)])
-    }
-  }
-
-  return snap
-}
-
-function restoreLoanSnapshot(snapshot) {
-  for (const [key, data] of snapshot) {
-    queryClient.setQueryData(key, data)
-  }
+  return snapshotEntityAndTransactionCaches({
+    primaryKeys: [
+      LOAN_ACTIVE_GIVEN_KEY(targetUserId),
+      LOAN_ACTIVE_TAKEN_KEY(targetUserId),
+      LOAN_SETTLED_KEY(targetUserId),
+    ],
+    targetUserId,
+    balanceKey: balanceAsOfKey(todayStr(), targetUserId),
+  })
 }
 
 export function optimisticallyInsertLoan(loan, targetUserId) {
@@ -347,13 +300,7 @@ function getLoanFromCacheById(id, targetUserId) {
 }
 
 function refreshLoanAndTransactionCachesInBackground({ invalidateLoanFn, invalidateTransactionFn, scope }) {
-  runInBackground(
-    Promise.all([
-      invalidateLoanFn(),
-      invalidateTransactionFn(),
-    ]),
-    scope
-  )
+  refreshCachesInBackground([invalidateLoanFn, invalidateTransactionFn], scope)
 }
 
 // ── Mutation wrappers with optimistic updates ─────────────────────────────
@@ -464,7 +411,7 @@ export async function addLoanMutation(payload) {
     })
     return created
   } catch (error) {
-    restoreLoanSnapshot(snapshot)
+    restoreCacheSnapshot(snapshot)
     throw error
   }
 }
@@ -558,7 +505,7 @@ export async function recordLoanPaymentMutation({ loan, paymentAmount, id, paidO
 
     return result
   } catch (error) {
-    restoreLoanSnapshot(snapshot)
+    restoreCacheSnapshot(snapshot)
     throw error
   }
 }
@@ -638,7 +585,7 @@ export async function updateLoanMutation(id, updates) {
     })
     return updated
   } catch (error) {
-    restoreLoanSnapshot(snapshot)
+    restoreCacheSnapshot(snapshot)
     throw error
   }
 }
@@ -672,28 +619,8 @@ export async function deleteLoanMutation(id) {
     })
     return true
   } catch (error) {
-    restoreLoanSnapshot(snapshot)
+    restoreCacheSnapshot(snapshot)
     for (const txnId of (deletedTxnIds || [])) inFlightDeletedTxnIds.delete(txnId)
     throw error
   }
-}
-
-// ── Interest helpers (client-side, simple interest) ───────────────────────
-
-export function accruedInterest(principal, annualRate, loanDate, endDate = Date.now()) {
-  if (!annualRate || annualRate <= 0 || !loanDate) return 0
-  const endTs = typeof endDate === 'string'
-    ? new Date(`${endDate}T23:59:59`).getTime()
-    : (endDate instanceof Date ? endDate.getTime() : Number(endDate))
-  const startTs = new Date(`${loanDate}T00:00:00`).getTime()
-  if (Number.isNaN(endTs) || Number.isNaN(startTs)) return 0
-  const years = (endTs - startTs) / (365.25 * 86400000)
-  return Number(principal) * (Number(annualRate) / 100) * Math.max(0, years)
-}
-
-export function loanProgress(amount, amountSettled) {
-  const a = Number(amount) || 0
-  const s = Number(amountSettled) || 0
-  if (a <= 0) return 0
-  return Math.min(100, Math.round((s / a) * 100))
 }

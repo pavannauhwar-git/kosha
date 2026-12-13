@@ -13,17 +13,8 @@ import { fmt } from '../../lib/utils'
 import { C } from '../../lib/colors'
 import { outflowSharePct, parseAmountText, positiveMonthCount, runwayMonths } from '../../lib/analyticsMetrics'
 import { netCashflow } from '../../lib/cashflow'
+import { safeNumber, clampNumber } from '../../lib/safeNumber'
 import Select from '../ui/Select'
-
-function toFiniteNumber(value) {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
-}
-
-function clampNumber(value, min, max) {
-  if (!Number.isFinite(value)) return min
-  return Math.min(max, Math.max(min, value))
-}
 
 function mean(values) {
   if (!values.length) return 0
@@ -53,11 +44,11 @@ const PulseTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
 
   const point = payload?.[0]?.payload || {}
-  const income = toFiniteNumber(point?.Income)
-  const spent = toFiniteNumber(point?.Spent)
-  const invested = toFiniteNumber(point?.Invested)
-  const outflow = toFiniteNumber(point?.Outflow)
-  const pulse = toFiniteNumber(point?.Pulse)
+  const income = safeNumber(point?.Income)
+  const spent = safeNumber(point?.Spent)
+  const invested = safeNumber(point?.Invested)
+  const outflow = safeNumber(point?.Outflow)
+  const pulse = safeNumber(point?.Pulse)
   const pulsePct = income > 0 ? Math.round((pulse / income) * 100) : 0
   const pulseColor = pulse >= 0 ? C.brandMid : C.accent;
 
@@ -120,24 +111,24 @@ const PulseTooltip = ({ active, payload, label }) => {
 export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncome }) {
   const safeData = useMemo(() => (Array.isArray(chartData) ? chartData : []).map((point) => ({
     name: point?.name || '-',
-    Income: toFiniteNumber(point?.Income),
-    Spent: toFiniteNumber(point?.Spent),
-    Invested: toFiniteNumber(point?.Invested),
-    Outflow: toFiniteNumber(point?.Outflow || (toFiniteNumber(point?.Spent) + toFiniteNumber(point?.Invested))),
+    Income: safeNumber(point?.Income),
+    Spent: safeNumber(point?.Spent),
+    Invested: safeNumber(point?.Invested),
+    Outflow: safeNumber(point?.Outflow || (safeNumber(point?.Spent) + safeNumber(point?.Invested))),
     Pulse: netCashflow({
       income: point?.Income,
       repayments: point?.Repayments,
-      expense: toFiniteNumber(point?.Outflow || (toFiniteNumber(point?.Spent) + toFiniteNumber(point?.Invested))),
+      expense: safeNumber(point?.Outflow || (safeNumber(point?.Spent) + safeNumber(point?.Invested))),
     }),
   })), [chartData])
 
   if (!safeData.length) return null
 
   const chartH = safeData.length <= 4 ? 190 : 230
-  const totalIncomeSafe = safeData.reduce((sum, point) => sum + toFiniteNumber(point.Income), 0)
-  const totalInvested = safeData.reduce((sum, point) => sum + toFiniteNumber(point.Invested), 0)
-  const totalOutflow = safeData.reduce((sum, point) => sum + toFiniteNumber(point.Outflow), 0)
-  const totalNet = safeData.reduce((sum, point) => sum + toFiniteNumber(point.Pulse), 0)
+  const totalIncomeSafe = safeData.reduce((sum, point) => sum + safeNumber(point.Income), 0)
+  const totalInvested = safeData.reduce((sum, point) => sum + safeNumber(point.Invested), 0)
+  const totalOutflow = safeData.reduce((sum, point) => sum + safeNumber(point.Outflow), 0)
+  const totalNet = safeData.reduce((sum, point) => sum + safeNumber(point.Pulse), 0)
   const strongestMonth = safeData.reduce((best, point) => {
     if (!best || point.Pulse > best.pulse) return { name: point.name, pulse: point.Pulse }
     return best
@@ -153,7 +144,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
   const spendVelocity = outflowSharePct(totalOutflow, totalIncomeSafe)
   const pulseAxisMax = Math.max(
     1000,
-    Math.ceil(Math.max(...safeData.map((point) => Math.abs(toFiniteNumber(point.Pulse))), 0) * 1.15)
+    Math.ceil(Math.max(...safeData.map((point) => Math.abs(safeNumber(point.Pulse))), 0) * 1.15)
   )
 
   return (
@@ -263,7 +254,7 @@ const WaterfallTooltip = ({ active, payload, label }) => {
 
   if (!active || !payload?.length) return null
   const row = payload[0]?.payload || {}
-  const value = toFiniteNumber(row?.displayValue)
+  const value = safeNumber(row?.displayValue)
 
   return (
     <div className="tooltip-enter" style={{
@@ -301,10 +292,10 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
 }) {
   const safeData = useMemo(() => Array.isArray(flowData) ? flowData : [], [flowData])
 
-  const income = toFiniteNumber(totalIncome) || safeData.reduce((sum, row) => sum + toFiniteNumber(row?.Income), 0)
-  const repayments = toFiniteNumber(totalRepayments) || safeData.reduce((sum, row) => sum + toFiniteNumber(row?.Repayments), 0)
-  const expense = toFiniteNumber(totalExpense) || safeData.reduce((sum, row) => sum + toFiniteNumber(row?.Spent), 0)
-  const investment = toFiniteNumber(totalInvestment) || safeData.reduce((sum, row) => sum + toFiniteNumber(row?.Invested), 0)
+  const income = safeNumber(totalIncome) || safeData.reduce((sum, row) => sum + safeNumber(row?.Income), 0)
+  const repayments = safeNumber(totalRepayments) || safeData.reduce((sum, row) => sum + safeNumber(row?.Repayments), 0)
+  const expense = safeNumber(totalExpense) || safeData.reduce((sum, row) => sum + safeNumber(row?.Spent), 0)
+  const investment = safeNumber(totalInvestment) || safeData.reduce((sum, row) => sum + safeNumber(row?.Invested), 0)
 
   if (income <= 0 && repayments <= 0 && expense <= 0 && investment <= 0) return null
 
@@ -387,8 +378,8 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
     1200,
     Math.ceil(
       Math.max(
-        ...waterfallRows.map((row) => Math.abs(toFiniteNumber(row?.start))),
-        ...waterfallRows.map((row) => Math.abs(toFiniteNumber(row?.end))),
+        ...waterfallRows.map((row) => Math.abs(safeNumber(row?.start))),
+        ...waterfallRows.map((row) => Math.abs(safeNumber(row?.end))),
         0
       ) * 1.15
     )
@@ -480,7 +471,7 @@ const SurplusTrajectoryTooltip = ({ active, payload, label }) => {
 export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ netData }) {
   const safeData = (Array.isArray(netData) ? netData : []).map((row) => ({
     name: row?.name || '-',
-    Net: toFiniteNumber(row?.Net),
+    Net: safeNumber(row?.Net),
   }))
 
   if (!safeData.length) return null
@@ -566,7 +557,7 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
     .map((entry) => ({
       id: entry?.id || '',
       label: entry?.label || entry?.id || 'Category',
-      value: toFiniteNumber(entry?.value),
+      value: safeNumber(entry?.value),
     }))
     .filter((entry) => entry.id && entry.value > 0), [categories])
 
@@ -586,9 +577,9 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
 
   const selectedCategory = scenarioOptions.find((entry) => entry.id === selectedCategoryId) || scenarioOptions[0] || null
 
-  const income = toFiniteNumber(totalIncome)
-  const expense = toFiniteNumber(totalExpense)
-  const investment = toFiniteNumber(totalInvestment)
+  const income = safeNumber(totalIncome)
+  const expense = safeNumber(totalExpense)
+  const investment = safeNumber(totalInvestment)
   const currentSurplus = income - expense - investment
   const reductionAmount = selectedCategory ? (selectedCategory.value * reductionPct) / 100 : 0
   const projectedSurplus = currentSurplus + reductionAmount
@@ -744,7 +735,7 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
 
 const RunwayTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
-  const months = toFiniteNumber(payload[0]?.value)
+  const months = safeNumber(payload[0]?.value)
 
   return (
     <div className="tooltip-enter" style={{
@@ -766,7 +757,7 @@ const RunwayTooltip = ({ active, payload, label }) => {
 
 export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData, currentBalance }) {
   const outflowSeries = useMemo(() => (Array.isArray(flowData) ? flowData : [])
-    .map((row) => toFiniteNumber(row?.Outflow || (toFiniteNumber(row?.Spent) + toFiniteNumber(row?.Invested))))
+    .map((row) => safeNumber(row?.Outflow || (safeNumber(row?.Spent) + safeNumber(row?.Invested))))
     .filter((value) => value > 0), [flowData])
 
   const hasOutflowData = outflowSeries.length > 0
@@ -774,7 +765,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
   const recentOutflow = hasOutflowData ? mean(outflowSeries.slice(-3)) : 0
   const trendOutflow = recentOutflow > 0 ? (recentOutflow * 0.6) + (avgOutflow * 0.4) : avgOutflow
 
-  const baselineReserve = Math.max(0, Math.round(toFiniteNumber(currentBalance)))
+  const baselineReserve = Math.max(0, Math.round(safeNumber(currentBalance)))
 
   const [reserveCorpusInput, setReserveCorpusInput] = useState(() => String(baselineReserve))
   const isDirtyRef = useRef(false)

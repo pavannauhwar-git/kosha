@@ -1,5 +1,5 @@
 import { getActiveWalletUserId } from './walletStore.js'
-import { normalizeText } from './bugReportUtils.js'
+import { normalizeText } from './textUtils.js'
 import { readLocalJson, writeLocalJson } from './safeStorage.js'
 
 const RECON_REVIEWED_KEY_PREFIX = 'kosha:reconciliation-reviewed-v1:'
@@ -21,9 +21,8 @@ function duplicateKey(txn) {
 }
 
 // Returns the per-wallet localStorage key for reviewed reconciliation ids,
-// or `null` when no active wallet is known. Returning null prevents the
-// pre-fix behaviour where this function would build a literal "…:null"
-// key that was shared across every user who signed in on the same device.
+// or `null` when no active wallet is known so unauthenticated state is never
+// stored under a shared literal "…:null" key across users on the same device.
 function reviewedStorageKey() {
   const userId = getActiveWalletUserId()
   if (!userId) return null

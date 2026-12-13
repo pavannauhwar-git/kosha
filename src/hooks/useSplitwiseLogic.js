@@ -232,9 +232,6 @@ export function useSplitwiseLogic() {
   const [editGroupForm, setEditGroupForm] = useState({ name: '' })
   const [showArchived, setShowArchived] = useState(false)
 
-
-  // archivedIds removed in favor of global database state
-
   const groupFormObj = {
     name: '',
   }
@@ -1180,11 +1177,6 @@ export function useSplitwiseLogic() {
     () => transactions.slice(txnsStartIndex, txnsEndIndex),
     [transactions, txnsStartIndex, txnsEndIndex]
   )
-
-  // Match the keyboard/focus handling of the other bottom sheets (AddTransactionSheet).
-  // On touch this focuses the sheet container instead of auto-popping the keyboard, and
-  // restores focus with preventScroll on close — without it, focusing an input scrolls
-  // the page and leaves the composited fixed bottom-nav displaced after the keyboard hides.
 
   return {
     activeGroupId, setActiveGroupId, groups, members, expenses, settlements, balances, suggestedTransfers, loading, groupsLoading, error,

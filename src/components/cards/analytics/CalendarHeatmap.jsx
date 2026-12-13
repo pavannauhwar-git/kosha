@@ -2,11 +2,11 @@ import { memo, useMemo, useState, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { dayKey } from '../../../lib/dayKey'
+import { MONTH_SHORT } from '../../../lib/constants'
 import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
-const MONTH_SHORT    = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** CSS variable–based palette so it adapts to light and dark mode automatically.
  *  Level 0 = no spend (muted surface), 1-5 = spend intensity (brand blue ramp). */

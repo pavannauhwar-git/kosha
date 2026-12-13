@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { investmentStreaks } from '../../../lib/analyticsMetrics'
+import { MONTH_SHORT } from '../../../lib/constants'
 import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 export default memo(function InvestmentConsistencyCard({ monthlyData, year }) {
@@ -47,9 +48,8 @@ export default memo(function InvestmentConsistencyCard({ monthlyData, year }) {
     const avgMonthlyInvestment = adherenceCount > 0 ? Math.round(totalInvested / adherenceCount) : 0
 
     // Per-month deploy rates for the bar display
-    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const bars = activeMonths.map((m) => ({
-      label: SHORT_MONTHS[m.index],
+      label: MONTH_SHORT[m.index],
       invested: m.investment > 0,
       amount: m.investment,
       deployRate: m.income > 0 ? Math.round((m.investment / m.income) * 100) : 0,

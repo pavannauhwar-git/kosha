@@ -1,28 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-import { loadLocalEnv } from '../load_env.mjs'
-
-function requireEnv(name) {
-  const value = process.env[name]
-  if (!value) throw new Error(`Missing env var: ${name}`)
-  return value
-}
-
-function makeClient(url, anonKey) {
-  return createClient(url, anonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  })
-}
-
-async function signIn(client, email, password) {
-  const { data, error } = await client.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(`Session sign-in failed: ${error.message}`)
-  if (!data?.user?.id) throw new Error('Session sign-in returned no user id')
-  return data.user
-}
+import { loadLocalEnv, requireEnv, makeClient, signIn } from '../load_env.mjs'
 
 function isMissingReconciliationTableError(error) {
   const message = String(error?.message || '')

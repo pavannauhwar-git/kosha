@@ -7,13 +7,16 @@ import Transactions from '../../../../src/pages/Transactions'
 import { ToastProvider } from '../../../../src/context/ToastContext'
 
 // --- Mocking Dependencies ---
+vi.mock('../../../../src/hooks/useDebounce', () => ({
+  useDebounce: vi.fn((val) => val),
+}))
+
 vi.mock('../../../../src/hooks/useTransactions', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
     useTransactions: vi.fn(),
     useTransactionSignalAggregates: vi.fn(),
-    useDebounce: vi.fn((val) => val),
   }
 })
 

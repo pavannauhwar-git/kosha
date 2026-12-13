@@ -22,18 +22,12 @@ import {
   EagerChunkPreloader,
   QueryErrorRecovery,
   ShellStatusBanners,
-  WalletSwitchGuard,
 } from './components/app/AppBehaviors'
 
 /** Keeps custom categories registered in the module-level store for all components */
 function CustomCategoryLoader() {
   const { user } = useAuth()
   useUserCategories({ enabled: !!user })
-  return null
-}
-
-function WalletPrefetcher() {
-  // Partner wallet data is prefetched on demand when the user switches wallets.
   return null
 }
 
@@ -75,11 +69,9 @@ function AppShell() {
           Skip to content
         </a>
         <ScrollManager />
-        <WalletSwitchGuard />
         <RuntimeRouteTracker />
         <CustomCategoryLoader />
         <EagerChunkPreloader />
-        <WalletPrefetcher />
         <main id="main-content" role="main" tabIndex={-1} className="flex-1 outline-none">
           <AnimatedRoutes />
         </main>

@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 
 import {
-  Plus, X, Check, CircleNotch, DownloadSimple, ArrowDownLeft, ArrowUpRight,
+  Plus, X, Check, DownloadSimple, ArrowDownLeft, ArrowUpRight,
   HandCoins, Users, Percent, Calendar, CalendarDots, FileText, PencilSimple,
   DotsThreeVertical, Trash,
 } from '@phosphor-icons/react'
@@ -15,9 +15,8 @@ import {
   deleteLoanMutation,
   optimisticallyInsertLoan,
   optimisticallyDeleteLoan,
-  accruedInterest,
-  loanProgress,
 } from '../../hooks/useLoans'
+import { accruedInterest, loanProgress } from '../../lib/loanMath'
 import { useAppMutation } from '../../hooks/useAppMutation'
 import { supabase } from '../../lib/supabase'
 import { getAuthUserId } from '../../lib/authStore'
@@ -84,7 +83,6 @@ export default function Loans({
 
   const [editLoan, setEditLoan] = useState(null)
   const [payLoan, setPayLoan] = useState(null)      // loan object being paid
-  const [deletingId] = useState(null)
   const { pushToast, dismissToast } = useAppToast()
   const actionGuard = useRef(false)
   // One ID per open sheet, so a retry after a lost response can't save twice.
@@ -1009,7 +1007,7 @@ export default function Loans({
                         <div className="flex flex-col gap-2 shrink-0">
                           <Button
                             onClick={() => openEditLoan(loan)}
-                            disabled={!!deletingId || isOptimistic}
+                            disabled={isOptimistic}
                             variant="secondary"
                             size="sm"
                             icon={<PencilSimple size={13} />}
@@ -1018,7 +1016,7 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => openPaySheet(loan)}
-                            disabled={!!deletingId || isOptimistic}
+                            disabled={isOptimistic}
                             variant="success"
                             size="sm"
                             icon={<HandCoins size={13} />}
@@ -1027,7 +1025,7 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => openPaySheet(loan, toRupees(fromRupees(loan.amount) - fromRupees(loan.amount_settled)).toFixed(2))}
-                            disabled={!!deletingId || isOptimistic || remaining <= 0}
+                            disabled={isOptimistic || remaining <= 0}
                             variant="tonal"
                             size="sm"
                             icon={<Check size={13} />}
@@ -1037,12 +1035,12 @@ export default function Loans({
                           </Button>
                           <Button
                             onClick={() => handleDelete(loan.id)}
-                            disabled={!!deletingId || isOptimistic}
+                            disabled={isOptimistic}
                             variant="danger"
                             size="sm"
-                            icon={deletingId === loan.id ? <CircleNotch size={13} className="animate-spin" /> : <X size={13} />}
+                            icon={<X size={13} />}
                           >
-                            {deletingId === loan.id ? 'Deleting…' : 'Delete'}
+                            Delete
                           </Button>
                         </div>
                       )}
@@ -1069,13 +1067,11 @@ export default function Loans({
                               <div className="relative shrink-0" ref={overflowLoanId === loan.id ? overflowLoanRef : null}>
                                 <button
                                   onClick={() => setOverflowLoanId(overflowLoanId === loan.id ? null : loan.id)}
-                                  disabled={!!deletingId || isOptimistic}
+                                  disabled={isOptimistic}
                                   className="w-7 h-7 flex items-center justify-center rounded-full text-ink-3 active:bg-kosha-surface-2 transition-colors disabled:opacity-40"
                                   aria-label="More options"
                                 >
-                                  {deletingId === loan.id
-                                    ? <CircleNotch size={14} className="animate-spin" />
-                                    : <DotsThreeVertical size={15} />}
+                                  <DotsThreeVertical size={15} />
                                 </button>
                                 {overflowLoanId === loan.id && (
                                   <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">

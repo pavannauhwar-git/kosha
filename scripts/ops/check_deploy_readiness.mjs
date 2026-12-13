@@ -1,28 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-import { loadLocalEnv } from '../load_env.mjs'
-
-function requireEnv(name) {
-  const value = process.env[name]
-  if (!value) throw new Error(`Missing env var: ${name}`)
-  return value
-}
-
-function makeClient(url, anonKey) {
-  return createClient(url, anonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  })
-}
-
-async function signIn(client, email, password, label) {
-  const { data, error } = await client.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(`${label} sign-in failed: ${error.message}`)
-  if (!data?.user?.id) throw new Error(`${label} sign-in returned no user id`)
-  return data.user
-}
+import { loadLocalEnv, requireEnv, makeClient, signIn } from '../load_env.mjs'
 
 async function runCheck(name, fn) {
   try {

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { buildTransactionSearchOrClause } from './useTransactions'
+import { applyTransactionFilters } from './useTransactions'
 import { getCategory, PAYMENT_MODES } from '../lib/categories'
 import { downloadCsv, toCsv } from '../lib/csv'
 import { todayStr } from '../lib/utils'
@@ -31,31 +31,28 @@ export function useTransactionExporter({
     setIsExporting(true)
     try {
       const userId = activeWalletUserId
-      const buildQuery = () => {
-        let q = supabase
+      const buildQuery = () => applyTransactionFilters(
+        supabase
           .from('transactions')
           .select('date, type, description, amount, category, investment_vehicle, payment_mode, notes, is_recurring, recurrence, is_auto_generated, source_transaction_id')
           .eq('user_id', userId)
           .order('date', { ascending: false })
           .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-
-        if (typeFilter !== 'all') q = q.eq('type', typeFilter)
-        if (catFilter) q = q.eq('category', catFilter)
-        if (vehicleFilter) q = q.eq('investment_vehicle', vehicleFilter)
-        if (paymentModeFilter) q = q.eq('payment_mode', paymentModeFilter)
-        if (linkedLoanId) q = q.eq('linked_loan_id', linkedLoanId)
-        if (linkedBillId) q = q.eq('linked_bill_id', linkedBillId)
-        if (linkedSplitExpenseId) q = q.eq('linked_split_expense_id', linkedSplitExpenseId)
-        if (linkedSplitSettlementId) q = q.eq('linked_split_settlement_id', linkedSplitSettlementId)
-        if (debouncedSearch) {
-          const clause = buildTransactionSearchOrClause(debouncedSearch)
-          if (clause) q = q.or(clause)
+          .order('id', { ascending: false }),
+        {
+          type: typeFilter,
+          category: catFilter,
+          vehicle: vehicleFilter,
+          paymentMode: paymentModeFilter,
+          search: debouncedSearch,
+          startDate,
+          endDate,
+          linkedLoanId,
+          linkedBillId,
+          linkedSplitExpenseId,
+          linkedSplitSettlementId,
         }
-        if (startDate) q = q.gte('date', startDate)
-        if (endDate) q = q.lte('date', endDate)
-        return q
-      }
+      )
 
       const exportRows = await fetchAllPages(buildQuery)
       if (!exportRows.length) {

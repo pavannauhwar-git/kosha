@@ -4,8 +4,8 @@ import { X, Plus, DownloadSimple, BookOpen, ArrowRight, CircleNotch } from '@pho
 import {
   useTransactions,
   useTransactionSignalAggregates,
-  useDebounce,
 } from '../hooks/useTransactions'
+import { useDebounce } from '../hooks/useDebounce'
 import TransactionItem from '../components/transactions/TransactionItem'
 import AddTransactionSheet from '../components/transactions/AddTransactionSheet'
 import EmptyState from '../components/common/EmptyState'
@@ -44,10 +44,9 @@ import TransactionFilterBar, { DATE_PRESETS, TYPES } from '../components/transac
 import { readLocalStorage, writeLocalStorage } from '../lib/safeStorage'
 import { useAppToast } from '../context/ToastContext'
 
+import { useSwipeHint } from '../hooks/useSwipeHint'
+
 const TXN_GUIDE_HINT_KEY = 'kosha:dismiss-guide-transactions-v1'
-const SWIPE_HINT_DISMISSED_KEY = 'kosha:swipe-delete-hint-dismissed-v1'
-const SWIPE_HINT_LEARNED_KEY = 'kosha:swipe-delete-hint-learned-v1'
-const SWIPE_HINT_NUDGED_KEY = 'kosha:swipe-delete-hint-nudged-v1'
 const FILTER_URL_KEYS = ['month', 'day', 'range', 'type', 'category', 'payment', 'q', 'linked_loan', 'linked_bill', 'linked_split_expense', 'linked_split_settlement']
 // Presets with no date in the URL of their own; `range` keeps them on reload and back.
 const URL_RANGE_PRESETS = new Set(['7d', 'month', 'prev-month'])
@@ -80,13 +79,13 @@ export default function Transactions() {
   const [showGuideHint, setShowGuideHint] = useState(
     () => readLocalStorage(TXN_GUIDE_HINT_KEY, '0') !== '1'
   )
-  const [showSwipeHint, setShowSwipeHint] = useState(
-    () => readLocalStorage(SWIPE_HINT_DISMISSED_KEY, '0') !== '1'
-      && readLocalStorage(SWIPE_HINT_LEARNED_KEY, '0') !== '1'
-  )
-  const [triggerSwipeNudge, setTriggerSwipeNudge] = useState(
-    () => readLocalStorage(SWIPE_HINT_NUDGED_KEY, '0') !== '1'
-  )
+  const {
+    showSwipeHint,
+    triggerSwipeNudge,
+    dismissSwipeHint,
+    handleSwipeHintLearned,
+    handleAutoNudgeDone,
+  } = useSwipeHint()
   const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const activeWalletUserId = useActiveWallet()
@@ -570,7 +569,7 @@ export default function Transactions() {
       setForcedDateRange(null)
       setDatePreset(rangeParam)
     } else {
-      // If we are in a linked entity view, we let Phase 2 manage the forcedDateRange.
+      // Linked entity views manage forcedDateRange from the loaded dataset below.
       // Otherwise, we clear it as the URL has no specific date context.
       const hasLinkedFilter = !!(linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter)
       if (!hasLinkedFilter) {
@@ -709,7 +708,7 @@ export default function Transactions() {
     }, { replace: true })
   }, [focusTxnId, data, hasMore, groups, scrollTimelineRowToIndex, setSearchParams])
 
-  // Phase 1: when loan filter activates, reset to All time so all repayments load
+  // Step 1: when a linked-entity filter activates, reset to All time so all related rows load
   const loanFilterRangeSetRef = useRef(null)
   useEffect(() => {
     const activeLinkedFilter = linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter
@@ -724,7 +723,7 @@ export default function Transactions() {
     }
   }, [linkedLoanFilter, linkedBillFilter, linkedSplitExpenseFilter, linkedSplitSettlementFilter])
 
-  // Phase 2: once data loads, compute the actual repayment date range and apply it
+  // Step 2: once data loads, compute the actual linked-entity date range and apply it
   useEffect(() => {
     const activeLinkedFilter = linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter
     if (!activeLinkedFilter || txnLoading || !data.length) return
@@ -832,21 +831,6 @@ export default function Transactions() {
   const dismissGuideHint = useCallback(() => {
     setShowGuideHint(false)
     writeLocalStorage(TXN_GUIDE_HINT_KEY, '1')
-  }, [])
-
-  const dismissSwipeHint = useCallback(() => {
-    setShowSwipeHint(false)
-    writeLocalStorage(SWIPE_HINT_DISMISSED_KEY, '1')
-  }, [])
-
-  const handleSwipeHintLearned = useCallback(() => {
-    setShowSwipeHint(false)
-    writeLocalStorage(SWIPE_HINT_LEARNED_KEY, '1')
-  }, [])
-
-  const handleAutoNudgeDone = useCallback(() => {
-    setTriggerSwipeNudge(false)
-    writeLocalStorage(SWIPE_HINT_NUDGED_KEY, '1')
   }, [])
 
   const clearAllFilters = useCallback(() => {

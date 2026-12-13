@@ -10,37 +10,12 @@ import {
   Tooltip,
   Cell,
 } from 'recharts'
-import { supabase } from '../../../lib/supabase'
+import { fetchYearSummary } from '../../../hooks/useTransactions'
 import { useActiveWallet } from '../../../lib/walletStore'
 import { fmt } from '../../../lib/utils'
 import { netCashflow } from '../../../lib/cashflow'
 import { compactTick } from '../../../lib/compactTick'
 import Select from '../../ui/Select'
-
-async function fetchYearSummary(year, userId) {
-  const { data: result, error } = await supabase
-    .rpc('get_year_summary', { p_user_ids: [userId], p_year: Number(year) })
-    .maybeSingle()
-
-  if (error) throw error
-  if (!result) {
-    return {
-      totalIncome: 0,
-      totalRepayments: 0,
-      totalExpense: 0,
-      totalInvestment: 0,
-    }
-  }
-
-  const totals = result.totals || {}
-
-  return {
-    totalIncome: Number(totals.income || 0),
-    totalRepayments: Number(totals.repayments || 0),
-    totalExpense: Number(totals.expense || 0),
-    totalInvestment: Number(totals.investment || 0),
-  }
-}
 
 function deltaPct(current, previous) {
   const c = Number(current || 0)

@@ -28,7 +28,6 @@ function manualChunks(id) {
   if (id.includes('/node_modules/@supabase/')) return 'supabase-vendor'
 
   if (id.includes('/node_modules/recharts/')) return 'charts-vendor'
-  if (id.includes('/node_modules/@radix-ui/')) return 'radix-vendor'
   if (
     id.includes('/node_modules/@mui/') ||
     id.includes('/node_modules/@emotion/')

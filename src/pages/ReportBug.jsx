@@ -11,8 +11,9 @@ import {
   formatReportedScreen,
   fileSizeLabel,
   compressImage,
-  isValidImageMagicBytes,
+  RUNTIME_PREFILL_KEY,
 } from '../lib/bugReportUtils'
+import { isValidImageMagicBytes } from '../lib/imageResize'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Switch from '../components/ui/Switch'
@@ -26,8 +27,6 @@ const SEVERITIES = [
   { id: 'medium', label: 'Medium' },
   { id: 'high', label: 'High' },
 ]
-
-const RUNTIME_PREFILL_KEY = 'kosha-runtime-bug-prefill'
 
 export default function ReportBug() {
   const { user } = useAuth()

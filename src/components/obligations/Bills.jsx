@@ -42,8 +42,8 @@ import { PAYMENT_MODES as TXN_PAYMENT_MODES } from '../../lib/categories'
 import { sanitizeAmountInput, validateAmount } from '../../lib/validateAmount'
 import { toRupees } from '../../lib/paise'
 import { billBucket, duePressureScore, summarizeBillBuckets } from '../../lib/billBuckets'
+import { RECURRENCE_OPTIONS } from '../../lib/recurrence'
 
-const RECURRENCE = ['monthly', 'quarterly', 'yearly']
 const PAYMENT_MODES = [
   { id: 'upi', label: 'UPI' },
   { id: 'cash', label: 'Cash' },
@@ -1107,7 +1107,7 @@ export default function Bills({
                   </button>
                   {form.is_recurring && (
                     <div className="flex flex-wrap gap-2">
-                      {RECURRENCE.map(r => (
+                      {RECURRENCE_OPTIONS.map(r => (
                         <button key={r}
                           type="button"
                           onClick={() => setForm(f => ({ ...f, recurrence: r }))}

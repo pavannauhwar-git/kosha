@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { createClient } from '@supabase/supabase-js'
 
 function parseValue(raw) {
   const value = raw.trim()
@@ -57,4 +58,27 @@ export function loadLocalEnv(cwd = process.cwd()) {
   applyEnvFile(path.join(cwd, '.env.local'))
   applyEnvFile(path.join(cwd, '.env'))
   assertExpectedSupabaseProject()
+}
+
+export function requireEnv(name) {
+  const value = process.env[name]
+  if (!value) throw new Error(`Missing env var: ${name}`)
+  return value
+}
+
+export function makeClient(url, anonKey) {
+  return createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
+
+export async function signIn(client, email, password, label = 'Session') {
+  const { data, error } = await client.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(`${label} sign-in failed: ${error.message}`)
+  if (!data?.user?.id) throw new Error(`${label} sign-in returned no user id`)
+  return data.user
 }

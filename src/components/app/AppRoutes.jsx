@@ -123,8 +123,7 @@ export function AnimatedRoutes() {
     }
 
     // Move focus to the main landmark so keyboard/screen-reader users land on
-    // the new page content. preventScroll keeps it from fighting scroll
-    // restoration (FIX 6.1).
+    // the new page content while preventScroll preserves scroll restoration.
     const main = document.getElementById('main-content')
     if (main) {
       requestAnimationFrame(() => main.focus({ preventScroll: true }))
