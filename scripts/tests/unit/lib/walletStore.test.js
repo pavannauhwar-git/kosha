@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { queryClient } from '../../../../src/lib/queryClient'
-import { setAuthUser } from '../../../../src/lib/authStore'
-import { setActiveWalletUserId, getActiveWalletUserId } from '../../../../src/lib/walletStore'
+import { setAuthUser, clearAuthUser } from '../../../../src/lib/authStore'
+import { setActiveWalletUserId, clearActiveWallet, getActiveWalletUserId } from '../../../../src/lib/walletStore'
+import {
+  registerCustomCategories,
+  normalizeCategoryForType,
+} from '../../../../src/lib/categories'
 import { budgetQueryKey } from '../../../../src/hooks/useBudgets'
 import { USER_CATEGORIES_QUERY_KEY } from '../../../../src/hooks/useUserCategories'
 import { reviewListKey } from '../../../../src/hooks/useReconciliationReviews'
@@ -70,6 +74,28 @@ describe('setActiveWalletUserId', () => {
 
     expect(queryClient.getQueryData(['profile'])).toEqual({ display_name: 'Me' })
     expect(queryClient.getQueryData(['splitGroups'])).toEqual([{ id: 'g1' }])
+  })
+})
+
+describe('clearActiveWallet', () => {
+  it('keeps active wallet null after sign-out cache purge (no fallback to stale user)', () => {
+    clearAuthUser()
+    clearActiveWallet()
+    queryClient.clear()
+
+    expect(getActiveWalletUserId()).toBeNull()
+  })
+
+  it('resets loaded custom categories on clear and wallet switch so custom IDs are not downgraded', () => {
+    registerCustomCategories([{ id: 'custom_pet_care', name: 'Pet Care', type: 'expense' }])
+    expect(normalizeCategoryForType('expense', 'custom_other_id')).toBe('other')
+
+    clearActiveWallet()
+    expect(normalizeCategoryForType('expense', 'custom_other_id')).toBe('custom_other_id')
+
+    registerCustomCategories([{ id: 'custom_pet_care', name: 'Pet Care', type: 'expense' }])
+    setActiveWalletUserId(USER_B)
+    expect(normalizeCategoryForType('expense', 'custom_other_id')).toBe('custom_other_id')
   })
 })
 

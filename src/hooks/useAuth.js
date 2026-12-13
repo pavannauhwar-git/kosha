@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { queryClient } from '../lib/queryClient.js'
 import { setAuthUser, clearAuthUser, getAuthUserId } from '../lib/authStore.js'
 import { setErrorReportingUser, clearErrorReportingUser } from '../lib/errorReporting.js'
-import { initActiveWallet } from '../lib/walletStore.js'
+import { initActiveWallet, clearActiveWallet } from '../lib/walletStore.js'
 import { fetchLinkedUserIds, fetchLinkedProfiles } from '../lib/walletSync.js'
 import { purgeUserScopedKeys, purgeServiceWorkerCaches } from '../lib/safeStorage.js'
 import { clearAllPendingInvites } from '../lib/invites.js'
@@ -168,6 +168,7 @@ export function useAuthState() {
 
   useEffect(() => {
     let initialised = false
+    let authSeq = 0
     // Remember the user id we last saw so we can detect identity changes.
     // SIGNED_IN fires both on a brand-new login (clear cache) and on some
     // silent token-refresh paths (keep cache, keep partner-view selection).
@@ -176,6 +177,7 @@ export function useAuthState() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        const mySeq = ++authSeq
         let u = session?.user ?? null
 
         if (event === 'INITIAL_SESSION') {
@@ -183,18 +185,23 @@ export function useAuthState() {
           // stored session stays, so keep the user signed in and show the
           // cached data. supabase-js refreshes once the network is back, or
           // fires SIGNED_OUT if the session turns out to be dead.
+          initialised = true
           if (!u) u = readStoredSessionUser()
-          if (u && getCacheOwner() !== u.id) await purgeAllUserScopedState()
+          if (u && getCacheOwner() !== u.id) {
+            await purgeAllUserScopedState()
+            if (mySeq !== authSeq) return
+          }
           if (u) setCacheOwner(u.id)
           setAuthUser(u)
           if (u) {
             setErrorReportingUser({ id: u.id })
             initActiveWallet(u.id)
             lastSeenUserId = u.id
+          } else {
+            clearActiveWallet()
           }
           setUser(u)
           setLoading(false)
-          initialised = true
           setProfileLoading(!!u)
           if (u) loadProfileRef.current(u.id)
           else {
@@ -209,12 +216,10 @@ export function useAuthState() {
           setAuthUser(u)
           setUser(u)
           lastSeenUserId = u.id
-          setProfile(prev => {
-            if (!prev || (Date.now() - (prev._lastFetched || 0) > 30000)) {
-              loadProfileRef.current(u.id, { silent: true })
-            }
-            return prev
-          })
+          const currentProfile = profileRef.current
+          if (!currentProfile || (Date.now() - (currentProfile._lastFetched || 0) > 30000)) {
+            loadProfileRef.current(u.id, { silent: true })
+          }
           return
         }
 
@@ -239,10 +244,12 @@ export function useAuthState() {
           //       belongs to someone else (the previous user closed the tab
           //       without signing out and a different person signed in);
           //       otherwise the offline cache would be wiped on every launch.
+          initialised = true
           const userChanged = !!u && lastSeenUserId && lastSeenUserId !== u.id
           const isFirstSignIn = !!u && !lastSeenUserId
           if (userChanged || (u && getCacheOwner() !== u.id)) {
             await purgeAllUserScopedState()
+            if (mySeq !== authSeq) return
             clearErrorReportingUser()
           }
           if (u) setCacheOwner(u.id)
@@ -250,7 +257,7 @@ export function useAuthState() {
             setAuthUser(u)
             setUser(u)
             lastSeenUserId = u.id
-            if (!initialised) { setLoading(false); initialised = true }
+            setLoading(false)
             loadProfileRef.current(u.id, { silent: true })
             return
           }
@@ -261,7 +268,7 @@ export function useAuthState() {
             lastSeenUserId = u.id
           }
           setUser(u)
-          if (!initialised) { setLoading(false); initialised = true }
+          setLoading(false)
           setProfileLoading(!!u)
           if (u) loadProfileRef.current(u.id)
           else {
@@ -272,15 +279,13 @@ export function useAuthState() {
         }
 
         if (event === 'SIGNED_OUT') {
-          // This branch is the *passive* sign-out path: another tab signed
-          // out, the server revoked the token, or token refresh failed.
-          // The imperative `signOut()` callback below also runs this purge
-          // explicitly; both call sites must wipe state or the next user to
-          // sign in on the same device sees the previous user's data.
-          await purgeAllUserScopedState()
+          // Clear auth & active wallet BEFORE queryClient.clear() so
+          // mounted useActiveWallet observers never re-seed the old user id.
+          initialised = true
+          clearAuthUser()
+          clearActiveWallet()
           setCacheOwner(null)
           clearAllPendingInvites()
-          clearAuthUser()
           clearErrorReportingUser()
           lastSeenUserId = null
           setUser(null)
@@ -289,7 +294,10 @@ export function useAuthState() {
           setLinkedUserIds([])
           setLinkedProfiles([])
           setProfileLoading(false)
-          if (!initialised) { setLoading(false); initialised = true }
+          setLoading(false)
+          await purgeAllUserScopedState()
+          if (mySeq !== authSeq) return
+          clearActiveWallet()
           return
         }
 
@@ -397,10 +405,10 @@ export function useAuthState() {
       removeLocalSupabaseSession()
       forceReload = true
     } finally {
-      await purgeAllUserScopedState()
+      clearAuthUser()
+      clearActiveWallet()
       setCacheOwner(null)
       clearAllPendingInvites()
-      clearAuthUser()
       clearErrorReportingUser()
       setUser(null)
       setProfile(null)
@@ -408,6 +416,10 @@ export function useAuthState() {
       setLinkedUserIds([])
       setLinkedProfiles([])
       setProfileLoading(false)
+      await purgeAllUserScopedState()
+      let stillSignedIn = false
+      try { stillSignedIn = !!getAuthUserId() } catch { stillSignedIn = false }
+      if (!stillSignedIn) clearActiveWallet()
       if (forceReload && typeof window !== 'undefined') window.location.replace('/login')
     }
   }, [])

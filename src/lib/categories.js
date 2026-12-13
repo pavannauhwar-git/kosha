@@ -93,6 +93,12 @@ export function registerCustomCategories(cats) {
   _customCategoriesLoaded = true
 }
 
+export function resetCustomCategoriesLoaded() {
+  _allCustomCategories = []
+  _customCategories = []
+  _customCategoriesLoaded = false
+}
+
 // Every registered custom category, archived included. The array is replaced
 // on each registration, so callers can cache against its identity.
 export function getAllCustomCategories() {

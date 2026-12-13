@@ -25,7 +25,13 @@ export function useTransactionDeleter(activeWalletUserId, data) {
   const { mutateAsync: commitDelete } = useAppMutation(removeTransactionMutation, { context: 'transactions:deleteCommit' })
 
   const { schedule, undo } = useUndoableDelete({
-    commit: (id) => commitDelete(id),
+    commit: async (id) => {
+      const ok = await commitDelete(id)
+      if (ok === false) {
+        throw new Error('Switched wallets before delete finished. Deletion canceled.')
+      }
+      return ok
+    },
     restore: ({ txn, walletUserId }) => optimisticallyUpsertTransactionInCache(txn, walletUserId),
     onError: (e) => pushToast(e.message || 'Could not delete transaction.', { duration: 4200 }),
     windowMs: DELETE_UNDO_WINDOW_MS,
