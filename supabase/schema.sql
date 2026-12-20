@@ -949,7 +949,7 @@ begin
     where v_needle is not null
       and lower(c.label) like '%' || v_needle || '%'
     union
-    select uc.id
+    select uc.slug
     from public.user_categories uc
     where v_needle is not null
       and uc.user_id = p_user_id

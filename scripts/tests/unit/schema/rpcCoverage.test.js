@@ -37,4 +37,9 @@ describe('RPCs the app calls', () => {
     const grant = new RegExp(`^GRANT ALL ON FUNCTION public\\.${name}\\(.*\\) TO authenticated;$`, 'm')
     expect(schema).toMatch(grant)
   })
+
+  it('matches custom transaction categories by their text slug', () => {
+    expect(schema).toMatch(/select uc\.slug\s+from public\.user_categories uc/)
+    expect(schema).not.toMatch(/select uc\.id\s+from public\.user_categories uc/)
+  })
 })
