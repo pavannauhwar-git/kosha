@@ -510,7 +510,7 @@ export default function Settings() {
               </>
             )}
             {photoError && (
-              <div className="px-4 py-3 bg-expense-bg/50 border-t border-expense-border">
+              <div className="px-4 py-3 bg-expense-bg border-t border-expense-border">
                 <p className="text-[12px] text-expense-text">{photoError}</p>
               </div>
             )}
@@ -730,7 +730,7 @@ export default function Settings() {
                       <div className="min-w-0">
                         <p className="text-[13px] font-semibold text-ink leading-tight truncate">{lp.display_name}</p>
                         <p className="text-[11px] text-ink-3 mt-1 flex items-center gap-1.5 uppercase font-bold tracking-wider">
-                          <span className="w-1.5 h-1.5 rounded-full bg-income animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-income animate-pulse motion-reduce:animate-none" />
                           Live Sync Active
                         </p>
                       </div>

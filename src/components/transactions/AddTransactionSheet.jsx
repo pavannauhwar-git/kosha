@@ -146,8 +146,8 @@ function SwipeManagePickerRow({
           <button
             type="button"
             onClick={handleEditTap}
-            className="w-[70px] flex flex-col items-center justify-center gap-1 px-5
-                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
+            className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
+                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
           >
             <PencilSimple size={20} weight="bold" color="var(--c-brand)" />
             <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -158,8 +158,8 @@ function SwipeManagePickerRow({
           <button
             type="button"
             onClick={handleDeleteTap}
-            className="w-[70px] flex flex-col items-center justify-center gap-1 px-5
-                     active:scale-[0.96] active:opacity-80 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
+            className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
+                     active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
             style={{ backgroundColor: 'var(--ds-danger)', color: 'var(--ds-on-danger)' }}
           >
             <Trash size={18} weight="bold" color="currentColor" />
@@ -290,6 +290,7 @@ function formReducer(state, action) {
 // ── Sub-pickers ───────────────────────────────────────────────────────────
 
 function CategoryPicker({
+  open = true,
   selected,
   onSelect,
   onClose,
@@ -300,18 +301,12 @@ function CategoryPicker({
   onDeleteCustom,
 }) {
   const hasManageableCategories = categories.some((cat) => Boolean(cat.isCustom && cat.dbId))
-  const [showSwipeHint, setShowSwipeHint] = useState(false)
-
-  useEffect(() => {
-    if (!hasManageableCategories) {
-      setShowSwipeHint(false)
-      return
-    }
-
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    if (!hasManageableCategories) return false
     const dismissed = readLocalStorage(CATEGORY_SWIPE_HINT_DISMISSED_KEY, '0') === '1'
     const learned = readLocalStorage(CATEGORY_SWIPE_HINT_LEARNED_KEY, '0') === '1'
-    setShowSwipeHint(!dismissed && !learned)
-  }, [hasManageableCategories])
+    return !dismissed && !learned
+  })
 
   const dismissSwipeHint = () => {
     setShowSwipeHint(false)
@@ -324,7 +319,7 @@ function CategoryPicker({
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title={title} contentClassName="px-4 pb-2">
+    <Sheet open={open} onClose={onClose} title={title} contentClassName="px-4 pb-2">
 
           {showSwipeHint && (
             <div className="hint-card flex items-start gap-2.5 mb-4">
@@ -372,6 +367,7 @@ function CategoryPicker({
           </div>
           {onCreateNew && (
             <button
+              type="button"
               onClick={onCreateNew}
               className="list-row w-full mt-2 rounded-card border border-dashed border-kosha-border
                          hover:bg-kosha-surface-2 transition-colors"
@@ -386,14 +382,16 @@ function CategoryPicker({
   )
 }
 
-function ModePicker({ selected, onSelect, onClose }) {
+function ModePicker({ open = true, selected, onSelect, onClose }) {
   return (
-    <Sheet open={true} onClose={onClose} title="Payment Mode" contentClassName="px-4 pb-2">
+    <Sheet open={open} onClose={onClose} title="Payment Mode" contentClassName="px-4 pb-2">
           <div className="list-card">
             {PAYMENT_MODES.map(m => {
               const Icon = ICON_MAP[m.icon]
               return (
-                <button key={m.id}
+                <button
+                  key={m.id}
+                  type="button"
                   className={`list-row w-full ${selected === m.id ? 'bg-brand-container' : ''}`}
                   onClick={() => { onSelect(m.id); onClose() }}
                 >
@@ -426,6 +424,7 @@ function ModePicker({ selected, onSelect, onClose }) {
 }
 
 function VehiclePicker({
+  open = true,
   selected,
   onSelect,
   onClose,
@@ -435,18 +434,12 @@ function VehiclePicker({
   onDeleteCustom,
 }) {
   const hasManageableVehicles = vehicles.some((item) => Boolean(item.isCustom && item.dbId))
-  const [showSwipeHint, setShowSwipeHint] = useState(false)
-
-  useEffect(() => {
-    if (!hasManageableVehicles) {
-      setShowSwipeHint(false)
-      return
-    }
-
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    if (!hasManageableVehicles) return false
     const dismissed = readLocalStorage(CATEGORY_SWIPE_HINT_DISMISSED_KEY, '0') === '1'
     const learned = readLocalStorage(CATEGORY_SWIPE_HINT_LEARNED_KEY, '0') === '1'
-    setShowSwipeHint(!dismissed && !learned)
-  }, [hasManageableVehicles])
+    return !dismissed && !learned
+  })
 
   const dismissSwipeHint = () => {
     setShowSwipeHint(false)
@@ -459,7 +452,7 @@ function VehiclePicker({
   }
 
   return (
-    <Sheet open={true} onClose={onClose} title="Investment Type" contentClassName="px-4 pb-2">
+    <Sheet open={open} onClose={onClose} title="Investment Type" contentClassName="px-4 pb-2">
 
           {showSwipeHint && (
             <div className="hint-card flex items-start gap-2.5 mb-4">
@@ -525,6 +518,7 @@ function VehiclePicker({
           </div>
           {onCreateNew && (
             <button
+              type="button"
               onClick={onCreateNew}
               className="list-row w-full mt-2 rounded-card border border-dashed border-kosha-border
                          hover:bg-kosha-surface-2 transition-colors"
@@ -541,7 +535,7 @@ function VehiclePicker({
 
 // ── Inner sheet ───────────────────────────────────────────────────────────
 
-function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType }) {
+function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initialType }) {
   const [state, dispatch] = useReducer(
     formReducer,
     buildInitialState(editTxn, duplicateTxn, initialType)
@@ -860,7 +854,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
   return (
     <>
       <Sheet
-        open={true}
+        open={open}
         trapFocus={!showCatPicker && !showModePicker && !showVehPicker && !showCreateCat}
         onClose={isSaving ? () => {} : onClose}
         title={editTxn ? 'Edit Transaction' : 'Add Transaction'}
@@ -882,13 +876,16 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
           )}
 
           {/* Type selector */}
-          <div className="grid grid-cols-3 gap-2 mb-5 min-w-0">
+          <div className="grid grid-cols-3 gap-2 mb-5 min-w-0" role="group" aria-label="Transaction type">
             {TYPES.map(t => (
-              <button key={t.id}
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={type === t.id}
                 onClick={() => setType(t.id)}
                 disabled={isSaving || isLinkedToSplitwise}
                 className={`relative flex-1 py-2 rounded-card text-[13px] font-semibold border transition-colors duration-150
-                  min-w-0 truncate disabled:opacity-50 active:scale-[0.97]
+                  min-w-0 truncate disabled:opacity-50
                   ${type === t.id
                     ? `${t.color} border-transparent`
                     : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -967,7 +964,7 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
                   type="button"
                   disabled={isSaving}
                   onClick={handleLinkMatchingBill}
-                  className="shrink-0 text-[11px] font-bold text-brand hover:brightness-90 active:scale-95 transition-all disabled:opacity-50"
+                  className="shrink-0 text-[11px] font-bold text-brand hover:brightness-90 active:scale-95 transition-[transform,filter] duration-150 disabled:opacity-50"
                 >
                   Link & Auto-fill
                 </button>
@@ -1106,9 +1103,10 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
                     <button
                       key={option}
                       type="button"
+                      aria-pressed={recurrence === option}
                       onClick={() => set('recurrence', option)}
                       disabled={isSaving}
-                      className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-120
+                      className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-150
                         ${recurrence === option
                           ? 'bg-brand-container text-on-brand-container border-brand/20'
                           : 'bg-kosha-surface text-ink-2 border-kosha-border'}
@@ -1250,105 +1248,126 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
           </form>
       </Sheet>
 
-      <AnimatePresence>
-        {showCatPicker && (
-          <CategoryPicker
-            selected={category}
-            onSelect={v => set('category', v)}
-            onClose={() => { setShowCatPicker(false); handleAdvanceFocus() }}
-            categories={categoryOptions}
-            title={type === 'income' ? 'Income Source' : 'Expense Category'}
-            onCreateNew={() => {
-              setShowCatPicker(false)
-              setEditingCategory(null)
-              setShowCreateCat(true)
-            }}
-            onEditCustom={(customCategory) => {
-              setShowCatPicker(false)
-              setEditingCategory(customCategory)
-              setShowCreateCat(true)
-            }}
-            onDeleteCustom={handleDeleteCustomCategory}
-          />
-        )}
-        {showModePicker && <ModePicker selected={mode} onSelect={v => set('mode', v)} onClose={() => { setShowModePicker(false); handleAdvanceFocus() }} />}
-        {showVehPicker && (
-          <VehiclePicker
-            selected={vehicle}
-            onSelect={v => set('vehicle', v)}
-            onClose={() => { setShowVehPicker(false); handleAdvanceFocus() }}
-            vehicles={investmentOptions}
-            onCreateNew={() => {
-              setShowVehPicker(false)
-              setEditingCategory(null)
-              setShowCreateCat(true)
-            }}
-            onEditCustom={(customCategory) => {
-              setShowVehPicker(false)
-              setEditingCategory(customCategory)
-              setShowCreateCat(true)
-            }}
-            onDeleteCustom={handleDeleteCustomCategory}
-          />
-        )}
-        {showCreateCat && (
-          <CreateCategorySheet
-            type={type}
-            existingCategory={editingCategory}
-            onClose={() => {
-              setShowCreateCat(false)
-              setEditingCategory(null)
-            }}
-            onSaved={(savedCategory) => {
-              const savedId = savedCategory?.id || savedCategory
-              const savedType = savedCategory?.type
-              const savedLabel = savedCategory?.label
+      <CategoryPicker
+        open={open && showCatPicker}
+        selected={category}
+        onSelect={v => set('category', v)}
+        onClose={() => { setShowCatPicker(false); handleAdvanceFocus() }}
+        categories={categoryOptions}
+        title={type === 'income' ? 'Income Source' : 'Expense Category'}
+        onCreateNew={() => {
+          setShowCatPicker(false)
+          setEditingCategory(null)
+          setShowCreateCat(true)
+        }}
+        onEditCustom={(customCategory) => {
+          setShowCatPicker(false)
+          setEditingCategory(customCategory)
+          setShowCreateCat(true)
+        }}
+        onDeleteCustom={handleDeleteCustomCategory}
+      />
+      <ModePicker
+        open={open && showModePicker}
+        selected={mode}
+        onSelect={v => set('mode', v)}
+        onClose={() => { setShowModePicker(false); handleAdvanceFocus() }}
+      />
+      <VehiclePicker
+        open={open && showVehPicker}
+        selected={vehicle}
+        onSelect={v => set('vehicle', v)}
+        onClose={() => { setShowVehPicker(false); handleAdvanceFocus() }}
+        vehicles={investmentOptions}
+        onCreateNew={() => {
+          setShowVehPicker(false)
+          setEditingCategory(null)
+          setShowCreateCat(true)
+        }}
+        onEditCustom={(customCategory) => {
+          setShowVehPicker(false)
+          setEditingCategory(customCategory)
+          setShowCreateCat(true)
+        }}
+        onDeleteCustom={handleDeleteCustomCategory}
+      />
+      <CreateCategorySheet
+        open={open && showCreateCat}
+        type={type}
+        existingCategory={editingCategory}
+        onClose={() => {
+          setShowCreateCat(false)
+          setEditingCategory(null)
+        }}
+        onSaved={(savedCategory) => {
+          const savedId = savedCategory?.id || savedCategory
+          const savedType = savedCategory?.type
+          const savedLabel = savedCategory?.label
 
-              if (!editingCategory) {
-                if (type === 'investment' && savedType === 'investment' && savedLabel) {
-                  set('vehicle', savedLabel)
-                  return
-                }
+          if (!editingCategory) {
+            if (type === 'investment' && savedType === 'investment' && savedLabel) {
+              set('vehicle', savedLabel)
+              return
+            }
 
-                if (type !== 'investment' && savedId && savedType === type) {
-                  set('category', savedId)
-                }
-                return
-              }
+            if (type !== 'investment' && savedId && savedType === type) {
+              set('category', savedId)
+            }
+            return
+          }
 
-              if (type === 'investment' && savedType === 'investment' && vehicle === editingCategory.label && savedLabel) {
-                set('vehicle', savedLabel)
-              }
-            }}
-          />
-        )}
-      </AnimatePresence>
+          if (type === 'investment' && savedType === 'investment' && vehicle === editingCategory.label && savedLabel) {
+            set('vehicle', savedLabel)
+          }
+        }}
+      />
     </>
   )
 }
 
-// ── Outer wrapper — controls the key for clean reducer resets ─────────────
+// ── Outer wrapper — preserves session while Sheet animates out, resets on next open ──
 export default function AddTransactionSheet({
   open, onClose,
   editTxn = null, duplicateTxn = null, initialType = 'expense',
 }) {
-  const sheetKey = open
-    ? editTxn ? `edit-${editTxn.id}`
-      : duplicateTxn ? `dup-${duplicateTxn.id}`
-        : '__add__'
-    : null
+  const activeKey = editTxn ? `edit-${editTxn.id}`
+    : duplicateTxn ? `dup-${duplicateTxn.id}`
+      : '__add__'
+
+  const [session, setSession] = useState({
+    prevOpen: open,
+    baseKey: activeKey,
+    key: open ? `${activeKey}-1` : null,
+    seq: open ? 1 : 0,
+    editTxn,
+    duplicateTxn,
+    initialType,
+  })
+
+  if (open !== session.prevOpen || (open && session.baseKey !== activeKey)) {
+    const opening = open && !session.prevOpen
+    const nextSeq = opening ? session.seq + 1 : session.seq
+    setSession({
+      prevOpen: open,
+      baseKey: activeKey,
+      key: open ? `${activeKey}-${nextSeq}` : session.key,
+      seq: nextSeq,
+      editTxn: open ? editTxn : session.editTxn,
+      duplicateTxn: open ? duplicateTxn : session.duplicateTxn,
+      initialType: open ? initialType : session.initialType,
+    })
+  }
+
+  if (!session.key) return null
 
   return (
-    <AnimatePresence>
-      {open && (
-        <AddTransactionSheetInner
-          key={sheetKey}
-          onClose={onClose}
-          editTxn={editTxn}
-          duplicateTxn={duplicateTxn}
-          initialType={initialType}
-        />
-      )}
-    </AnimatePresence>
+    <AddTransactionSheetInner
+      key={session.key}
+      open={open}
+      onClose={onClose}
+      editTxn={open ? editTxn : session.editTxn}
+      duplicateTxn={open ? duplicateTxn : session.duplicateTxn}
+      initialType={open ? initialType : session.initialType}
+    />
   )
 }

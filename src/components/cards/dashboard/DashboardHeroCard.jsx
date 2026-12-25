@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { motion } from 'framer-motion'
+import { LayoutGroup, motion } from 'framer-motion'
 import { fmt, fmtDate, splitFmtAmount } from '../../../lib/utils'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
@@ -109,41 +109,49 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           {heroMode === 'balance' ? 'Total balance' : `Safe to spend ${safeHorizonLabel}`.trim()}
         </p>
 
-        <div className="inline-flex items-center rounded-pill p-0.5"
-          style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}>
-          <button
-            type="button"
-            onClick={() => onSetHeroMode?.('balance')}
-            className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'balance' ? 'text-white' : 'text-white/90 hover:text-white'}`}
+        <LayoutGroup id="dashboard-hero-mode">
+          <div
+            className="inline-flex items-center rounded-pill p-0.5"
+            role="group"
+            aria-label="Hero amount mode"
+            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}
           >
-            {heroMode === 'balance' && (
-              <motion.span
-                layoutId="dashboard-hero-mode-pill"
-                aria-hidden="true"
-                className="absolute inset-0 rounded-pill"
-                style={{ background: 'rgba(255,255,255,0.22)' }}
-                transition={M3_SPRING_SNAPPY}
-              />
-            )}
-            <span className="relative z-10">Balance</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSetHeroMode?.('safe')}
-            className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'safe' ? 'text-white' : 'text-white/90 hover:text-white'}`}
-          >
-            {heroMode === 'safe' && (
-              <motion.span
-                layoutId="dashboard-hero-mode-pill"
-                aria-hidden="true"
-                className="absolute inset-0 rounded-pill"
-                style={{ background: 'rgba(255,255,255,0.22)' }}
-                transition={M3_SPRING_SNAPPY}
-              />
-            )}
-            <span className="relative z-10">Safe</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              aria-pressed={heroMode === 'balance'}
+              onClick={() => onSetHeroMode?.('balance')}
+              className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'balance' ? 'text-white' : 'text-white/90 hover:text-white'}`}
+            >
+              {heroMode === 'balance' && (
+                <motion.span
+                  layoutId="dashboard-hero-mode-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-pill"
+                  style={{ background: 'rgba(255,255,255,0.22)' }}
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">Balance</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={heroMode === 'safe'}
+              onClick={() => onSetHeroMode?.('safe')}
+              className={`relative h-6 px-2.5 rounded-pill text-[11px] font-semibold transition-colors ${heroMode === 'safe' ? 'text-white' : 'text-white/90 hover:text-white'}`}
+            >
+              {heroMode === 'safe' && (
+                <motion.span
+                  layoutId="dashboard-hero-mode-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-pill"
+                  style={{ background: 'rgba(255,255,255,0.22)' }}
+                  transition={M3_SPRING_SNAPPY}
+                />
+              )}
+              <span className="relative z-10">Safe</span>
+            </button>
+          </div>
+        </LayoutGroup>
       </div>
 
       {/* Main amount — large; paise rendered at 60% scale for premium hierarchy */}
@@ -239,7 +247,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           <span className="text-[11px] tracking-wide" style={{ color: C.heroLabel }}>
             Savings rate
           </span>
-          <span className="text-[12px] font-semibold" style={{ color: C.heroAccent }}>
+          <span className="text-[12px] font-semibold tabular-nums" style={{ color: C.heroAccent }}>
             {rateLabel}
           </span>
         </div>

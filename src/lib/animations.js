@@ -5,6 +5,9 @@
 // M3 Emphasized Decelerate (elements entering & settling cleanly)
 export const M3_EASE_DECELERATE = [0.05, 0.7, 0.1, 1.0]
 
+// M3 Emphasized Accelerate (elements exiting cleanly)
+export const M3_EASE_ACCELERATE = [0.3, 0.0, 0.8, 0.15]
+
 // Default timing for createFadeUp matching M3 Expressive CSS (.fade-up)
 const DUR_EXPRESSIVE_IN = 0.26
 
@@ -39,12 +42,14 @@ export function isSubRoute(pathname = '') {
 
 /**
  * Classifies route transition direction between two pathnames:
+ * - 'none' on initial cold load
  * - 'push' when navigating into a detail/sub-page
- * - 'pop' when returning from a sub-page to a main tab
- * - 'tab' for top-level tab switches and initial entry
+ * - 'pop' when returning from a sub-page to a main tab or browser back
+ * - 'tab' for top-level tab switches
  */
-export function classifyRouteTransition(prevPathname, nextPathname) {
-  if (!prevPathname || prevPathname === nextPathname) return 'tab'
+export function classifyRouteTransition(prevPathname, nextPathname, navType = 'PUSH') {
+  if (!prevPathname || prevPathname === nextPathname) return 'none'
+  if (navType === 'POP') return 'pop'
   const fromSub = isSubRoute(prevPathname)
   const toSub = isSubRoute(nextPathname)
   if (!fromSub && toSub) return 'push'

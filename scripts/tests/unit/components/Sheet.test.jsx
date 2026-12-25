@@ -11,6 +11,7 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }) => <>{children}</>,
   useDragControls: () => ({ start: vi.fn() }),
+  useReducedMotion: () => false,
 }))
 
 vi.mock('../../../../src/hooks/useOverlayFocusTrap', () => ({

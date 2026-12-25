@@ -189,11 +189,11 @@ export default function TransactionFilterBar({
       setShowPaymentModes(false)
     }
 
-    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('pointerdown', handlePointerDown)
     document.addEventListener('keydown', handleEscape)
 
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleEscape)
     }
   }, [showCats, showPaymentModes])
@@ -226,7 +226,9 @@ export default function TransactionFilterBar({
                   <span className="text-[11px] opacity-60 font-medium tabular-nums">· {total} records</span>
                 )}
                 <button
+                  type="button"
                   onClick={clearLinkedFilters}
+                  aria-label="Clear linked filter"
                   className="ml-0.5 p-0.5 hover:bg-brand/10 rounded-full transition-colors flex items-center justify-center"
                   title="Clear linked filter"
                 >
@@ -427,9 +429,10 @@ export default function TransactionFilterBar({
 
         </FilterRow>
 
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {showCats && (
             <motion.div
+              key="txn-category-filter-panel"
               id="txn-category-filter-panel"
               ref={categoryPanelRef}
               initial={{ opacity: 0, y: -8, scale: 0.985 }}
@@ -455,6 +458,7 @@ export default function TransactionFilterBar({
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={catFilter === cat.id}
                     onClick={() => {
                       handleCatFilter(catFilter === cat.id ? '' : cat.id)
                       setShowCats(false)
@@ -489,6 +493,7 @@ export default function TransactionFilterBar({
 
           {showPaymentModes && (
             <motion.div
+              key="txn-payment-filter-panel"
               id="txn-payment-filter-panel"
               ref={paymentPanelRef}
               initial={{ opacity: 0, y: -8, scale: 0.985 }}
@@ -501,6 +506,7 @@ export default function TransactionFilterBar({
                 <button
                   key={mode.id}
                   type="button"
+                  aria-pressed={paymentModeFilter === mode.id}
                   onClick={() => {
                     handlePaymentModeFilter(paymentModeFilter === mode.id ? '' : mode.id)
                     setShowPaymentModes(false)
