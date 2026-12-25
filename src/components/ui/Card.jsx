@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import MuiCard from '@mui/material/Card'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 
 const VARIANT_SX = {
   elevated: {
@@ -95,11 +96,7 @@ export default function Card({
         }}
         whileHover={shouldReduceMotion ? undefined : { scale: 1.01 }}
         whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-        transition={{
-          type: 'spring',
-          stiffness: 450,
-          damping: 32,
-        }}
+        transition={M3_SPRING_SNAPPY}
         style={{
           ...parentStyle,
           borderRadius: baseRadius,

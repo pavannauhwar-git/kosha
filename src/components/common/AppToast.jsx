@@ -12,6 +12,7 @@ export default function AppToast({ message, onDismiss, action, actionLabel }) {
       <AnimatePresence>
         {message && (
           <motion.div
+            key="app-toast"
             initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.96 }}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import Sheet from './Sheet'
 import Button from './Button'
@@ -88,18 +88,12 @@ export default function PixelDatePicker({
   const [open, setOpen] = useState(false)
   const [viewDate, setViewDate] = useState(() => selectedDate || new Date())
   const [monthDir, setMonthDir] = useState(1)
+  const shouldReduceMotion = useReducedMotion()
 
   const monthGrid = useMemo(() => buildMonthGrid(viewDate), [viewDate])
   const monthKey = `${viewDate.getFullYear()}-${viewDate.getMonth()}`
   // Read on every render so a picker left mounted past midnight moves on.
   const today = startOfToday()
-
-  useEffect(() => {
-    if (open) {
-      setMonthDir(1)
-      setViewDate(selectedDate || new Date())
-    }
-  }, [open, selectedDate])
 
   useEffect(() => {
     if (!open) return
@@ -179,7 +173,11 @@ export default function PixelDatePicker({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setMonthDir(1)
+          setViewDate(selectedDate || new Date())
+          setOpen(true)
+        }}
         className={[
           'min-w-[122px] shrink-0 text-[15px] bg-transparent outline-none text-right',
           selectedDate ? 'text-ink-3' : 'text-ink-4',
@@ -205,22 +203,25 @@ export default function PixelDatePicker({
                 setMonthDir(-1)
                 setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1, 12))
               }}
-              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97]"
+              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.95]"
               aria-label="Previous month"
             >
               <CaretLeft size={16} />
             </button>
 
-            <div className="flex-1 overflow-x-clip text-center">
-              <motion.p
-                key={`month-label-${monthKey}`}
-                initial={{ opacity: 0, x: monthDir * 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={M3_SPRING_SNAPPY}
-                className="text-[15px] font-semibold text-ink tracking-tight"
-              >
-                {MONTH_FORMATTER.format(viewDate)}
-              </motion.p>
+            <div className="relative flex-1 overflow-x-clip text-center">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.p
+                  key={`month-label-${monthKey}`}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * -12 }}
+                  transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SNAPPY}
+                  className="text-[15px] font-semibold text-ink tracking-tight"
+                >
+                  {MONTH_FORMATTER.format(viewDate)}
+                </motion.p>
+              </AnimatePresence>
             </div>
 
             <button
@@ -229,7 +230,7 @@ export default function PixelDatePicker({
                 setMonthDir(1)
                 setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))
               }}
-              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97]"
+              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.95]"
               aria-label="Next month"
             >
               <CaretRight size={16} />
@@ -244,14 +245,16 @@ export default function PixelDatePicker({
             ))}
           </div>
 
-          <div className="overflow-x-clip">
-            <motion.div
-              key={`month-grid-${monthKey}`}
-              initial={{ opacity: 0, x: monthDir * 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={M3_SPRING_SNAPPY}
-              className="grid grid-cols-7 gap-1.5"
-            >
+          <div className="relative overflow-x-clip">
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.div
+                key={`month-grid-${monthKey}`}
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * -24 }}
+                transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SNAPPY}
+                className="grid grid-cols-7 gap-1.5"
+              >
             {monthGrid.map((day) => {
               const isSelected = isSameDay(day.date, selectedDate)
               const isToday = isSameDay(day.date, today)
@@ -270,7 +273,7 @@ export default function PixelDatePicker({
                     setOpen(false)
                   }}
                   className={[
-                    'h-9 rounded-full text-[12px] font-semibold transition-[transform,background-color] duration-150 will-change-transform active:scale-[0.94]',
+                    'h-9 rounded-full text-[12px] font-semibold transition-[transform,background-color] duration-150 active:scale-[0.94]',
                     isSelected
                       ? 'bg-brand text-brand-on shadow-[0_4px_10px_rgba(var(--ds-primary-rgb),0.26)]'
                       : day.inMonth
@@ -285,7 +288,8 @@ export default function PixelDatePicker({
                 </button>
               )
             })}
-            </motion.div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="flex items-center justify-end gap-2 mt-4">

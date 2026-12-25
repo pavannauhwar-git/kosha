@@ -19,18 +19,19 @@ describe('animations route transition classification', () => {
     expect(isSubRoute('/splitwise')).toBe(false)
   })
 
-  it('classifies initial load and top-level tab switches as tab', () => {
-    expect(classifyRouteTransition(null, '/')).toBe('tab')
-    expect(classifyRouteTransition('/', '/')).toBe('tab')
+  it('returns none on initial load and same-path navigation, and tab on top-level switches', () => {
+    expect(classifyRouteTransition(null, '/')).toBe('none')
+    expect(classifyRouteTransition('/', '/')).toBe('none')
     expect(classifyRouteTransition('/', '/transactions')).toBe('tab')
     expect(classifyRouteTransition('/transactions', '/monthly')).toBe('tab')
     expect(classifyRouteTransition('/obligations', '/splitwise')).toBe('tab')
   })
 
-  it('classifies entering a sub-page as push and returning as pop', () => {
+  it('classifies entering a sub-page as push, returning as pop, and browser POP as pop', () => {
     expect(classifyRouteTransition('/obligations', '/bills')).toBe('push')
     expect(classifyRouteTransition('/', '/settings')).toBe('push')
     expect(classifyRouteTransition('/settings', '/about')).toBe('push')
+    expect(classifyRouteTransition('/settings', '/about', 'POP')).toBe('pop')
 
     expect(classifyRouteTransition('/bills', '/obligations')).toBe('pop')
     expect(classifyRouteTransition('/settings', '/')).toBe('pop')

@@ -87,6 +87,7 @@ export default function Transactions() {
     handleAutoNudgeDone,
   } = useSwipeHint()
   const [showCreateCategory, setShowCreateCategory] = useState(false)
+  const [createCategoryMounted, setCreateCategoryMounted] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const activeWalletUserId = useActiveWallet()
   const isViewingPartner = !!activeWalletUserId && activeWalletUserId !== getAuthUserId()
@@ -933,7 +934,10 @@ export default function Transactions() {
             paymentModeFilter={paymentModeFilter}
             handlePaymentModeFilter={handlePaymentModeFilter}
             getPaymentModeLabel={getPaymentModeLabel}
-            setShowCreateCategory={isViewingPartner ? undefined : setShowCreateCategory}
+            setShowCreateCategory={isViewingPartner ? undefined : (open) => {
+              if (open) setCreateCategoryMounted(true)
+              setShowCreateCategory(open)
+            }}
             filterCategories={filterCategories}
           />
           </div>
@@ -1029,8 +1033,8 @@ export default function Transactions() {
                     ref={(node) => measureTimelineRow(groupIndex, node)}
                     className={spacingClass}
                   >
-                    <div className="list-card overflow-hidden">
-                      <div className="flex items-center justify-between px-5 py-3 border-b border-kosha-border bg-kosha-card-header sticky top-0 z-10">
+                    <div className="list-card overflow-clip">
+                      <div className="flex items-center justify-between px-5 py-3 border-b border-kosha-border bg-kosha-card-header rounded-t-card sticky top-0 z-10">
                         <span className="text-caption font-semibold text-ink-3 uppercase tracking-wide">
                           {dateLabel(dateKey)}
                         </span>
@@ -1289,8 +1293,9 @@ export default function Transactions() {
         />
       )}
 
-      {showCreateCategory && !isViewingPartner && (
+      {!isViewingPartner && createCategoryMounted && (
         <CreateCategorySheet
+          open={showCreateCategory}
           type={typeFilter === 'all' ? 'expense' : typeFilter}
           onClose={() => setShowCreateCategory(false)}
           onSaved={(saved) => {
