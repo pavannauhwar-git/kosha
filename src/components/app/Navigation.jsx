@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { LayoutGroup, motion } from 'framer-motion'
 import { House, List, CalendarDots, ChartBar, Receipt, UsersThree } from '@phosphor-icons/react'
 import { useAuth } from '../../context/AuthContext'
 import { useActiveWallet } from '../../lib/walletStore'
@@ -276,7 +276,8 @@ export function BottomNav() {
         ...(loading ? { transition: 'none' } : {}),
       }}
     >
-      <nav className="nav-float" aria-label="Main navigation">
+      <LayoutGroup id="bottom-nav">
+        <nav className="nav-float" aria-label="Main navigation">
         {NAV.map((item, i) => {
           const isActive = i === active
           return (
@@ -310,6 +311,7 @@ export function BottomNav() {
                 {isActive && (
                   <motion.div
                     layoutId="nav-pill"
+                    layout="position"
                     className="nav-icon-bg"
                     initial={false}
                     transition={{
@@ -355,7 +357,8 @@ export function BottomNav() {
             </button>
           )
         })}
-      </nav>
+        </nav>
+      </LayoutGroup>
     </div>
   )
 }

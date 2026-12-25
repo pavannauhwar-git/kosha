@@ -983,7 +983,7 @@ a,
   }
 
   .chip-control:active {
-    transform: scale(0.92);
+    transform: scale(0.95);
     transition:
       transform 80ms var(--ds-ease-standard),
       background-color 80ms var(--ds-ease-standard);
@@ -1910,12 +1910,6 @@ a,
   /* Cards as buttons — press-down scale on touch */
   button.card:active {
     transform: scale(0.987);
-    transition: transform 80ms cubic-bezier(0.2, 0, 0, 1);
-  }
-
-  /* Chip controls — quick press feedback */
-  .chip-control:active {
-    transform: scale(0.96);
     transition: transform 80ms cubic-bezier(0.2, 0, 0, 1);
   }
 }
