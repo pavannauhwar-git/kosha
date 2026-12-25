@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useNavigate } from 'react-router-dom'
 import { useMonthSummary, useTransactions, useMonthExpenseDailyTotals } from '../hooks/useTransactions'
@@ -520,22 +520,31 @@ export default function Monthly() {
         }}
       />
 
+      <AnimatePresence mode="wait" initial={false}>
       {loading ? (
-        <SkeletonLayout
-          sections={[
-            { type: 'block', height: 'h-[260px]' },
-            { type: 'block', height: 'h-[220px]' },
-            { type: 'block', height: 'h-[180px]' },
-          ]}
-        />
+        <motion.div
+          key="monthly-loading"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+        >
+          <SkeletonLayout
+            sections={[
+              { type: 'block', height: 'h-[260px]' },
+              { type: 'block', height: 'h-[220px]' },
+              { type: 'block', height: 'h-[180px]' },
+            ]}
+          />
+        </motion.div>
       ) : (
-        <div className="page-stack overflow-x-clip">
         <motion.div
           key={`${year}-${month}`}
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
           transition={M3_SPRING_SNAPPY}
-          className="flex flex-col gap-3 md:gap-4"
+          className="page-stack overflow-x-clip"
         >
           {monthError && !data ? (
             <LoadErrorCard title="Couldn’t load this month" onRetry={refetchMonth} />
@@ -806,8 +815,8 @@ export default function Monthly() {
           </>
           )}
         </motion.div>
-        </div>
       )}
+      </AnimatePresence>
 
       <BudgetSheet
         open={showBudgetSheet}

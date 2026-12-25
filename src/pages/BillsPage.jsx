@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { House, Plus } from '@phosphor-icons/react'
 import Bills from '../components/obligations/Bills'
@@ -12,6 +12,11 @@ export default function BillsPage() {
   const activeWalletUserId = useActiveWallet()
   const isViewingPartner = !!activeWalletUserId && activeWalletUserId !== getAuthUserId()
   const [showAdd, setShowAdd] = useState(false)
+  const lastFabPointerUpRef = useRef(0)
+
+  const openAdd = () => {
+    setShowAdd(true)
+  }
 
   return (
     <PageBackHeaderPage
@@ -22,7 +27,7 @@ export default function BillsPage() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-9 h-9 rounded-full flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
+          className="w-9 h-9 rounded-full flex items-center justify-center bg-kosha-surface-2 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to home"
         >
           <House size={16} className="text-ink-2" />
@@ -46,7 +51,15 @@ export default function BillsPage() {
           type="button"
           className="fab"
           aria-label="Add bill"
-          onClick={() => setShowAdd(true)}
+          onPointerUp={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            lastFabPointerUpRef.current = Date.now()
+            openAdd()
+          }}
+          onClick={() => {
+            if (Date.now() - lastFabPointerUpRef.current < 700) return
+            openAdd()
+          }}
         >
           <Plus size={24} className="text-brand-on" />
         </button>

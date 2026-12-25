@@ -309,7 +309,7 @@ export default function Guide() {
           type="button"
           onClick={() => navigate('/')}
           aria-label="Go to dashboard"
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
         >
           <House size={16} className="text-ink-2" />
         </button>
@@ -547,7 +547,7 @@ export default function Guide() {
                   type="button"
                   disabled={selectedIndex <= 0}
                   onClick={() => moveFeature(-1)}
-                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-warning-bg hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-warning-text font-semibold text-[13px] transition-all w-full"
+                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-warning-bg hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-warning-text font-semibold text-[13px] transition-[transform,opacity] duration-150 w-full"
                 >
                   <ArrowLeft size={14} />
                   <span>Prev</span>
@@ -556,7 +556,7 @@ export default function Guide() {
                   type="button"
                   disabled={selectedIndex >= navigationPool.length - 1}
                   onClick={() => moveFeature(1)}
-                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-brand hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-brand-on font-semibold text-[13px] transition-all w-full shadow-sm"
+                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-brand hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-brand-on font-semibold text-[13px] transition-[transform,opacity] duration-150 w-full shadow-sm"
                 >
                   <span>Next</span>
                   <ArrowRight size={14} />
@@ -618,7 +618,7 @@ export default function Guide() {
                 closeFeatureDetail()
                 navigate(route)
               }}
-              className="flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-brand hover:opacity-95 active:scale-[0.98] text-brand-on font-semibold text-[14px] transition-all w-full shadow-sm"
+              className="flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-brand hover:opacity-95 active:scale-[0.98] text-brand-on font-semibold text-[14px] transition-[transform,opacity] duration-150 w-full shadow-sm"
             >
               <span>Open {selectedFeature.title}</span>
               <ArrowRight size={14} />

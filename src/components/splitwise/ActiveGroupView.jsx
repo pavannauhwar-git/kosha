@@ -1,7 +1,8 @@
 import { Trash, Receipt, ArrowsLeftRight } from '@phosphor-icons/react'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { motion } from 'framer-motion'
 import Button from '../ui/Button'
+import Sheet from '../ui/Sheet'
 import SecureAvatar from '../ui/SecureAvatar'
 import { memberRole as getMemberRole } from '../../lib/tripMembers'
 import { M3_EASE_DECELERATE } from '../../lib/animations'
@@ -48,6 +49,21 @@ const ActiveGroupView = memo(function ActiveGroupView({
   round2,
   txnsBottomPadding,
 }) {
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+
+  const openDeleteConfirm = (kind, id) => {
+    setPendingDelete({ kind, id })
+    setDeleteDialogOpen(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete || saving) return
+    const target = pendingDelete
+    setDeleteDialogOpen(false)
+    if (target.kind === 'expense') await handleDeleteExpense(target.id)
+    else await handleDeleteSettlement(target.id)
+  }
   return (
     <div className="flex flex-col gap-3 md:gap-4">
       <div className="relative overflow-hidden rounded-card">
@@ -351,7 +367,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => { if (window.confirm('Delete this expense from the group? It is also removed from your own transactions. Other members keep their entry, with a note that you deleted it.')) void handleDeleteExpense(t.id) }}
+                                  onClick={() => openDeleteConfirm('expense', t.id)}
                                   className="text-[11px] font-semibold text-danger/80 hover:text-danger"
                                   disabled={!!saving}
                                 >
@@ -393,7 +409,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => { if (window.confirm('Delete this settlement from the group? It is also removed from your own transactions. The other person keeps their entry, with a note that you deleted it.')) void handleDeleteSettlement(t.id) }}
+                                  onClick={() => openDeleteConfirm('settlement', t.id)}
                                   className="text-[11px] font-semibold text-danger/80 hover:text-danger"
                                   disabled={!!saving}
                                 >
@@ -413,6 +429,29 @@ const ActiveGroupView = memo(function ActiveGroupView({
           </div>
         )}
       </div>
+
+      <Sheet
+        open={deleteDialogOpen}
+        onClose={() => { if (!saving) setDeleteDialogOpen(false) }}
+        variant="center"
+        title={pendingDelete?.kind === 'settlement' ? 'Delete settlement?' : 'Delete expense?'}
+        dismissOnBackdrop={!saving}
+        showClose={!saving}
+      >
+        <p className="text-[13px] text-ink-2 leading-relaxed mb-5">
+          {pendingDelete?.kind === 'settlement'
+            ? 'Delete this settlement from the group? It is also removed from your own transactions. The other person keeps their entry, with a note that you deleted it.'
+            : 'Delete this expense from the group? It is also removed from your own transactions. Other members keep their entry, with a note that you deleted it.'}
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setDeleteDialogOpen(false)} disabled={!!saving}>
+            Cancel
+          </Button>
+          <Button type="button" variant="danger" size="sm" onClick={() => { void handleConfirmDelete() }} loading={!!saving}>
+            Delete
+          </Button>
+        </div>
+      </Sheet>
     </div>
   )
 })

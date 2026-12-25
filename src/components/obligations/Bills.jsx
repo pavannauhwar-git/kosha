@@ -619,16 +619,6 @@ export default function Bills({
               Export CSV
             </Button>
           )}
-          {embedded && !isViewingPartner && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus size={14} />}
-              onClick={() => setShowAdd(true)}
-            >
-              Add
-            </Button>
-          )}
         </div>
       </div>
 
@@ -774,13 +764,14 @@ export default function Bills({
                 <p className="text-[14px] font-semibold text-ink">Bills setup tip</p>
                 <p className="text-[12px] text-ink-3 mt-0.5 leading-relaxed">Mark recurring bills properly to keep due alerts and auto-generation accurate.</p>
                 <button
+                  type="button"
                   onClick={() => navigate('/guide')}
                   className="text-[12px] font-semibold text-brand mt-2 inline-flex items-center gap-1"
                 >
                   Open guide <ArrowRight size={12} />
                 </button>
               </div>
-              <button onClick={dismissGuideHint} className="text-ink-4 hover:text-ink-2 transition-colors shrink-0" aria-label="Dismiss bills hint">
+              <button type="button" onClick={dismissGuideHint} className="text-ink-4 hover:text-ink-2 transition-colors shrink-0" aria-label="Dismiss bills hint">
                 <X size={14} />
               </button>
             </div>
@@ -907,8 +898,8 @@ export default function Bills({
                                 <p className="text-[13px] font-semibold text-ink truncate flex-1">
                                   {bill.description}
                                 </p>
-                                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-pill bg-income-bg text-income-text border border-income-border shrink-0">
-                                  Paid ✓
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-pill bg-income-bg text-income-text border border-income-border shrink-0">
+                                  Paid <Check size={10} weight="bold" />
                                 </span>
                               </div>
 
@@ -926,6 +917,7 @@ export default function Bills({
                               {/* View history link */}
                               {bill.linked_transaction_id && (
                                 <button
+                                  type="button"
                                   onClick={() => navigate(`/transactions?linked_bill=${bill.id}&focus=${bill.linked_transaction_id}`)}
                                   className="flex items-center gap-1 text-[11px] font-semibold text-brand active:opacity-60 transition-opacity w-fit"
                                 >
@@ -974,6 +966,7 @@ export default function Bills({
                             {tab === 'paid' && (
                               <div className="relative" ref={overflowBillId === bill.id ? overflowBillRef : null}>
                                 <button
+                                  type="button"
                                   onClick={() => setOverflowBillId(overflowBillId === bill.id ? null : bill.id)}
                                   disabled={!!payingId || !!deletingId || !!undoingId || !!bill.__optimistic}
                                   className="w-8 h-8 flex items-center justify-center rounded-full text-ink-3 active:bg-kosha-surface-2 transition-colors disabled:opacity-40"
@@ -986,6 +979,7 @@ export default function Bills({
                                 {overflowBillId === bill.id && (
                                   <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
                                     <button
+                                      type="button"
                                       onClick={() => { setOverflowBillId(null); handleUndoPayment(bill) }}
                                       disabled={!!undoingId}
                                       className="w-full flex items-start gap-2.5 px-3.5 py-3 text-left border-b border-kosha-border active:bg-kosha-surface-2 transition-colors disabled:opacity-50"
@@ -999,6 +993,7 @@ export default function Bills({
                                       </div>
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={() => { setOverflowBillId(null); handleDelete(bill.id) }}
                                       className="w-full flex items-start gap-2.5 px-3.5 py-3 text-left active:bg-kosha-surface-2 transition-colors"
                                     >
@@ -1090,7 +1085,7 @@ export default function Bills({
                         type="button"
                         disabled={isSaving}
                         onClick={() => setForm(f => ({ ...f, payment_mode: m.id }))}
-                        className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-all disabled:opacity-50
+                        className={`px-3 py-1.5 rounded-pill text-xs font-semibold border capitalize transition-[background-color,border-color,color] duration-150 disabled:opacity-50
                           ${form.payment_mode === m.id
                             ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
@@ -1218,7 +1213,7 @@ export default function Bills({
                         onClick={() => setPayMode(m.id)}
                         disabled={!!payingId}
                         aria-pressed={payMode === m.id}
-                        className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-all
+                        className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-[background-color,border-color,color] duration-150
                           ${payMode === m.id
                             ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}

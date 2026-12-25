@@ -11,6 +11,7 @@ import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import SecureAvatar from '../components/ui/SecureAvatar'
+import Sheet from '../components/ui/Sheet'
 import Switch from '../components/ui/Switch'
 import {
   getReminderPrefs,
@@ -105,6 +106,8 @@ export default function Settings() {
   const [revokingId, setRevokingId] = useState('')
   const [unlinkingId, setUnlinkingId] = useState('')
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const [pendingConfirm, setPendingConfirm] = useState(null)
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -306,7 +309,12 @@ export default function Settings() {
 
   async function handleUnlinkPartner(partnerId) {
     if (!partnerId || unlinkingId) return
-    if (!confirm('Are you sure you want to unlink this wallet? You will no longer be able to access their data.')) return
+    setPendingConfirm({ kind: 'unlink', partnerId })
+    setConfirmDialogOpen(true)
+  }
+
+  async function executeUnlinkPartner(partnerId) {
+    if (!partnerId || unlinkingId) return
     setUnlinkingId(partnerId)
     setWalletError('')
     try {
@@ -317,14 +325,25 @@ export default function Settings() {
       setWalletError(error?.message || 'Could not unlink wallet.')
     } finally {
       setUnlinkingId('')
+      setConfirmDialogOpen(false)
     }
   }
 
   async function handleRevokeInvite(invite) {
     const inviteId = invite?.id
     if (!inviteId || revokingId) return
+    if (invite.used_by) {
+      setPendingConfirm({ kind: 'revoke', invite })
+      setConfirmDialogOpen(true)
+      return
+    }
+    await executeRevokeInvite(invite)
+  }
+
+  async function executeRevokeInvite(invite) {
+    const inviteId = invite?.id
+    if (!inviteId || revokingId) return
     const partnerId = invite.used_by || null
-    if (partnerId && !confirm('Remove this invite and unlink the wallet? You will no longer see each other’s transactions.')) return
     setRevokingId(inviteId)
     setWalletError('')
     try {
@@ -338,6 +357,7 @@ export default function Settings() {
       setWalletError(error?.message || 'Could not revoke invite link.')
     } finally {
       setRevokingId('')
+      setConfirmDialogOpen(false)
     }
   }
 
@@ -960,6 +980,39 @@ export default function Settings() {
         displayName={displayName}
         initial={initial}
       />
+
+      <Sheet
+        open={confirmDialogOpen}
+        onClose={() => { if (!unlinkingId && !revokingId) setConfirmDialogOpen(false) }}
+        variant="center"
+        title={pendingConfirm?.kind === 'revoke' ? 'Remove invite & unlink?' : 'Unlink wallet?'}
+        dismissOnBackdrop={!unlinkingId && !revokingId}
+        showClose={!unlinkingId && !revokingId}
+      >
+        <p className="text-[13px] text-ink-2 leading-relaxed mb-5">
+          {pendingConfirm?.kind === 'revoke'
+            ? 'Remove this invite and unlink the wallet? You will no longer see each other’s transactions.'
+            : 'Are you sure you want to unlink this wallet? You will no longer be able to access their data.'}
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmDialogOpen(false)} disabled={!!unlinkingId || !!revokingId}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            loading={!!unlinkingId || !!revokingId}
+            onClick={() => {
+              if (!pendingConfirm) return
+              if (pendingConfirm.kind === 'revoke') void executeRevokeInvite(pendingConfirm.invite)
+              else void executeUnlinkPartner(pendingConfirm.partnerId)
+            }}
+          >
+            {pendingConfirm?.kind === 'revoke' ? 'Remove' : 'Unlink'}
+          </Button>
+        </div>
+      </Sheet>
     </PageBackHeaderPage>
   )
 }

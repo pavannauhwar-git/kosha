@@ -746,16 +746,6 @@ export default function Loans({
               Export CSV
             </Button>
           )}
-          {embedded && !isViewingPartner && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus size={14} />}
-              onClick={() => setShowAdd(true)}
-            >
-              Add
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1080,12 +1070,13 @@ export default function Loans({
                             <p className="text-[13px] font-semibold text-ink truncate flex-1">
                               {loan.counterparty}
                             </p>
-                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-pill bg-income-bg text-income-text border border-income-border shrink-0">
-                              Settled ✓
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-pill bg-income-bg text-income-text border border-income-border shrink-0">
+                              Settled <Check size={10} weight="bold" />
                             </span>
                             {!isViewingPartner && (
                               <div className="relative shrink-0" ref={overflowLoanId === loan.id ? overflowLoanRef : null}>
                                 <button
+                                  type="button"
                                   onClick={() => setOverflowLoanId(overflowLoanId === loan.id ? null : loan.id)}
                                   disabled={isOptimistic}
                                   className="w-7 h-7 flex items-center justify-center rounded-full text-ink-3 active:bg-kosha-surface-2 transition-colors disabled:opacity-40"
@@ -1096,6 +1087,7 @@ export default function Loans({
                                 {overflowLoanId === loan.id && (
                                   <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
                                     <button
+                                      type="button"
                                       onClick={() => { setOverflowLoanId(null); handleDelete(loan.id) }}
                                       className="w-full flex items-start gap-2.5 px-3.5 py-3 text-left active:bg-kosha-surface-2 transition-colors"
                                     >
@@ -1143,6 +1135,7 @@ export default function Loans({
 
                           {/* View history link */}
                           <button
+                            type="button"
                             onClick={() => navigate(`/transactions?linked_loan=${loan.id}`)}
                             className="flex items-center gap-1 text-[11px] font-semibold text-brand active:opacity-60 transition-opacity w-fit"
                           >
@@ -1246,7 +1239,7 @@ export default function Loans({
                         onClick={() => setPayAmount(String(o.value))}
                         className="px-3 py-1.5 rounded-pill text-xs font-semibold border
                                    bg-kosha-surface text-ink-2 border-kosha-border disabled:opacity-50
-                                   active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
+                                   active:scale-[0.97] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                       >
                         {o.label} ({fmt(Number(o.value))})
                       </button>
@@ -1264,7 +1257,7 @@ export default function Loans({
                         onClick={() => setPayMode(m.id)}
                         disabled={isPaySaving}
                         aria-pressed={payMode === m.id}
-                        className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-all
+                        className={`min-h-[36px] px-3 py-1.5 rounded-pill text-xs font-semibold border transition-[background-color,border-color,color] duration-150
                           ${payMode === m.id
                             ? 'bg-brand-container text-on-brand-container border-brand/20'
                             : 'bg-kosha-surface text-ink-2 border-kosha-border'}`}
@@ -1310,7 +1303,7 @@ export default function Loans({
                     type="button"
                     disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'given' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97] disabled:opacity-50
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'given'
                         ? 'bg-income-bg text-income-text border-income-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -1321,7 +1314,7 @@ export default function Loans({
                     type="button"
                     disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'taken' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform active:scale-[0.97] disabled:opacity-50
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'taken'
                         ? 'bg-expense-bg text-expense-text border-expense-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
