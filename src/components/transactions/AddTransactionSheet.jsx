@@ -28,7 +28,7 @@ import { sanitizeAmountInput, validateAmount } from '../../lib/validateAmount.js
 import FormField from '../ui/FormField'
 
 
-import { todayStr } from '../../lib/utils'
+import { fmtDate, todayStr } from '../../lib/utils'
 import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { nextRecurringDate, nextRecurringDateAfter, RECURRENCE_OPTIONS } from '../../lib/recurrence'
 import { hapticSuccess, hapticError, hapticSelection } from '../../lib/haptics'
@@ -829,6 +829,13 @@ function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType 
 
       hapticSuccess()
       setShowSuccess(true)
+      if (date > todayStr()) {
+        const [y, m] = String(date).split('-').map(Number)
+        const monthLabel = y && m
+          ? new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+          : fmtDate(date)
+        pushToast(`Saved for ${fmtDate(date)} — included in Total balance, counted in ${monthLabel} totals.`, { duration: 4200 })
+      }
       draftIdRef.current = null
       setSafeTimeout(() => {
         onClose()

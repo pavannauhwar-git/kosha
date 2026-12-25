@@ -22,6 +22,7 @@ export const DATE_PRESETS = [
   { id: '7d', label: 'Last 7d' },
   { id: 'month', label: 'This month' },
   { id: 'prev-month', label: 'Last month' },
+  { id: 'upcoming', label: 'Upcoming' },
   { id: 'custom-month', label: 'Specific month' },
 ]
 
@@ -30,20 +31,6 @@ export const TYPE_CHIP = {
   expense: 'bg-expense-bg text-expense-text border-expense-border',
   income: 'bg-income-bg text-income-text border-income-border',
   investment: 'bg-invest-bg text-invest-text border-invest-border',
-}
-
-const TYPE_CHIP_TEXT = {
-  all: 'text-brand-on border-brand',
-  expense: 'text-expense-text border-expense-border',
-  income: 'text-income-text border-income-border',
-  investment: 'text-invest-text border-invest-border',
-}
-
-const TYPE_CHIP_PILL = {
-  all: 'bg-brand',
-  expense: 'bg-expense-bg',
-  income: 'bg-income-bg',
-  investment: 'bg-invest-bg',
 }
 
 export default function TransactionFilterBar({
@@ -206,20 +193,12 @@ export default function TransactionFilterBar({
               key={preset.id}
               type="button"
               onClick={() => handleDatePreset(preset.id)}
-              className={`chip-control chip-control-sm relative ${datePreset === preset.id
-                ? 'text-brand-on border-brand'
+              className={`chip-control chip-control-sm transition-[background-color,border-color,color] duration-150 ${datePreset === preset.id
+                ? 'bg-brand text-brand-on border-brand'
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'
                 }`}
             >
-              {datePreset === preset.id && (
-                <motion.span
-                  layoutId="txn-date-preset-pill"
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-pill bg-brand"
-                  transition={M3_SPRING_SNAPPY}
-                />
-              )}
-              <span className="relative z-10">{preset.label}</span>
+              {preset.label}
             </button>
           ))}
         </FilterRow>
@@ -286,19 +265,11 @@ export default function TransactionFilterBar({
               key={t.id}
               type="button"
               onClick={() => handleTypeFilter(t.id)}
-              className={`chip-control chip-control-sm relative ${typeFilter === t.id
-                ? TYPE_CHIP_TEXT[t.id]
+              className={`chip-control chip-control-sm transition-[background-color,border-color,color] duration-150 ${typeFilter === t.id
+                ? TYPE_CHIP[t.id]
                 : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'}`}
             >
-              {typeFilter === t.id && (
-                <motion.span
-                  layoutId="txn-type-filter-pill"
-                  aria-hidden="true"
-                  className={`absolute inset-0 rounded-pill ${TYPE_CHIP_PILL[t.id]}`}
-                  transition={M3_SPRING_SNAPPY}
-                />
-              )}
-              <span className="relative z-10">{t.label}</span>
+              {t.label}
             </button>
           ))}
 

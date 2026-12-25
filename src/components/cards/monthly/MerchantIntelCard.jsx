@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { repeatMerchants } from '../../../lib/merchants'
 import Button from '../../ui/Button'
@@ -11,6 +11,7 @@ function capitalize(str) {
 }
 
 export default memo(function MerchantIntelCard({ txnRows = [], onReviewExpenses, onReviewMerchant }) {
+  const shouldReduceMotion = useReducedMotion()
   const analysis = useMemo(() => {
     const { repeats, merchants: allMerchants, totalExpense } = repeatMerchants(txnRows)
     if (repeats.length === 0) return null
@@ -114,7 +115,7 @@ export default memo(function MerchantIntelCard({ txnRows = [], onReviewExpenses,
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-ink-3">
+            <div className="flex items-center gap-3 text-[11px] text-ink-3 tabular-nums">
               <span>{m.count} transactions</span>
               <span>·</span>
               <span>Avg {fmt(m.avgTicket)}</span>
@@ -124,9 +125,9 @@ export default memo(function MerchantIntelCard({ txnRows = [], onReviewExpenses,
 
             <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden mt-1.5">
               <motion.div
-                initial={{ scaleX: 0 }}
+                initial={shouldReduceMotion ? false : { scaleX: 0 }}
                 animate={{ scaleX: Math.max(0.05, Math.min(1, m.sharePct / 100)) }}
-                transition={{ duration: 0.5, ease: M3_EASE_DECELERATE }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.5, ease: M3_EASE_DECELERATE }}
                 className="h-full w-full origin-left rounded-pill bg-expense-text will-change-transform"
               />
             </div>

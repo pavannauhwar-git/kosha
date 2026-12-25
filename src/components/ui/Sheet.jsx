@@ -182,6 +182,7 @@ export default function Sheet({
 
   const renderPanel = () => (
     <motion.div
+      key="sheet-panel"
       ref={sheetRef}
       tabIndex={-1}
       role="dialog"
@@ -236,29 +237,30 @@ export default function Sheet({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <>
+        <motion.div
+          key="sheet-backdrop"
+          className={`sheet-backdrop ${backdropClassName}`.trim()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
+          onClick={handleBackdropTap}
+          onPointerUp={handleBackdropPointerUp}
+        />
+      )}
+      {open && (
+        isCenter ? (
           <motion.div
-            className={`sheet-backdrop ${backdropClassName}`.trim()}
+            key="sheet-center-wrap"
+            className="sheet-center-wrap"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, pointerEvents: 'none' }}
-            onClick={handleBackdropTap}
-            onPointerUp={handleBackdropPointerUp}
-          />
-          {isCenter ? (
-            <motion.div
-              key="sheet-center-wrap"
-              className="sheet-center-wrap"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              {renderPanel()}
-            </motion.div>
-          ) : (
-            renderPanel()
-          )}
-        </>
+            exit={{ opacity: 0 }}
+          >
+            {renderPanel()}
+          </motion.div>
+        ) : (
+          renderPanel()
+        )
       )}
     </AnimatePresence>,
     document.body

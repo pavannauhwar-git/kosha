@@ -93,30 +93,18 @@ export default function Card({
             onClick?.(e)
           }
         }}
-        whileHover={{
-          borderRadius: shouldReduceMotion ? baseRadius : '24px',
-          scale: shouldReduceMotion ? 1 : 1.015,
-          boxShadow: shouldReduceMotion ? (VARIANT_SX[variant].boxShadow || 'none') : 'var(--ds-shadow-md)',
-        }}
-        whileTap={{
-          borderRadius: shouldReduceMotion ? baseRadius : '14px',
-          scale: shouldReduceMotion ? 1 : 0.98,
-          boxShadow: shouldReduceMotion ? (VARIANT_SX[variant].boxShadow || 'none') : 'var(--ds-shadow-sm)',
-        }}
-        initial={{
-          borderRadius: baseRadius,
-          boxShadow: VARIANT_SX[variant].boxShadow || 'none',
-        }}
-        animate={{
-          borderRadius: baseRadius,
-          boxShadow: VARIANT_SX[variant].boxShadow || 'none',
-        }}
+        whileHover={shouldReduceMotion ? undefined : { scale: 1.01 }}
+        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
         transition={{
           type: 'spring',
           stiffness: 450,
           damping: 32,
         }}
-        style={parentStyle}
+        style={{
+          ...parentStyle,
+          borderRadius: baseRadius,
+          boxShadow: VARIANT_SX[variant].boxShadow || 'none',
+        }}
       >
         <MuiCard
           sx={innerSx}

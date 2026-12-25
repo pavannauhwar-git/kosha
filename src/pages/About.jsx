@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ArrowSquareOut, House, ShieldCheck, Sparkle } from '@phosphor-icons/react'
 import {
   HeartIcon, CodeIcon, CurrencyInrIcon, CopyIcon, CheckIcon,
@@ -82,6 +82,7 @@ function ConnectRow({ href, icon, label, sublabel, tone = 'neutral' }) {
 export default function About() {
   const navigate = useNavigate()
   const location = useLocation()
+  const shouldReduceMotion = useReducedMotion()
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -135,7 +136,7 @@ export default function About() {
         </button>
       )}
     >
-      <div className="page-stack flex flex-col gap-5 sm:gap-6 !space-y-0">
+      <div className="page-stack gap-5 sm:gap-6">
         <div className="fade-up fade-up-1 card p-0 overflow-hidden">
           <div className="px-4 py-5 bg-kosha-card-header border-b border-kosha-border flex items-center justify-between gap-4">
             <div className="flex flex-col items-start text-left min-w-0">
@@ -148,7 +149,7 @@ export default function About() {
               <p className="text-[22px] font-bold text-ink tracking-tight leading-tight truncate">Kosha</p>
               <p className="text-[12px] text-ink-3 mt-0.5">Your financial command center</p>
             </div>
-            <img src="/illustrations/about_hero.webp" alt="About Kosha" className="w-40 h-auto object-contain illustration shrink-0" />
+            <img src="/illustrations/about_hero.webp" alt="About Kosha" className="w-28 sm:w-40 h-auto object-contain illustration shrink-0" />
           </div>
 
           <div className="p-4">
@@ -261,10 +262,10 @@ export default function About() {
               <AnimatePresence>
                 {payState === 'fallback' && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                    animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
-                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                    transition={{ duration: 0.26, ease: M3_EASE_DECELERATE }}
+                    initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
+                    animate={shouldReduceMotion ? { opacity: 1, height: 'auto', marginTop: 12 } : { opacity: 1, height: 'auto', marginTop: 12 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
+                    transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.26, ease: M3_EASE_DECELERATE }}
                     className="overflow-hidden"
                   >
                     <div className="rounded-card border border-kosha-border bg-kosha-surface-2 p-3.5">

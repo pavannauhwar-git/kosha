@@ -11,8 +11,8 @@ import { useActiveWallet } from '../lib/walletStore'
 import { summarizeBillBuckets } from '../lib/billBuckets'
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
 import LoadErrorCard from '../components/common/LoadErrorCard'
-import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
+import EmptyState from '../components/common/EmptyState'
 
 function safeDays(dateValue) {
   if (!dateValue) return null
@@ -123,30 +123,18 @@ export default function Obligations() {
 
         {/* ── All-empty hero state ───────────────────────────────────── */}
         {allEmpty && (
-          <div className="fade-up fade-up-2 card p-6 flex flex-col items-center text-center">
-            <img
-              src="/illustrations/all_done.webp"
-              alt="No obligations"
-              className="w-52 h-auto illustration mb-4"
-            />
-            <p className="text-[19px] font-bold text-ink tracking-tight mb-1">
-              {isViewingPartner ? "No active obligations" : "You're all clear"}
-            </p>
-            <p className="text-[13px] text-ink-3 leading-relaxed max-w-[260px] mb-5">
-              {isViewingPartner
+          <div className="fade-up fade-up-2">
+            <EmptyState
+              imageUrl="/illustrations/all_done.webp"
+              title={isViewingPartner ? "No active obligations" : "You're all clear"}
+              description={isViewingPartner
                 ? "This partner has no pending bills or active loans right now."
                 : "No pending bills or active loans. Add obligations to track what you owe and what's owed to you."}
-            </p>
-            {!isViewingPartner && (
-              <div className="flex gap-2 flex-wrap justify-center">
-                <Button variant="primary" size="sm" onClick={() => go('/bills')}>
-                  Add a bill
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => go('/loans')}>
-                  Log a loan
-                </Button>
-              </div>
-            )}
+              actionLabel={!isViewingPartner ? 'Add a bill' : undefined}
+              onAction={!isViewingPartner ? () => go('/bills') : undefined}
+              secondaryLabel={!isViewingPartner ? 'Log a loan' : undefined}
+              onSecondaryAction={!isViewingPartner ? () => go('/loans') : undefined}
+            />
           </div>
         )}
 
@@ -185,19 +173,19 @@ export default function Obligations() {
                 <div className="px-4 pb-4">
                   <div className="grid grid-cols-3 gap-2 mb-2.5">
                     <div className="mini-panel px-2.5 py-2">
-                      <p className="text-[11px] text-ink-3 uppercase tracking-wide mb-1">Overdue</p>
+                      <p className="text-caption text-ink-3 mb-1">Overdue</p>
                       <p className={`text-label font-semibold tabular-nums ${overdueCount > 0 ? 'text-expense-text' : 'text-ink-3'}`}>
                         {overdueCount}
                       </p>
                     </div>
                     <div className="mini-panel px-2.5 py-2">
-                      <p className="text-[11px] text-ink-3 uppercase tracking-wide mb-1">Due soon</p>
+                      <p className="text-caption text-ink-3 mb-1">Due soon</p>
                       <p className={`text-label font-semibold tabular-nums ${dueSoonCount > 0 ? 'text-warning-text' : 'text-ink-3'}`}>
                         {dueSoonCount}
                       </p>
                     </div>
                     <div className="mini-panel px-2.5 py-2">
-                      <p className="text-[11px] text-ink-3 uppercase tracking-wide mb-1">Recurring</p>
+                      <p className="text-caption text-ink-3 mb-1">Recurring</p>
                       <p className="text-label font-semibold tabular-nums text-ink">
                         {recurringCount}
                       </p>

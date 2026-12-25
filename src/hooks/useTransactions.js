@@ -74,6 +74,8 @@ export function parseMonthSummaryRows(rows) {
   }
 }
 
+export const ALL_TIME_BALANCE_DATE = '2099-12-31'
+
 export const TRANSACTION_INVALIDATION_KEYS = [
   ['transactions'],
   ['transactionsRecent'],
@@ -87,6 +89,7 @@ export const TRANSACTION_INVALIDATION_KEYS = [
   ['month'],
   ['year'],
   ['balance'],
+  ['futureTransactionsSummary'],
   ['todayExpenses'],
   ['transactionYearBounds'],
   ['liabilities'],
@@ -349,15 +352,48 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
     queryClient.setQueryData(monthKey, nextMonth)
   }
 
-  // 2. Balance as of today — future-dated entries don't move it.
+  // 2. Balances — all-time balance always moves so post-dated entries (e.g.
+  // early salary logged on the 1st of next month) show immediately; the
+  // as-of-today key only moves for entries dated on or before today.
   const todayISO = todayStr()
-  const balanceKey = balanceAsOfKey(todayISO, targetUserId)
-  const currentBalance = queryClient.getQueryData(balanceKey)
-  if (typeof currentBalance === 'number' && String(txn.date).slice(0, 10) <= todayISO) {
-    let diffP = 0n
-    if (txn.type === 'expense' || txn.type === 'investment') diffP = -impactP
-    if (txn.type === 'income') diffP = impactP
-    queryClient.setQueryData(balanceKey, toRupees(fromRupees(currentBalance) + diffP))
+  const txnDate = String(txn.date).slice(0, 10)
+  let diffP = 0n
+  if (txn.type === 'expense' || txn.type === 'investment') diffP = -impactP
+  if (txn.type === 'income') diffP = impactP
+
+  const allTimeKey = balanceAsOfKey(ALL_TIME_BALANCE_DATE, targetUserId)
+  const allTimeBalance = queryClient.getQueryData(allTimeKey)
+  if (typeof allTimeBalance === 'number') {
+    queryClient.setQueryData(allTimeKey, toRupees(fromRupees(allTimeBalance) + diffP))
+  }
+
+  const todayBalanceKey = balanceAsOfKey(todayISO, targetUserId)
+  const currentBalance = queryClient.getQueryData(todayBalanceKey)
+  if (typeof currentBalance === 'number' && txnDate <= todayISO) {
+    queryClient.setQueryData(todayBalanceKey, toRupees(fromRupees(currentBalance) + diffP))
+  }
+
+  // Keep the future-dated summary in lockstep with all-time balance so
+  // `todayBalance = runningBalance - futureSummary.net` never blinks while
+  // the background refetch is in flight.
+  if (txnDate > todayISO && txnDate <= ALL_TIME_BALANCE_DATE) {
+    const futureKey = futureTransactionsSummaryKey(todayISO, targetUserId)
+    const futureSummary = queryClient.getQueryData(futureKey)
+    if (futureSummary && typeof futureSummary === 'object') {
+      const nextCount = Math.max(0, Number(futureSummary.count || 0) + (sign < 0 ? -1 : 1))
+      const nextNetP = nextCount === 0 ? 0n : fromRupees(futureSummary.net || 0) + diffP
+      const currentFirst = futureSummary.firstDate || null
+      const nextFirstDate = nextCount === 0
+        ? null
+        : sign >= 0 && (!currentFirst || txnDate < currentFirst)
+          ? txnDate
+          : currentFirst
+      queryClient.setQueryData(futureKey, {
+        count: nextCount,
+        firstDate: nextFirstDate,
+        net: toRupees(nextNetP),
+      })
+    }
   }
 }
 
@@ -765,6 +801,61 @@ export function useYearSummary(year, options = {}) {
   // A placeholder is the previous year's figures; report it as loading so the
   // page doesn't show them under the new year.
   return { data, loading: isLoading || isPlaceholderData, error, refetch }
+}
+
+export const futureTransactionsSummaryKey = (afterDateISO, targetUserId) => ['futureTransactionsSummary', afterDateISO, targetUserId]
+
+export function summarizeFutureTransactions(rows) {
+  const safeRows = Array.isArray(rows) ? rows : []
+  let count = 0
+  let firstDate = null
+  let netP = 0n
+
+  for (const row of safeRows) {
+    count += 1
+    const date = String(row?.date || '').slice(0, 10)
+    if (date && (!firstDate || date < firstDate)) firstDate = date
+    const amtP = fromRupees(row?.amount)
+    netP += row?.type === 'income' ? amtP : -amtP
+  }
+
+  return { count, firstDate, net: toRupees(netP) }
+}
+
+export async function fetchFutureTransactionSummary(afterDateISO, targetUserId, signal) {
+  const buildQuery = () => {
+    let q = supabase
+      .from('transactions')
+      .select('date, type, amount')
+      .eq('user_id', targetUserId)
+      .gt('date', afterDateISO)
+      .lte('date', ALL_TIME_BALANCE_DATE)
+      .order('date', { ascending: true })
+    if (signal && typeof q.abortSignal === 'function') q = q.abortSignal(signal)
+    return q
+  }
+  const rows = await fetchAllPages(buildQuery)
+  return summarizeFutureTransactions(rows)
+}
+
+export function useFutureTransactionSummary(afterDateISO, options = {}) {
+  const { enabled = true } = options
+  const targetUserId = useActiveWallet()
+  const { data, isLoading, error } = useQuery({
+    queryKey: futureTransactionsSummaryKey(afterDateISO, targetUserId),
+    enabled: enabled && !!targetUserId && !!afterDateISO,
+    refetchOnMount: true,
+    queryFn: ({ signal }) => traceQuery('transactions:future-summary', async () => {
+      try {
+        return await fetchFutureTransactionSummary(afterDateISO, targetUserId, signal)
+      } catch (err) {
+        logQueryError('future transactions summary', err)
+        throw err
+      }
+    }),
+    placeholderData: (prev, query) => (query?.queryKey?.[2] === targetUserId ? prev : undefined),
+  })
+  return { data: data || { count: 0, firstDate: null, net: 0 }, loading: isLoading, error }
 }
 
 export const balanceAsOfKey = (dateISO, targetUserId) => ['balance', 'asOf', dateISO, targetUserId]
@@ -1217,6 +1308,7 @@ export async function saveTransactionMutation({ id, clientId, payload, __testOve
       queryClient.cancelQueries({ queryKey: ['todayExpenses'] }),
       queryClient.cancelQueries({ queryKey: ['month'] }),
       queryClient.cancelQueries({ queryKey: ['balance'] }),
+      queryClient.cancelQueries({ queryKey: ['futureTransactionsSummary'] }),
     ])
 
     const snapshot = snapshotCacheFamilies([
@@ -1225,6 +1317,7 @@ export async function saveTransactionMutation({ id, clientId, payload, __testOve
       ['todayExpenses'],
       ['month'],
       ['balance'],
+      ['futureTransactionsSummary'],
     ])
 
     suppress('transactions')
@@ -1289,6 +1382,7 @@ export async function removeTransactionMutation(id, __testOverrides = null) {
       queryClient.cancelQueries({ queryKey: ['todayExpenses'] }),
       queryClient.cancelQueries({ queryKey: ['month'] }),
       queryClient.cancelQueries({ queryKey: ['balance'] }),
+      queryClient.cancelQueries({ queryKey: ['futureTransactionsSummary'] }),
     ])
 
     const cachedTxn = getTransactionFromCacheById(id)
@@ -1298,6 +1392,7 @@ export async function removeTransactionMutation(id, __testOverrides = null) {
       ['todayExpenses'],
       ['month'],
       ['balance'],
+      ['futureTransactionsSummary'],
     ])
 
     suppress('transactions')

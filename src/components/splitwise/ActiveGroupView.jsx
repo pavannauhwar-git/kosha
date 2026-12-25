@@ -49,7 +49,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
   txnsBottomPadding,
 }) {
   return (
-    <div className="page-stack fade-up">
+    <div className="flex flex-col gap-3 md:gap-4">
       <div className="relative overflow-hidden rounded-card">
         <div className="h-40 w-full bg-kosha-surface-2">
           <img src={activeBanner.src} alt={activeBanner.name} className="h-full w-full object-cover" />
@@ -62,6 +62,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
           </div>
           {!activeGroup.is_archived && isGroupAdmin && (
             <button
+              type="button"
               onClick={() => setShowBannerPicker(true)}
               className="rounded-pill bg-white/20 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[11px] text-white hover:bg-white/30"
             >
@@ -70,18 +71,18 @@ const ActiveGroupView = memo(function ActiveGroupView({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2.5 card-spring-in fade-up-2">
-        <div className="card p-3">
-          <p className="text-[11px] text-ink-3">You owe</p>
-          <p className="mt-1 text-[15px] font-semibold amt-expense tabular-nums">{fmt(Math.max(0, -selfNet))}</p>
+      <div className="grid grid-cols-3 gap-2">
+        <div className="mini-panel min-w-0 p-2.5 sm:p-3">
+          <p className="text-[11px] text-ink-3 truncate">You owe</p>
+          <p className="mt-1 text-[13px] sm:text-[15px] font-semibold amt-expense tabular-nums truncate">{fmt(Math.max(0, -selfNet))}</p>
         </div>
-        <div className="card p-3">
-          <p className="text-[11px] text-ink-3">You are owed</p>
-          <p className="mt-1 text-[15px] font-semibold amt-income tabular-nums">{fmt(Math.max(0, selfNet))}</p>
+        <div className="mini-panel min-w-0 p-2.5 sm:p-3">
+          <p className="text-[11px] text-ink-3 truncate">You are owed</p>
+          <p className="mt-1 text-[13px] sm:text-[15px] font-semibold amt-income tabular-nums truncate">{fmt(Math.max(0, selfNet))}</p>
         </div>
-        <div className="card p-3">
-          <p className="text-[11px] text-ink-3">Total expenses</p>
-          <p className="mt-1 text-[15px] font-semibold text-ink tabular-nums">{fmt(totalExpenses)}</p>
+        <div className="mini-panel min-w-0 p-2.5 sm:p-3">
+          <p className="text-[11px] text-ink-3 truncate">Total expenses</p>
+          <p className="mt-1 text-[13px] sm:text-[15px] font-semibold text-ink tabular-nums truncate">{fmt(totalExpenses)}</p>
         </div>
       </div>
 
@@ -90,6 +91,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
           <p className="section-label">Members</p>
           {isGroupAdmin && !activeGroup?.is_archived && (
             <button
+              type="button"
               onClick={() => setShowAddMember(true)}
               className="rounded-pill bg-kosha-surface-2 px-2 py-0.5 text-[11px] font-semibold text-brand hover:bg-brand hover:text-brand-on transition-colors"
             >
@@ -137,7 +139,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
                           {displayName} {isSelfMember ? '(You)' : ''}
                         </p>
                         {isFormer && (
-                          <span className="rounded bg-danger/10 px-1.5 py-[1px] text-[11px] font-bold uppercase tracking-wider text-danger">
+                          <span className="shrink-0 rounded-pill bg-expense-bg px-1.5 py-[1px] text-[11px] font-semibold text-expense-text">
                             {memberRole === 'removed' ? 'Removed' : 'Left'}
                           </span>
                         )}
@@ -301,7 +303,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
           <div
             ref={txnsListRef}
             className="max-h-[500px] overflow-y-auto w-full relative scroll-smooth"
-            style={{ willChange: 'transform', overflowAnchor: 'none' }}
+            style={{ overflowAnchor: 'none' }}
           >
             <div style={{ height: `${txnsTopPadding}px`, width: '100%', flexShrink: 0 }} />
             <div className="divide-y divide-kosha-border w-full flex flex-col">

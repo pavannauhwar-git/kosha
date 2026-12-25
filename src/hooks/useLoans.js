@@ -19,7 +19,8 @@ import {
   optimisticallyDeleteTransactionFromCache,
   optimisticallyDeleteTransactionsByLoanId,
   inFlightDeletedTxnIds,
-  balanceAsOfKey
+  balanceAsOfKey,
+  ALL_TIME_BALANCE_DATE,
 } from './useTransactions'
 import { todayStr } from '../lib/utils'
 import { hapticSuccess } from '../lib/haptics'
@@ -255,7 +256,7 @@ function snapshotLoanCaches(targetUserId) {
       LOAN_SETTLED_KEY(targetUserId),
     ],
     targetUserId,
-    balanceKey: balanceAsOfKey(todayStr(), targetUserId),
+    balanceKey: balanceAsOfKey(ALL_TIME_BALANCE_DATE, targetUserId),
   })
 }
 

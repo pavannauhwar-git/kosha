@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import { queryClient } from '../lib/queryClient'
 import { getAuthUserId } from '../lib/authStore'
@@ -28,17 +28,17 @@ const EXPENSE_CATS = EXPENSE_CATEGORIES
 
 // ── Step indicator — green pills ──────────────────────────────────────────
 function StepDots({ current, total }) {
+  const shouldReduceMotion = useReducedMotion()
   return (
     <div className="flex items-center justify-center gap-2 mb-8 mt-6">
       {Array.from({ length: total }).map((_, i) => (
-        <motion.div
+        <span
           key={i}
-          animate={{
-            width:      i === current ? 20 : 6,
+          className={`h-1.5 rounded-pill ${shouldReduceMotion ? '' : 'transition-[width,background-color] duration-[250ms] ease-[cubic-bezier(0.05,0.7,0.1,1)]'}`}
+          style={{
+            width: i === current ? 20 : 6,
             background: i === current ? C.brand : C.brandBorder,
           }}
-          transition={{ duration: 0.25, ease: [0.05, 0.7, 0.1, 1] }}
-          className="h-1.5 rounded-pill"
         />
       ))}
     </div>
