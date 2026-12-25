@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import {
   ResponsiveContainer,
   BarChart,
@@ -49,6 +50,7 @@ function WeeklyDriftTooltip({ active, payload }) {
 }
 
 export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, driftData: driftDataInput }) {
+  const shouldReduceMotion = useReducedMotion()
   const driftData = useMemo(() => {
     if (driftDataInput) return driftDataInput
     return computeWeeklySpendDrift(dailyExpenseTotals, now)
@@ -129,7 +131,10 @@ export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, drif
               tick={{ fontSize: 11, fill: 'var(--ds-text-3)' }}
               axisLine={false}
               tickLine={false}
-              interval={0}
+              interval="preserveStartEnd"
+              minTickGap={18}
+              tickMargin={6}
+              padding={{ left: 6, right: 6 }}
             />
             <YAxis
               domain={[0, yDomainMax]}
@@ -150,7 +155,7 @@ export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, drif
                 ifOverflow="extendDomain"
               />
             )}
-            <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={18}>
+            <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={18} isAnimationActive={!shouldReduceMotion}>
               {driftData.weeks.map((row, index) => (
                 <Cell
                   key={`weekly-drift-bar-${row.label}-${index}`}

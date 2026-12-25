@@ -204,7 +204,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
         <BarChart data={safeData} margin={{ top: 8, right: 12, left: 12, bottom: 0 }}>
           <XAxis dataKey="name"
             tick={{ fontSize: 11, fill: 'var(--ds-text-tertiary)', fontWeight: 500 }}
-            axisLine={false} tickLine={false} interval={0}
+            axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={12}
           />
           <YAxis hide domain={[-pulseAxisMax, pulseAxisMax]} />
           <Tooltip content={<PulseTooltip />} cursor={{ fill: 'var(--ds-border)' }} />
@@ -424,7 +424,8 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
             tick={{ fontSize: 11, fill: 'var(--ds-text-3)', fontWeight: 500 }}
             axisLine={false}
             tickLine={false}
-            interval={0}
+            interval="preserveStartEnd"
+            minTickGap={12}
           />
           <YAxis hide domain={[-chartLimit, chartLimit]} />
           <Tooltip content={<WaterfallTooltip />} cursor={{ fill: C.chartCursor }} />
@@ -528,7 +529,8 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
             tick={{ fontSize: 11, fill: 'var(--ds-text-3)', fontWeight: 500 }}
             axisLine={false}
             tickLine={false}
-            interval={0}
+            interval="preserveStartEnd"
+            minTickGap={12}
           />
           <YAxis hide domain={[-axisMax, axisMax]} />
           <Tooltip content={<SurplusTrajectoryTooltip />} cursor={{ stroke: 'rgba(var(--ds-primary-rgb),0.16)', strokeWidth: 1 }} />
