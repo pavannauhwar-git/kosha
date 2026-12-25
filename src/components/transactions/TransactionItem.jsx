@@ -185,6 +185,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
       </div>
 
       <button
+        type="button"
         onClick={handleGoToSource}
         disabled={navigating}
         className="w-full h-12 rounded-2xl bg-brand text-brand-on font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
@@ -205,6 +206,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
             </p>
           )}
           <button
+            type="button"
             onClick={handleUndo}
             disabled={undoing || navigating}
             className="w-full h-12 mt-3 rounded-2xl border border-expense-border bg-kosha-surface text-expense-text font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
@@ -372,13 +374,11 @@ function TransactionItem({
   const handleDeleteTap = useCallback(async () => {
     markSwipeLearned()
     setDeleting(true)
-    setHidden(true)
     animate(x, 0, M3_SPRING_SNAPPY)
     hapticTap()
 
     if (!onDelete) {
       setDeleting(false)
-      setHidden(false)
       return
     }
 
@@ -386,13 +386,12 @@ function TransactionItem({
       const didDelete = await onDelete(txn.id)
       if (didDelete === false) {
         setDeleting(false)
-        setHidden(false)
         return
       }
+      setHidden(true)
     } catch {
       // Keep UI responsive even if delete fails.
       setDeleting(false)
-      setHidden(false)
       return
     }
 
@@ -441,7 +440,7 @@ function TransactionItem({
         {/* Action zone */}
         {!isOptimistic && !isExternalLinked && (
           <motion.div
-            className="absolute inset-y-0 right-0 flex items-stretch"
+            className="absolute inset-y-0 right-0 flex items-stretch origin-right"
             style={{
               opacity: actionOpacity,
               scale: actionScale,
@@ -453,8 +452,8 @@ function TransactionItem({
               type="button"
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDuplicateTap}
-              className="w-[70px] flex flex-col items-center justify-center gap-1 px-5
-                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
+              className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
+                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
             >
               <CopySimple size={18} weight="bold" color="var(--c-brand)" />
               <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -466,8 +465,8 @@ function TransactionItem({
               type="button"
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDeleteTap}
-              className="w-[70px] flex flex-col items-center justify-center gap-1 px-5
-                       active:scale-[0.96] active:opacity-80 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform"
+              className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
+                       active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
               style={{ backgroundColor: deleteBg, color: deleteFg }}
             >
               <span>

@@ -167,7 +167,7 @@ export default function InviteLanding() {
   }
 
   return (
-    <div className="h-dvh bg-kosha-bg px-4 flex flex-col items-center justify-center overscroll-none overflow-y-auto">
+    <div className="min-h-dvh bg-kosha-bg px-4 flex flex-col items-center justify-center overscroll-none" style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}>
       <div className="w-full max-w-[400px] py-12">
         <AnimatePresence mode="wait">
           {status === 'loading' && (
@@ -178,7 +178,7 @@ export default function InviteLanding() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center gap-4"
             >
-              <KoshaLogo size={48} className="animate-pulse" />
+              <KoshaLogo size={48} className="animate-pulse motion-reduce:animate-none" />
               <p className="text-label text-ink-3 font-medium">Validating invitation...</p>
             </motion.div>
           )}

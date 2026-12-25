@@ -6,8 +6,6 @@ import LoadErrorCard from '../components/common/LoadErrorCard'
 import { useSplitwiseLogic, readBannerFromStorage, defaultSplitInput } from '../hooks/useSplitwiseLogic'
 import { fmtDate, fmt } from '../lib/utils'
 
-import { createPortal } from 'react-dom'
-import { AnimatePresence } from 'framer-motion'
 import { Plus, LinkSimple, CaretLeft, SlidersHorizontal, Archive, ArrowUUpLeft } from '@phosphor-icons/react'
 import PageHeaderPage from '../components/layout/PageHeaderPage'
 import Input from '../components/ui/Input'
@@ -245,10 +243,7 @@ export default function Splitwise() {
       )}
       </div>
 
-      {createPortal(
-        <>
-          <AnimatePresence>
-        <Sheet
+      <Sheet
           open={!!invitePreview}
           onClose={handleDismissInvitePreview}
           dismissOnBackdrop={!consumingInvite}
@@ -302,10 +297,8 @@ export default function Splitwise() {
                   </Button>
                 </div>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showCreateGroup}
           onClose={closeSheets}
           dismissOnBackdrop={!saving}
@@ -330,10 +323,8 @@ export default function Splitwise() {
                   Create Group
                 </Button>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showAddMember}
           onClose={closeSheets}
           dismissOnBackdrop={!saving}
@@ -354,10 +345,8 @@ export default function Splitwise() {
                   Add Member
                 </Button>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showAddExpense}
           onClose={closeSheets}
           dismissOnBackdrop={!saving}
@@ -534,10 +523,8 @@ export default function Splitwise() {
                   {editExpense ? (saving === 'expense-edit' ? 'Updating…' : 'Update Expense') : (saving === 'expense' ? 'Adding…' : 'Add Expense')}
                 </Button>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showSettlement}
           onClose={closeSheets}
           dismissOnBackdrop={!saving}
@@ -615,10 +602,8 @@ export default function Splitwise() {
                   {editSettlement ? (saving === 'settlement-edit' ? 'Updating…' : 'Update Settlement') : (saving === 'settlement' ? 'Recording…' : 'Record Settlement')}
                 </Button>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showBannerPicker}
           onClose={() => setShowBannerPicker(false)}
           title="Trip Banner"
@@ -628,8 +613,9 @@ export default function Splitwise() {
                   {BANNERS.map((banner) => (
                     <button
                       key={banner.id}
+                      type="button"
                       onClick={() => changeBanner(banner.id)}
-                      className={`relative flex flex-col items-start gap-1 p-1 overflow-hidden transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] rounded-card ${savedBannerId === banner.id ? 'ring-2 ring-brand ring-offset-1' : ''}`}
+                      className={`relative flex flex-col items-start gap-1 p-1 overflow-hidden transition-[box-shadow,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] rounded-card ${savedBannerId === banner.id ? 'ring-2 ring-brand ring-offset-1' : ''}`}
                     >
                       <div className="h-20 w-full rounded-card overflow-hidden bg-kosha-surface-2 border border-kosha-border object-cover">
                         <img src={banner.src} alt={banner.name} className="h-full w-full object-cover" loading="lazy" />
@@ -639,10 +625,8 @@ export default function Splitwise() {
                   ))}
                 </div>
         </Sheet>
-      </AnimatePresence>
 
-      <AnimatePresence>
-        <Sheet
+      <Sheet
           open={showEditGroup}
           onClose={() => { if (!saving) setShowEditGroup(false) }}
           dismissOnBackdrop={!saving}
@@ -733,10 +717,6 @@ export default function Splitwise() {
                   </Button>
                 </div>
         </Sheet>
-      </AnimatePresence>
-        </>,
-        document.body
-      )}
 
       
       <PartnerViewBanner />

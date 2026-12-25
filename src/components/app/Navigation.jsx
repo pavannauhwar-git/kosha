@@ -7,6 +7,7 @@ import { useActiveWallet } from '../../lib/walletStore'
 import { queryClient } from '../../lib/queryClient'
 import { supabase } from '../../lib/supabase'
 import { hapticTap } from '../../lib/haptics'
+import { M3_EASE_ACCELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 import { ROUTE_PRELOADERS } from './AppRoutes'
 import { TRANSACTION_LIST_COLUMNS, TRANSACTION_INSIGHTS_COLUMNS, fetchMonthSummary, fetchYearSummary } from '../../hooks/useTransactions'
 import { LIABILITY_PENDING_QUERY_KEY, LIABILITY_MONTH_QUERY_KEY, fetchLiabilitiesByPaid, fetchLiabilitiesForMonth } from '../../hooks/useLiabilities'
@@ -260,7 +261,8 @@ export function BottomNav() {
   const goTo = (path, isActive) => {
     hapticTap()
     if (isActive) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
       return
     }
     navigate(path, { replace: true })
@@ -268,11 +270,10 @@ export function BottomNav() {
 
   return (
     <div
-      className="nav-float-wrap"
+      className={`nav-float-wrap${shouldHide ? ' nav-float-wrap--hidden' : ''}`}
       style={{
         opacity: isVisible ? 1 : 0,
         pointerEvents: isVisible ? 'auto' : 'none',
-        visibility: shouldHide ? 'hidden' : 'visible',
         ...(loading ? { transition: 'none' } : {}),
       }}
     >
@@ -314,36 +315,33 @@ export function BottomNav() {
                     layout="position"
                     className="nav-icon-bg"
                     initial={false}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 800,
-                      damping: 40,
-                      mass: 1,
-                    }}
+                    transition={M3_SPRING_SNAPPY}
                   />
                 )}
                 <motion.span
                   className="nav-icon-layer"
+                  initial={false}
                   animate={{
                     opacity: isActive ? 1 : 0,
-                    scale: isActive ? 1 : 0.7,
+                    scale: isActive ? 1 : 0.72,
                   }}
                   transition={isActive
-                    ? { type: 'spring', stiffness: 900, damping: 38, mass: 1 }
-                    : { duration: 0.12, ease: [0.2, 0, 0, 1] }
+                    ? M3_SPRING_SNAPPY
+                    : { duration: 0.14, ease: M3_EASE_ACCELERATE }
                   }
                 >
                   <item.Icon size={21} weight="fill" color="var(--ds-on-primary-container)" />
                 </motion.span>
                 <motion.span
                   className="nav-icon-layer"
+                  initial={false}
                   animate={{
                     opacity: isActive ? 0 : 1,
-                    scale: isActive ? 0.7 : 1,
+                    scale: isActive ? 0.72 : 1,
                   }}
                   transition={!isActive
-                    ? { type: 'spring', stiffness: 900, damping: 38, mass: 1 }
-                    : { duration: 0.12, ease: [0.2, 0, 0, 1] }
+                    ? M3_SPRING_SNAPPY
+                    : { duration: 0.14, ease: M3_EASE_ACCELERATE }
                   }
                 >
                   <item.Icon size={21} weight="regular" color="var(--ds-text-tertiary)" />

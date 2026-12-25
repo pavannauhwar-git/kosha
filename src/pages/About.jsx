@@ -219,7 +219,7 @@ export default function About() {
             />
             <Divider />
 
-            <div className="px-4 py-3.5 bg-warning-bg/35">
+            <div className="px-4 py-3.5 bg-warning-bg">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-warning-bg border border-warning-border">
                   <CurrencyInrIcon size={17} weight="bold" color={C.bills} />
@@ -245,7 +245,6 @@ export default function About() {
               {/* Primary CTA — on Android this href fires the OS-level UPI app chooser.
                   On iOS/desktop the click handler intercepts and shows the copy fallback. */}
               <Button
-                as="a"
                 id="pay-to-support-btn"
                 href={SUPPORT_UPI_LINK}
                 onClick={handlePayClick}
@@ -263,9 +262,9 @@ export default function About() {
                 {payState === 'fallback' && (
                   <motion.div
                     initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
-                    animate={shouldReduceMotion ? { opacity: 1, height: 'auto', marginTop: 12 } : { opacity: 1, height: 'auto', marginTop: 12 }}
+                    animate={shouldReduceMotion ? { opacity: 1, marginTop: 12 } : { opacity: 1, height: 'auto', marginTop: 12 }}
                     exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
-                    transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.26, ease: M3_EASE_DECELERATE }}
+                    transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.26, ease: M3_EASE_DECELERATE }}
                     className="overflow-hidden"
                   >
                     <div className="rounded-card border border-kosha-border bg-kosha-surface-2 p-3.5">

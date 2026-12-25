@@ -24,7 +24,7 @@ function MenuItem({ icon, label, onClick }) {
       type="button"
       onClick={onClick}
       className="w-full flex items-center gap-3 px-3 py-2 text-left rounded-chip
-                 transition-all duration-150 text-ink hover:bg-kosha-surface-2 active:scale-[0.98] select-none"
+                 transition-[background-color,transform] duration-150 text-ink hover:bg-kosha-surface-2 active:scale-[0.98] select-none"
     >
       <div className="w-8 h-8 rounded-chip flex items-center justify-center shrink-0 bg-brand-container text-on-brand-container">
         {icon}

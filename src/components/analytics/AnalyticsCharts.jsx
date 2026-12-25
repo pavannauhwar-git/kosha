@@ -473,21 +473,19 @@ const SurplusTrajectoryTooltip = ({ active, payload, label }) => {
 
 export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ netData }) {
   const shouldReduceMotion = useReducedMotion()
-  const safeData = (Array.isArray(netData) ? netData : []).map((row) => ({
-    name: row?.name || '-',
-    Net: safeNumber(row?.Net),
-  }))
+  const cumulativeData = useMemo(() => {
+    const safeData = (Array.isArray(netData) ? netData : []).map((row) => ({
+      name: row?.name || '-',
+      Net: safeNumber(row?.Net),
+    }))
+    let running = 0
+    return safeData.map((row) => {
+      running += row.Net
+      return { ...row, Cumulative: running }
+    })
+  }, [netData])
 
-  if (!safeData.length) return null
-
-  let running = 0
-  const cumulativeData = safeData.map((row) => {
-    running += row.Net
-    return {
-      ...row,
-      Cumulative: running,
-    }
-  })
+  if (!cumulativeData.length) return null
 
   const latest = cumulativeData[cumulativeData.length - 1]?.Cumulative || 0
   const peak = cumulativeData.reduce((best, row) => (best == null || row.Cumulative > best.Cumulative ? row : best), null)
@@ -634,7 +632,7 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
             <div>
               <div className="flex items-end justify-between gap-2 mb-1">
                 <p className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Reduction</p>
-                <p className="text-[13px] font-semibold text-ink">{reductionPct}%</p>
+                <p className="text-[13px] font-semibold tabular-nums text-ink">{reductionPct}%</p>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -843,7 +841,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
       <div className="mb-3">
         <div className="flex items-center justify-between gap-2 mb-1">
           <p className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Adjust runway corpus</p>
-          <span className="text-[12px] font-semibold text-accent-text">{fmt(reserveAmount, true)}</span>
+          <span className="text-[12px] font-semibold tabular-nums text-accent-text">{fmt(reserveAmount, true)}</span>
         </div>
         <p className="text-[11px] text-ink-3 mb-1.5">Starts at your current balance. Change it to try another amount.</p>
         <input
@@ -851,11 +849,9 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
           inputMode="decimal"
           name="runway-corpus"
           aria-label="Runway corpus amount"
-          min={0}
-          step={1000}
           value={reserveCorpusInput}
           onChange={handleCorpusChange}
-          className="w-full rounded-card border border-kosha-border bg-kosha-surface px-3 py-2 text-[12px] font-semibold text-ink"
+          className="w-full rounded-card border border-kosha-border bg-kosha-surface px-3 py-2 text-[12px] font-semibold tabular-nums text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
         />
       </div>
 
