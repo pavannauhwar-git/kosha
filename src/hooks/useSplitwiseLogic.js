@@ -460,7 +460,7 @@ export function useSplitwiseLogic() {
     if (!selfMember?.id) return 0
     const row = balances.find((entry) => entry?.member?.id === selfMember.id)
     return round2(row?.net || 0)
-  }, [balances, selfMember?.id])
+  }, [balances, selfMember])
 
   const totalExpenses = useMemo(() => {
     const totalP = (expenses || []).reduce((sum, expense) => sum + fromRupees(expense?.amount), 0n)
@@ -488,10 +488,7 @@ export function useSplitwiseLogic() {
   }, [groups])
 
   const loadError = splitwiseLoadError || null
-  const activeGroup = useMemo(
-    () => groups.find((group) => group.id === activeGroupId) || null,
-    [groups, activeGroupId]
-  )
+  const activeGroup = groups.find((group) => group.id === activeGroupId) || null
 
   const activeMembers = useMemo(() => (members || []).filter(isActiveMember), [members])
   const expenseMembers = useMemo(() => expenseMemberOptions(members, editExpense), [members, editExpense])
@@ -773,6 +770,27 @@ export function useSplitwiseLogic() {
     }
   }
 
+  const [confirmState, setConfirmState] = useState({ open: false, kind: null, memberId: null })
+
+  function dismissConfirm() {
+    if (saving) return
+    setConfirmState((prev) => ({ ...prev, open: false }))
+  }
+
+  async function executeDeleteMember(memberId) {
+    if (!isGroupAdmin || activeGroup?.is_archived || saving) return
+    setSaving(`delete-${memberId}`)
+    try {
+      await deleteMemberAsync(memberId)
+      pushToast('Member removed.')
+      setConfirmState((prev) => ({ ...prev, open: false }))
+    } catch (err) {
+      pushToast(toToastMessage(err, 'Could not remove member.'))
+    } finally {
+      setSaving('')
+    }
+  }
+
   async function handleDeleteMember(memberId) {
     if (!isGroupAdmin || activeGroup?.is_archived || saving) return
 
@@ -781,16 +799,31 @@ export function useSplitwiseLogic() {
       pushToast('This member still has an unsettled balance. Settle up first.')
       return
     }
-    if (!window.confirm('Remove this member from the group? This cannot be undone.')) return
+    setConfirmState({ open: true, kind: 'remove-member', memberId })
+  }
 
-    setSaving(`delete-${memberId}`)
+  async function executeLeaveGroup() {
+    if (!activeGroupId || saving || actionGuard.current || isViewingPartner) return
+    const groupId = activeGroupId
+    actionGuard.current = true
+    setSaving('group-leave')
     try {
-      await deleteMemberAsync(memberId)
-      pushToast('Member removed.')
+      await leaveGroupAsync(groupId)
+      optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
+      pushToast('Left group.')
+      setConfirmState((prev) => ({ ...prev, open: false }))
+      setActiveGroupId('')
+      setShowEditGroup(false)
+      setShowCreateGroup(false)
+      setShowAddExpense(false)
+      setShowSettlement(false)
+      setShowAddMember(false)
+      setShowBannerPicker(false)
     } catch (err) {
-      pushToast(toToastMessage(err, 'Could not remove member.'))
+      pushToast(toToastMessage(err, 'Could not leave group.'))
     } finally {
       setSaving('')
+      actionGuard.current = false
     }
   }
 
@@ -798,9 +831,7 @@ export function useSplitwiseLogic() {
     if (!activeGroupId || saving || actionGuard.current || isViewingPartner) return
 
     if (activeMembers.length <= 1) {
-      if (window.confirm('You are the last member in this group. Would you like to delete the group entirely?')) {
-        return handleDeleteGroup()
-      }
+      setConfirmState({ open: true, kind: 'delete-last-member-group', memberId: null })
       return
     }
 
@@ -815,27 +846,18 @@ export function useSplitwiseLogic() {
       return
     }
 
-    if (!window.confirm(`Leave “${activeGroup?.name || 'this trip'}”? Your own entries stay in your transactions, but you won’t see this trip any more.`)) return
+    setConfirmState({ open: true, kind: 'leave-group', memberId: null })
+  }
 
-    const groupId = activeGroupId
-    actionGuard.current = true
-    setSaving('group-leave')
-    try {
-      await leaveGroupAsync(groupId)
-      optimisticallyDeleteSplitGroup(groupId, activeWalletUserId)
-      pushToast('Left group.')
-      setActiveGroupId('')
-      setShowEditGroup(false)
-      setShowCreateGroup(false)
-      setShowAddExpense(false)
-      setShowSettlement(false)
-      setShowAddMember(false)
-      setShowBannerPicker(false)
-    } catch (err) {
-      pushToast(toToastMessage(err, 'Could not leave group.'))
-    } finally {
-      setSaving('')
-      actionGuard.current = false
+  async function executePendingConfirm() {
+    if (!confirmState.open || saving) return
+    if (confirmState.kind === 'remove-member' && confirmState.memberId) {
+      await executeDeleteMember(confirmState.memberId)
+    } else if (confirmState.kind === 'delete-last-member-group') {
+      setConfirmState((prev) => ({ ...prev, open: false }))
+      await handleDeleteGroup()
+    } else if (confirmState.kind === 'leave-group') {
+      await executeLeaveGroup()
     }
   }
 
@@ -1232,6 +1254,6 @@ export function useSplitwiseLogic() {
     activeWalletUserId, authUserId,
     roleByUserId, memberById, openAddExpense, openEditExpense, openEditSettlement, memberSpendingStats, txnsListRef,
     txnsTopPadding, txnsBottomPadding, measureTxnElement, renderedTransactions, txnsStartIndex,
-    transactions
+    transactions, confirmState, dismissConfirm, executePendingConfirm
   }
 }

@@ -9,10 +9,10 @@ import { queryPersister } from './lib/queryPersister'
 import { queryClient, PERSISTED_CACHE_MAX_AGE, isSearchQueryKey } from './lib/queryClient'
 import { useUserCategories } from './hooks/useUserCategories'
 import useKeyboardInset from './hooks/useKeyboardInset'
-import { ToastProvider } from './context/ToastContext'
+import { ToastProvider, ToastViewport } from './context/ToastContext'
 
 import { AnimatedRoutes, PageFallback } from './components/app/AppRoutes'
-import { BottomNav } from './components/app/Navigation'
+import { BottomNav, BOTTOM_NAV_HIDE_ON } from './components/app/Navigation'
 import { GlobalRealtimeSync } from './components/app/GlobalRealtimeSync'
 import {
   ScrollManager,
@@ -39,6 +39,9 @@ function AppContent() {
 }
 
 function AppShell() {
+  const location = useLocation()
+  const navHidden = BOTTOM_NAV_HIDE_ON.some((path) => location.pathname.startsWith(path))
+  const overlayBottomClass = navHidden ? 'bottom-4' : 'bottom-[calc(var(--ds-nav-height)+1rem)]'
   useKeyboardInset()
 
   // Opt in to modern Navigation API for Predictive Back swipe preview on Android 14+ / Pixel
@@ -60,7 +63,7 @@ function AppShell() {
   }, [])
 
   return (
-    <ToastProvider>
+    <ToastProvider renderToast={false}>
       <div className="relative min-h-dvh flex flex-col bg-kosha-bg">
         <a
           href="#main-content"
@@ -76,8 +79,14 @@ function AppShell() {
           <AnimatedRoutes />
         </main>
         <BottomNav />
-        <QueryErrorRecovery />
-        <ShellStatusBanners />
+        <div
+          className={`pointer-events-none fixed left-4 right-4 mx-auto max-w-[400px] flex flex-col justify-end gap-2 ${overlayBottomClass}`}
+          style={{ zIndex: 'var(--ds-z-toast)' }}
+        >
+          <ShellStatusBanners inline />
+          <QueryErrorRecovery inline />
+          <ToastViewport inline />
+        </div>
       </div>
     </ToastProvider>
   )

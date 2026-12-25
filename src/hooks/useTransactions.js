@@ -703,7 +703,7 @@ export async function fetchMonthSummary(year, month, targetUserId) {
 export function useMonthSummary(year, month, options = {}) {
   const { enabled = true } = options
   const targetUserId = useActiveWallet()
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, isFetching, error, refetch } = useQuery({
     queryKey: ['month', year, month, targetUserId],
     enabled: enabled && !!targetUserId,
     refetchOnMount: true,
@@ -718,7 +718,9 @@ export function useMonthSummary(year, month, options = {}) {
     placeholderData: (prev, query) => (query?.queryKey?.[3] === targetUserId) ? prev : undefined,
   })
 
-  return { data, loading: isLoading, fetching: isFetching, error, refetch }
+  // Placeholder holds the previous month's figures; report loading so Monthly
+  // never shows last month's totals under the new month header.
+  return { data, loading: isLoading || isPlaceholderData, fetching: isFetching, error, refetch }
 }
 
 export async function fetchYearSummary(year, targetUserId) {
