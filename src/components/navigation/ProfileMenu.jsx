@@ -8,6 +8,7 @@ import { unlinkPartner } from '../../lib/walletSync'
 import { useLocation, useNavigate } from 'react-router-dom'
 import SecureAvatar from '../ui/SecureAvatar'
 import Button from '../ui/Button'
+import Sheet from '../ui/Sheet'
 
 function getAnchorPosition(anchorNode, dropUp) {
   if (!anchorNode || typeof anchorNode.getBoundingClientRect !== 'function') return null
@@ -41,6 +42,10 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [anchorPosition, setAnchorPosition] = useState(null)
   const [unlinkingId, setUnlinkingId] = useState('')
+  const [pendingUnlink, setPendingUnlink] = useState(null)
+  const [unlinkDialogOpen, setUnlinkDialogOpen] = useState(false)
+  const [unlinkDialogMounted, setUnlinkDialogMounted] = useState(false)
+  const [unlinkError, setUnlinkError] = useState('')
   const closeRafRef = useRef(null)
 
   const initial = (profile?.display_name || user?.email || 'K')[0].toUpperCase()
@@ -299,20 +304,13 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
                     variant="ghost"
                     size="xs"
                     loading={unlinkingId === p.id}
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.stopPropagation()
-                      if (confirm(`Unlink ${p.display_name}? You will no longer access their wallet.`)) {
-                        setUnlinkingId(p.id)
-                        try {
-                          await unlinkPartner(user.id, p.id)
-                          if (activeWalletUserId === p.id) setActiveWalletUserId(user.id)
-                          await reloadLinkedData?.()
-                        } catch (e) {
-                          alert(e.message)
-                        } finally {
-                          setUnlinkingId('')
-                        }
-                      }
+                      setPendingUnlink(p)
+                      setUnlinkError('')
+                      handleClose()
+                      setUnlinkDialogMounted(true)
+                      setUnlinkDialogOpen(true)
                     }}
                     className="shrink-0 text-expense hover:bg-expense-bg h-7 px-2"
                   >
@@ -390,6 +388,60 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
           </Button>
         </div>
       </Popover>
+
+      {unlinkDialogMounted && (
+        <Sheet
+          open={unlinkDialogOpen}
+          onClose={() => { if (!unlinkingId) setUnlinkDialogOpen(false) }}
+          variant="center"
+          title="Unlink wallet?"
+          dismissOnBackdrop={!unlinkingId}
+          showClose={!unlinkingId}
+        >
+          <p className="text-[13px] text-ink-2 leading-relaxed mb-4">
+            Unlink <span className="font-semibold text-ink">{pendingUnlink?.display_name || 'this partner'}</span>? You will no longer access their wallet.
+          </p>
+          {unlinkError && (
+            <p className="text-[12px] text-expense-text mb-4" role="alert">
+              {unlinkError}
+            </p>
+          )}
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setUnlinkDialogOpen(false)}
+              disabled={!!unlinkingId}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              loading={!!unlinkingId}
+              onClick={async () => {
+                if (!pendingUnlink || unlinkingId) return
+                setUnlinkingId(pendingUnlink.id)
+                setUnlinkError('')
+                try {
+                  await unlinkPartner(user.id, pendingUnlink.id)
+                  if (activeWalletUserId === pendingUnlink.id) setActiveWalletUserId(user.id)
+                  await reloadLinkedData?.()
+                  setUnlinkDialogOpen(false)
+                } catch (err) {
+                  setUnlinkError(err?.message || 'Could not unlink wallet.')
+                } finally {
+                  setUnlinkingId('')
+                }
+              }}
+            >
+              Unlink
+            </Button>
+          </div>
+        </Sheet>
+      )}
     </div>
   )
 }

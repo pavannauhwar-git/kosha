@@ -31,7 +31,8 @@ export default function Splitwise() {
     resolveMemberName, resolveMemberAvatar, memberInitial, BANNERS, SPLIT_METHOD_OPTIONS, authUserId,
     balances, suggestedTransfers, loading, applySuggestedTransfer, memberById, openAddExpense, openEditExpense,
     openEditSettlement, memberSpendingStats, roleByUserId, txnsListRef, txnsTopPadding, txnsBottomPadding,
-    measureTxnElement, renderedTransactions, txnsStartIndex, transactions
+    measureTxnElement, renderedTransactions, txnsStartIndex, transactions,
+    confirmState, dismissConfirm, executePendingConfirm
   } = useSplitwiseLogic()
 
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
@@ -717,6 +718,47 @@ export default function Splitwise() {
                   </Button>
                 </div>
         </Sheet>
+
+      <Sheet
+        open={confirmState.open}
+        onClose={dismissConfirm}
+        variant="center"
+        title={
+          confirmState.kind === 'remove-member'
+            ? 'Remove member?'
+            : confirmState.kind === 'delete-last-member-group'
+              ? 'Delete group?'
+              : 'Leave trip?'
+        }
+        dismissOnBackdrop={!saving}
+        showClose={!saving}
+      >
+        <p className="text-[13px] text-ink-2 leading-relaxed mb-5">
+          {confirmState.kind === 'remove-member'
+            ? 'Remove this member from the group? This cannot be undone.'
+            : confirmState.kind === 'delete-last-member-group'
+              ? 'You are the last member in this group. Would you like to delete the group entirely?'
+              : `Leave “${activeGroup?.name || 'this trip'}”? Your own entries stay in your transactions, but you won’t see this trip any more.`}
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={dismissConfirm} disabled={!!saving}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            loading={!!saving}
+            onClick={() => { void executePendingConfirm() }}
+          >
+            {confirmState.kind === 'remove-member'
+              ? 'Remove'
+              : confirmState.kind === 'delete-last-member-group'
+                ? 'Delete'
+                : 'Leave'}
+          </Button>
+        </div>
+      </Sheet>
 
       
       <PartnerViewBanner />
