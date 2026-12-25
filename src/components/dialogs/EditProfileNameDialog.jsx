@@ -7,7 +7,10 @@ import Sheet from '../ui/Sheet'
 
 export default function EditProfileNameDialog({ open, onClose }) {
   const { profile, updateDisplayName } = useAuth()
-  const [name, setName] = useState('')
+  const displayName = profile?.display_name || ''
+  const [name, setName] = useState(() => (open ? displayName : ''))
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevDisplayName, setPrevDisplayName] = useState(displayName)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef(null)
@@ -19,13 +22,15 @@ export default function EditProfileNameDialog({ open, onClose }) {
     return () => { mountedRef.current = false }
   }, [])
 
-  // Sync input with current profile name whenever dialog opens
-  useEffect(() => {
+  // Sync input with current profile name whenever dialog opens or profile updates
+  if (open !== prevOpen || (open && displayName !== prevDisplayName)) {
+    setPrevOpen(open)
+    setPrevDisplayName(displayName)
     if (open) {
-      setName(profile?.display_name || '')
+      setName(displayName)
       setError('')
     }
-  }, [open, profile?.display_name])
+  }
 
   async function handleSave() {
     if (saving) return

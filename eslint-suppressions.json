@@ -17,11 +17,6 @@
       "count": 1
     }
   },
-  "src/components/dialogs/EditProfileNameDialog.jsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "src/components/obligations/Bills.jsx": {
     "react-hooks/set-state-in-effect": {
       "count": 3
