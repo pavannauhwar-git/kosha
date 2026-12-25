@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion'
 import { X } from '@phosphor-icons/react'
 import useOverlayFocusTrap from '../../hooks/useOverlayFocusTrap'
+import { M3_EASE_ACCELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
 
 // While a sheet is open the keyboard handling pins the page at the top (see
 // useKeyboardInset), so remember where the list was and go back there after.
@@ -64,6 +65,7 @@ export default function Sheet({
   trapFocus = true,
   children,
 }) {
+  const shouldReduceMotion = useReducedMotion()
   const [animationComplete, setAnimationComplete] = useState(false)
 
   useEffect(() => {
@@ -72,13 +74,14 @@ export default function Sheet({
       return
     }
 
-    // Delay focus trap activation by 250ms to ensure the slide-up transition is complete
+    // Delay focus trap activation so the slide-up transition finishes cleanly
+    const delay = shouldReduceMotion ? 0 : 250
     const timer = setTimeout(() => {
       setAnimationComplete(true)
-    }, 250)
+    }, delay)
 
     return () => clearTimeout(timer)
-  }, [open])
+  }, [open, shouldReduceMotion])
 
   useEffect(() => {
     if (!open) return undefined
@@ -124,10 +127,16 @@ export default function Sheet({
   const defaultContentClassName = isCenter ? 'px-5 pt-2 pb-5' : 'px-5 pt-2'
   const resolvedContentClassName = contentClassName ?? defaultContentClassName
 
+  const exitTransition = shouldReduceMotion
+    ? { duration: 0.01 }
+    : { duration: 0.2, ease: M3_EASE_ACCELERATE }
+  const enterTransition = shouldReduceMotion
+    ? { duration: 0.01 }
+    : M3_SPRING_SNAPPY
   const panelClass = isCenter ? 'sheet-panel sheet-panel--center' : 'sheet-panel'
   const enter = isCenter
-    ? { initial: { y: 24, opacity: 0 }, animate: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 500, damping: 40 } }, exit: { y: 24, opacity: 0, transition: { duration: 0.2 } } }
-    : { initial: { y: '100%' }, animate: { y: 0, transition: { type: 'spring', stiffness: 500, damping: 40 } }, exit: { y: '100%', transition: { duration: 0.2 } } }
+    ? { initial: { y: 24, opacity: 0 }, animate: { y: 0, opacity: 1, transition: enterTransition }, exit: { y: 20, opacity: 0, transition: exitTransition } }
+    : { initial: { y: '100%' }, animate: { y: 0, transition: enterTransition }, exit: { y: '100%', transition: exitTransition } }
 
   const handleBackdropClick = () => {
     if (!animationComplete) return;
@@ -160,15 +169,15 @@ export default function Sheet({
     handleBackdropClick()
   }
 
-  const shakeAnimation = shakeTrigger > 0
-    ? (isCenter ? { x: [0, -6, 6, -6, 6, 0] } : { y: [0, -8, 4, -4, 0] })
+  const shakeAnimation = shakeTrigger > 0 && !shouldReduceMotion
+    ? (isCenter ? { x: [0, -6, 6, -4, 4, 0] } : { y: [0, -8, 4, -2, 0] })
     : {}
 
-  const shakeTransition = shakeTrigger > 0
+  const shakeTransition = shakeTrigger > 0 && !shouldReduceMotion
     ? {
         ...enter.animate.transition,
-        x: { type: 'spring', stiffness: 800, damping: 18 },
-        y: { type: 'spring', stiffness: 800, damping: 18 },
+        x: { type: 'tween', duration: 0.34, ease: 'easeInOut' },
+        y: { type: 'tween', duration: 0.34, ease: 'easeInOut' },
       }
     : enter.animate.transition
 
@@ -241,8 +250,8 @@ export default function Sheet({
           key="sheet-backdrop"
           className={`sheet-backdrop ${backdropClassName}`.trim()}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, pointerEvents: 'none' }}
+          animate={{ opacity: 1, transition: shouldReduceMotion ? { duration: 0.01 } : { duration: 0.18 } }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: exitTransition }}
           onClick={handleBackdropTap}
           onPointerUp={handleBackdropPointerUp}
         />
@@ -252,9 +261,9 @@ export default function Sheet({
           <motion.div
             key="sheet-center-wrap"
             className="sheet-center-wrap"
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: exitTransition }}
           >
             {renderPanel()}
           </motion.div>

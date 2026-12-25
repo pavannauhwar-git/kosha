@@ -330,15 +330,15 @@ export default function Guide() {
           <div className="p-4">
             <div className="grid grid-cols-3 gap-2 mb-3.5">
               <div className="mini-panel px-2.5 py-2 text-center">
-                <p className="text-[16px] font-semibold text-ink leading-none">{FEATURE_CARDS.length}</p>
+                <p className="text-[16px] font-semibold tabular-nums text-ink leading-none">{FEATURE_CARDS.length}</p>
                 <p className="text-[11px] text-ink-3 mt-1">Playbooks</p>
               </div>
               <div className="mini-panel px-2.5 py-2 text-center">
-                <p className="text-[16px] font-semibold text-ink leading-none">{currentViewedCount}</p>
+                <p className="text-[16px] font-semibold tabular-nums text-ink leading-none">{currentViewedCount}</p>
                 <p className="text-[11px] text-ink-3 mt-1">Viewed</p>
               </div>
               <div className="mini-panel px-2.5 py-2 text-center">
-                <p className="text-[16px] font-semibold text-brand leading-none">{progressPct}%</p>
+                <p className="text-[16px] font-semibold tabular-nums text-brand leading-none">{progressPct}%</p>
                 <p className="text-[11px] text-ink-3 mt-1">Progress</p>
               </div>
             </div>
@@ -346,7 +346,7 @@ export default function Guide() {
             <div className="mb-3.5">
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-[11px] font-semibold text-ink-2">Guide progress</p>
-                <p className="text-[11px] font-semibold text-brand">{currentViewedCount} / {FEATURE_CARDS.length}</p>
+                <p className="text-[11px] font-semibold tabular-nums text-brand">{currentViewedCount} / {FEATURE_CARDS.length}</p>
               </div>
               <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden">
                 <motion.div
@@ -495,7 +495,7 @@ export default function Guide() {
           </div>
         </section>
 
-        <Card variant="outlined" className="fade-up fade-up-6 bg-brand-container/15 border-brand/20 p-4">
+        <Card variant="outlined" className="fade-up fade-up-6 bg-brand-container border-brand/20 p-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center shrink-0 text-brand-on shadow-sm">
               <Sparkle size={16} />
@@ -587,7 +587,7 @@ export default function Guide() {
 
             {/* Do This / Avoid This Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <Card variant="outlined" padding="sm" className="bg-income-bg/15 border-income-border/40 rounded-xl">
+              <Card variant="outlined" padding="sm" className="bg-income-bg border-income-border rounded-xl">
                 <p className="text-[11px] font-bold text-income-text mb-1 inline-flex items-center gap-1">
                   <CheckCircle size={13} className="text-income" /> Do this
                 </p>
@@ -598,7 +598,7 @@ export default function Guide() {
                 </div>
               </Card>
 
-              <Card variant="outlined" padding="sm" className="bg-warning-bg/20 border-warning-border/40 rounded-xl">
+              <Card variant="outlined" padding="sm" className="bg-warning-bg border-warning-border rounded-xl">
                 <p className="text-[11px] font-bold text-warning-text mb-1 inline-flex items-center gap-1">
                   <Warning size={13} className="text-warning" /> Avoid this
                 </p>

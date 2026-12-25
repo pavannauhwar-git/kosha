@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { useReducedMotion } from 'framer-motion'
 import {
@@ -107,18 +107,10 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
     [points, currentYear]
   )
 
-  const [compareYear, setCompareYear] = useState(() => selectableYears[selectableYears.length - 1] || null)
-
-  useEffect(() => {
-    if (!selectableYears.length) {
-      setCompareYear(null)
-      return
-    }
-
-    if (!selectableYears.includes(compareYear)) {
-      setCompareYear(selectableYears[selectableYears.length - 1])
-    }
-  }, [selectableYears, compareYear])
+  const [selectedCompareYear, setCompareYear] = useState(null)
+  const compareYear = selectableYears.includes(selectedCompareYear)
+    ? selectedCompareYear
+    : (selectableYears[selectableYears.length - 1] ?? null)
 
   const currentPoint = useMemo(
     () => points.find((row) => row.year === currentYear && row.loaded) || null,
@@ -227,7 +219,7 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
             <div key={`metric-${row.label}`} className="rounded-card bg-kosha-surface-2 p-2.5">
               <p className="text-[11px] text-ink-3">{row.label}</p>
               <p className={`text-[13px] font-semibold tabular-nums ${row.tone}`}>{fmt(row.current, true)}</p>
-              <p className="text-[11px] text-ink-3 mt-0.5">
+              <p className="text-[11px] tabular-nums text-ink-3 mt-0.5">
                 vs {compareYear}: {delta == null ? 'n/a' : `${delta >= 0 ? '+' : ''}${delta}%`}
               </p>
             </div>

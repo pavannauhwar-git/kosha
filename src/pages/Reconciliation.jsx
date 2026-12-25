@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
-import { Warning, ArrowRight, ClockCounterClockwise, House, LinkSimple, ArrowCounterClockwise } from '@phosphor-icons/react'
+import { Warning, ArrowRight, ClockCounterClockwise, House, LinkSimple, ArrowCounterClockwise, Check } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppMutation } from '../hooks/useAppMutation'
 import { useActiveWallet } from '../lib/walletStore'
@@ -638,7 +638,7 @@ export default function Reconciliation() {
                 : 'Queue clear. Your records look healthy.'}
             </p>
           </div>
-          <img src="/illustrations/reconciliation_empty.webp" alt="Reconciliation" className="w-40 h-auto object-contain illustration shrink-0" />
+          <img src="/illustrations/reconciliation_empty.webp" alt="Reconciliation" className="w-24 sm:w-40 h-auto object-contain illustration shrink-0" />
         </div>
 
         <div className="px-4 py-3.5">
@@ -695,9 +695,9 @@ export default function Reconciliation() {
               whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.12 }}
               aria-pressed={active}
-              className={`relative h-10 rounded-card text-[12px] font-semibold transition-colors duration-150 border
+              className={`relative h-10 rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-150 border
                 ${active
-                  ? 'text-brand border-brand/20 shadow-card-sm'
+                  ? 'text-brand border-brand/20 shadow-card'
                   : 'bg-transparent text-ink-3 border-transparent hover:bg-kosha-surface'}`}
             >
               {active && (
@@ -842,13 +842,10 @@ export default function Reconciliation() {
                   const txn = item.txn
                   const disabled = savingId === txn.id
                   return (
-                    <motion.div
+                    <div
                       key={txn.id}
                       ref={(node) => measureQueueRow(rowIndex, node)}
                       id={`recon-item-${txn.id}`}
-                      whileHover={{ y: -2, scale: 1.005 }}
-                      whileTap={{ scale: 0.99 }}
-                      transition={{ type: 'spring', stiffness: 380, damping: 22, mass: 0.8 }}
                       className={`card p-4 ${highlightedTxnId === txn.id ? 'txn-focus-highlight' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -911,7 +908,7 @@ export default function Reconciliation() {
                           Mark reviewed
                         </Button>
                       </div>
-                    </motion.div>
+                    </div>
                   )
                 })}
               {queueBottomPadding > 0 && <div aria-hidden="true" style={{ height: `${queueBottomPadding}px` }} />}
@@ -959,7 +956,7 @@ export default function Reconciliation() {
                 className={`rounded-card border mb-3 px-3 py-2.5 flex items-start gap-2 ${
                   driftMessage.severity === 'warning'
                     ? 'border-warning-border bg-warning-bg'
-                    : 'border-brand/20 bg-brand-bg'
+                    : 'border-brand/20 bg-brand-container'
                 }`}
               >
                 <Warning
@@ -1125,7 +1122,7 @@ export default function Reconciliation() {
                       const inCooldown = merchantsInCooldown.has(merchant)
                       return (
                         <div key={merchant} className={`rounded-card border px-2.5 py-1.5 ${
-                          inCooldown ? 'border-warning-border bg-warning-bg/10' : 'border-kosha-border bg-expense-bg/10'
+                          inCooldown ? 'border-warning-border bg-warning-bg' : 'border-expense-border bg-expense-bg'
                         }`}>
                           <p className={`text-[11px] truncate ${inCooldown ? 'text-warning-text' : 'text-expense-text'}`}>{merchant}</p>
                           <p className="text-[11px] text-ink-4 mt-0.5">
@@ -1228,12 +1225,7 @@ function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = 
                     : 'border-l-ink-3'
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      whileHover={{ y: -2, scale: 1.005 }}
-      whileTap={{ scale: 0.99 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 20, mass: 0.8 }}
+    <div
       className={`rounded-card border border-kosha-border border-l-4 ${borderColor} bg-kosha-surface p-3`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -1250,9 +1242,9 @@ function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = 
               initial={{ scale: 0.7, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-              className="text-[11px] px-1.5 py-0.5 rounded-full bg-income-bg text-income-text font-semibold"
+              className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-income-bg text-income-text font-semibold"
             >
-              ✓ Linked
+              <Check size={11} weight="bold" /> Linked
             </motion.span>
           )}
         </div>
@@ -1274,10 +1266,9 @@ function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = 
       ) : !best ? (
         <p className="text-caption text-ink-3 mt-2">No candidate found in current transactions.</p>
       ) : (
-        <motion.div
-          layout
+        <div
           className={`mt-2 rounded-card border p-2.5 ${
-            isLinked ? 'border-income-text/30 bg-income-bg/5' : 'border-kosha-border bg-kosha-surface'
+            isLinked ? 'border-income-border bg-income-bg' : 'border-kosha-border bg-kosha-surface'
           }`}
         >
           <p className="text-caption text-ink-3">
@@ -1315,8 +1306,8 @@ function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = 
               </Button>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   )
 }

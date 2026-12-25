@@ -12,11 +12,6 @@
       "count": 2
     }
   },
-  "src/components/cards/analytics/YearOverYearCards.jsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "src/components/dashboard/SpendingPaceTracker.jsx": {
     "react-hooks/preserve-manual-memoization": {
       "count": 1
@@ -36,11 +31,6 @@
     "react-hooks/refs": {
       "count": 1
     },
-    "react-hooks/set-state-in-effect": {
-      "count": 3
-    }
-  },
-  "src/components/ui/PixelDatePicker.jsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }

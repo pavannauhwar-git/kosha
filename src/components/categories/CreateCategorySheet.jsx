@@ -66,15 +66,29 @@ function getIconSwatch(type, index) {
   return palette[index % palette.length]
 }
 
-export default function CreateCategorySheet({ type, onClose, onSaved, onCreated, existingCategory = null }) {
+export default function CreateCategorySheet({ open = true, type, onClose, onSaved, onCreated, existingCategory = null }) {
   const isEditing = Boolean(existingCategory?.dbId)
   const initialType = existingCategory?.type || type || 'expense'
   const initialIcons = ICON_OPTIONS_BY_TYPE[initialType] || ICON_OPTIONS_BY_TYPE.expense
+  const sessionId = `${existingCategory?.dbId || 'new'}:${initialType}`
   const [name, setName] = useState(existingCategory?.label || '')
   const [icon, setIcon] = useState(existingCategory?.icon || initialIcons[0] || 'Tag')
   const [selectedType, setSelectedType] = useState(initialType)
   const [error, setError] = useState('')
+  const [lastSession, setLastSession] = useState({ open, id: sessionId })
   const isSubmitting = React.useRef(false)
+
+  // Reset form state when reopening or switching target while keeping the sheet
+  // mounted so its closing slide animation still completes.
+  if (open && (!lastSession.open || lastSession.id !== sessionId)) {
+    setLastSession({ open: true, id: sessionId })
+    setName(existingCategory?.label || '')
+    setIcon(existingCategory?.icon || initialIcons[0] || 'Tag')
+    setSelectedType(initialType)
+    setError('')
+  } else if (!open && lastSession.open) {
+    setLastSession((prev) => ({ ...prev, open: false }))
+  }
 
   const createCategoryMutation = useAppMutation(createUserCategory, { context: 'categories:save' })
   const updateCategoryMutation = useAppMutation(updateUserCategory, { context: 'categories:save' })
@@ -125,7 +139,7 @@ export default function CreateCategorySheet({ type, onClose, onSaved, onCreated,
   }
 
     return (<Sheet
-      open={true}
+      open={open}
       onClose={handleClose}
       title={isEditing ? 'Edit Category' : 'Create Category'}
       dismissOnBackdrop={!saving}
