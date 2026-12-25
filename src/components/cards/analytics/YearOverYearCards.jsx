@@ -124,12 +124,16 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
 
   if (isLoading && (!currentPoint || !comparePoint)) {
     return (
-      <div className="card p-4 border-0">
+      <div className="card p-4 border-0 min-h-[380px] flex flex-col justify-between">
         <div className="flex items-center justify-between mb-2">
           <p className="section-label">Year over year trends</p>
           <span className="text-caption text-ink-3">Loading</span>
         </div>
-        <p className="text-[12px] text-ink-3">Loading yearly comparison...</p>
+        <div className="space-y-2.5 flex-1 flex flex-col justify-center">
+          <div className="h-16 rounded-card shimmer" />
+          <div className="h-[180px] rounded-card shimmer" />
+          <div className="h-24 rounded-card shimmer" />
+        </div>
       </div>
     )
   }

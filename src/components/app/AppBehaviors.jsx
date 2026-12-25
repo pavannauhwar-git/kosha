@@ -208,7 +208,7 @@ export function EagerChunkPreloader() {
   return null
 }
 
-export function QueryErrorRecovery() {
+export function QueryErrorRecovery({ inline = false } = {}) {
   const qc = useQueryClient()
   const [hasErrors, setHasErrors] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -231,6 +231,10 @@ export function QueryErrorRecovery() {
     if (!hasErrors) setDismissed(false)
   }, [hasErrors])
 
+  const containerClass = inline
+    ? 'pointer-events-auto flex items-center gap-3 bg-ink dark:bg-kosha-bg text-on-grad border border-on-grad/10 px-4 py-3 rounded-card shadow-card-lg w-full backdrop-blur-md'
+    : 'fixed bottom-[calc(var(--ds-nav-height)+1rem)] left-4 right-4 flex items-center gap-3 bg-ink dark:bg-kosha-bg text-on-grad border border-on-grad/10 px-4 py-3 rounded-card shadow-card-lg max-w-[400px] mx-auto backdrop-blur-md'
+
   return (
     <AnimatePresence>
       {hasErrors && !dismissed && (
@@ -243,8 +247,8 @@ export function QueryErrorRecovery() {
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="fixed bottom-[calc(var(--nav-height)+1rem)] left-4 right-4 flex items-center gap-3 bg-ink dark:bg-kosha-bg text-on-grad border border-on-grad/10 px-4 py-3 rounded-card shadow-card-lg max-w-[400px] mx-auto backdrop-blur-md"
-          style={{ zIndex: 'var(--ds-z-toast)' }}
+          className={containerClass}
+          style={inline ? undefined : { zIndex: 'var(--ds-z-toast)' }}
         >
           <span className="text-[13px] font-medium flex-1">Something didn&apos;t load correctly.</span>
           <button
@@ -271,7 +275,7 @@ export function QueryErrorRecovery() {
   )
 }
 
-export function ShellStatusBanners() {
+export function ShellStatusBanners({ inline = false } = {}) {
   const location = useLocation()
   const [isOffline, setIsOffline] = useState(() => {
     if (typeof navigator === 'undefined') return false
@@ -446,8 +450,12 @@ export function ShellStatusBanners() {
     }
   }
 
+  const wrapperClass = inline
+    ? 'pointer-events-none flex flex-col justify-end gap-2 w-full'
+    : `pointer-events-none fixed left-4 right-4 mx-auto max-w-[400px] space-y-2 flex flex-col justify-end ${bottomClass}`
+
   return (
-    <div className={`pointer-events-none fixed left-4 right-4 mx-auto max-w-[400px] space-y-2 flex flex-col justify-end ${bottomClass}`} style={{ zIndex: 'var(--ds-z-toast)' }}>
+    <div className={wrapperClass} style={inline ? undefined : { zIndex: 'var(--ds-z-toast)' }}>
       <AnimatePresence>
         {isOffline && (
           <motion.div

@@ -1,6 +1,6 @@
 import { useCategoryLabel } from '../hooks/useUserCategories'
 import { lazy, Suspense, useState, useMemo } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useYearSummary, useYearDailyExpenseTotals, useBalanceAsOf } from '../hooks/useTransactions'
 import { fmt, todayStr } from '../lib/utils'
@@ -225,25 +225,42 @@ export default function Analytics() {
         }}
       />
 
+      <AnimatePresence mode="wait" initial={false}>
       {loading ? (
-        <SkeletonLayout
-          sections={[
-            { type: 'grid', cols: 2, count: 4, height: 'h-[110px]' },
-            { type: 'block', height: 'h-[220px]' },
-            { type: 'block', height: 'h-[170px]' },
-            { type: 'block', height: 'h-[180px]' },
-          ]}
-        />
+        <motion.div
+          key="analytics-loading"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+        >
+          <SkeletonLayout
+            sections={[
+              { type: 'grid', cols: 2, count: 4, height: 'h-[110px]' },
+              { type: 'block', height: 'h-[220px]' },
+              { type: 'block', height: 'h-[170px]' },
+              { type: 'block', height: 'h-[180px]' },
+            ]}
+          />
+        </motion.div>
       ) : yearError && !data ? (
-        <LoadErrorCard title={`Couldn’t load ${year}`} onRetry={refetchYear} />
+        <motion.div
+          key="analytics-error"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+        >
+          <LoadErrorCard title={`Couldn’t load ${year}`} onRetry={refetchYear} />
+        </motion.div>
       ) : (
-        <div className="page-stack overflow-x-clip">
         <motion.div
           key={year}
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
           transition={M3_SPRING_SNAPPY}
-          className="flex flex-col gap-3 md:gap-4"
+          className="page-stack overflow-x-clip"
         >
           {hasYearData ? (
             <>
@@ -428,8 +445,8 @@ export default function Analytics() {
           )}
 
         </motion.div>
-        </div>
       )}
+      </AnimatePresence>
       <PartnerViewBanner />
     </PageHeaderPage>
   )
