@@ -760,7 +760,7 @@ export default function Loans({
       </div>
 
       {/* ── Tabs ──────────────────────────────────────────────────────── */}
-      <div className="mb-2.5 grid grid-cols-3 gap-2">
+      <div className="mb-2.5 grid grid-cols-3 gap-2" role="group" aria-label="Show loans">
         {[
           { key: 'given', label: 'Given', count: visibleGiven.length, pillClass: 'bg-income-bg', textClass: 'text-income-text border-income-border shadow-card' },
           { key: 'taken', label: 'Taken', count: visibleTaken.length, pillClass: 'bg-expense-bg', textClass: 'text-expense-text border-expense-border shadow-card' },
@@ -769,8 +769,9 @@ export default function Loans({
           <button
             key={t.key}
             type="button"
+            aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
+            className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200
               ${tab === t.key ? t.textClass : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
           >
             {tab === t.key && (
@@ -817,7 +818,7 @@ export default function Loans({
               {exposureConcentrationSignal && (
                 <div className="mini-panel p-3.5">
                   <p className="text-[11px] text-ink-3 tracking-wide">Exposure concentration</p>
-                  <p className={`text-label font-semibold mt-1 ${bandTextClass(exposureConcentrationSignal.tone)}`}>
+                  <p className={`text-label font-semibold tabular-nums mt-1 ${bandTextClass(exposureConcentrationSignal.tone)}`}>
                     {exposureConcentrationSignal.topSharePct}%
                   </p>
                   <p className="text-caption text-ink-2 mt-1 truncate" title={exposureConcentrationSignal.top.name}>
@@ -832,7 +833,7 @@ export default function Loans({
               {dueRiskSignal && (
                 <div className="mini-panel p-3.5">
                   <p className="text-[11px] text-ink-3 tracking-wide">At-risk due loans</p>
-                  <p className={`text-label font-semibold mt-1 ${bandTextClass(dueRiskSignal.tone)}`}>
+                  <p className={`text-label font-semibold tabular-nums mt-1 ${bandTextClass(dueRiskSignal.tone)}`}>
                     {dueRiskSignal.count} flagged
                   </p>
                   <p className="text-caption text-ink-2 mt-1 tabular-nums">
@@ -960,7 +961,7 @@ export default function Loans({
                           </div>
 
                           {/* Amount */}
-                          <p className={`text-[17px] sm:text-lg font-semibold mb-1 ${loan.direction === 'given' ? 'amt-income' : 'amt-expense'}`}>
+                          <p className={`text-[17px] sm:text-lg font-semibold tabular-nums mb-1 ${loan.direction === 'given' ? 'amt-income' : 'amt-expense'}`}>
                             {fmt(+loan.amount)}
                           </p>
 
@@ -982,10 +983,10 @@ export default function Loans({
                               />
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] text-ink-3">
+                              <span className="text-[11px] text-ink-3 tabular-nums">
                                 {fmt(+loan.amount_settled)} / {fmt(+loan.amount)}
                               </span>
-                              <span className={`text-[11px] font-semibold ${pct >= 100 ? 'text-income-text' : 'text-ink-3'}`}>
+                              <span className={`text-[11px] font-semibold tabular-nums ${pct >= 100 ? 'text-income-text' : 'text-ink-3'}`}>
                                 {pct}%
                               </span>
                             </div>

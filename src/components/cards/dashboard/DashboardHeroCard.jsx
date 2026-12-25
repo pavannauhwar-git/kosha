@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { motion } from 'framer-motion'
-import { fmt, splitFmtAmount } from '../../../lib/utils'
+import { fmt, fmtDate, splitFmtAmount } from '../../../lib/utils'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
@@ -23,6 +23,9 @@ function getHeroStatClass(length) {
 const DashboardHeroCard = memo(function DashboardHeroCard({
   loading = false,
   runningBalance,
+  todayBalance = null,
+  futureSummary = null,
+  onInspectFuture,
   rate,
   earned,
   spent,
@@ -48,10 +51,10 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
             <div className="h-[3.12rem] w-48 rounded-xl shimmer opacity-80" />
           </div>
           <div className="mt-2.5 mb-5 h-[28px] w-32 rounded-pill shimmer opacity-60" />
-          <div className="mb-3.5 border-t border-white/10" />
+          <div className="mb-3.5" style={{ borderTop: `1px solid ${C.heroDivider}` }} />
           <div className="flex justify-between gap-2">
             {[1, 2, 3].map((slot) => (
-              <div key={slot} className="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-white/10">
+              <div key={slot} className="flex-1 min-w-0 px-3 py-2.5 hero-stat-chip">
                 <div className="h-3 w-10 rounded-full shimmer opacity-55" />
                 <div className="mt-2 h-4 w-16 rounded-full shimmer opacity-70" />
               </div>
@@ -88,6 +91,10 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
   const rateLabel = formatSavingsRate(rate)
   const isOverspent = typeof rate === 'number' && rate < 0
   const barPct = Math.max(0, Math.min(100, safeNumber(rate, 0))) / 100
+  const futureCount = Number(futureSummary?.count || 0)
+  const futureNet = safeNumber(futureSummary?.net, 0)
+  const futureNetLabel = `${futureNet >= 0 ? '+' : '-'}${fmt(Math.abs(futureNet))}`
+  const firstFutureDateLabel = futureSummary?.firstDate ? fmtDate(futureSummary.firstDate) : ''
 
   return (
     <motion.div
@@ -166,7 +173,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
 
       {/* Savings badge */}
       <div
-        className="mt-2.5 mb-5 inline-flex items-center px-3 py-1.5 rounded-pill backdrop-blur-md"
+        className="mt-2.5 inline-flex items-center px-3 py-1.5 rounded-pill backdrop-blur-md"
         style={heroBadgeStyle}
       >
         <span className="text-[12px] font-semibold tracking-wide text-white">
@@ -179,6 +186,24 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           )}
         </span>
       </div>
+
+      {/* Conditional breakdown when future-dated entries exist */}
+      {futureCount > 0 && typeof todayBalance === 'number' ? (
+        <button
+          type="button"
+          onClick={onInspectFuture}
+          className="mt-2.5 mb-4 flex w-full items-center justify-between gap-2 rounded-card px-2.5 py-1.5 text-left text-[11px] leading-snug transition-colors hover:bg-white/10 active:bg-white/15"
+          style={{ color: C.heroLabel }}
+        >
+          <span className="min-w-0 tabular-nums">
+            {fmt(todayBalance)} through today · {futureCount} scheduled
+            {firstFutureDateLabel ? ` from ${firstFutureDateLabel}` : ''} ({futureNetLabel})
+          </span>
+          <span aria-hidden="true" className="shrink-0 text-white/90">›</span>
+        </button>
+      ) : (
+        <div className="mb-5" />
+      )}
 
       {/* Divider */}
       <div className="mb-3.5" style={{ borderTop: `1px solid ${C.heroDivider}` }} />

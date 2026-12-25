@@ -47,7 +47,7 @@ export const ROUTE_PRELOADERS = {
 export function PageFallback({ pathname }) {
   return (
     <div className="min-h-dvh bg-kosha-bg">
-      <div className="route-skeleton-shell fade-in">
+      <div className="route-skeleton-shell">
         <RouteSkeleton pathname={pathname || '/'} />
       </div>
     </div>

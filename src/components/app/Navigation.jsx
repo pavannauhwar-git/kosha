@@ -1,6 +1,6 @@
-import { useEffect, useRef, useCallback, useState } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { LayoutGroup, motion } from 'framer-motion'
 import { House, List, CalendarDots, ChartBar, Receipt, UsersThree } from '@phosphor-icons/react'
 import { useAuth } from '../../context/AuthContext'
 import { useActiveWallet } from '../../lib/walletStore'
@@ -253,8 +253,6 @@ export function BottomNav() {
     n.match.some((path) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)))
   )
 
-  const [prevActive, setPrevActive] = useState(active)
-
   // Tabs act on finger-lift because Safari can swallow the click that follows
   // a tap. The click from the same tap is then ignored; a keyboard click has
   // no pointer-up before it and still works.
@@ -268,15 +266,6 @@ export function BottomNav() {
     navigate(path, { replace: true })
   }
 
-  useEffect(() => {
-    if (active !== prevActive) {
-      const timer = setTimeout(() => {
-        setPrevActive(active)
-      }, 500)
-      return () => clearTimeout(timer)
-    }
-  }, [active, prevActive])
-
   return (
     <div
       className="nav-float-wrap"
@@ -284,15 +273,17 @@ export function BottomNav() {
         opacity: isVisible ? 1 : 0,
         pointerEvents: isVisible ? 'auto' : 'none',
         visibility: shouldHide ? 'hidden' : 'visible',
-        transition: loading ? 'none' : 'opacity 180ms cubic-bezier(0.2, 0, 0, 1)',
+        ...(loading ? { transition: 'none' } : {}),
       }}
     >
-      <nav className="nav-float" aria-label="Main navigation">
+      <LayoutGroup id="bottom-nav">
+        <nav className="nav-float" aria-label="Main navigation">
         {NAV.map((item, i) => {
           const isActive = i === active
           return (
             <button
               key={item.path}
+              type="button"
               className="nav-float-item"
               onPointerUp={(e) => {
                 if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -320,7 +311,8 @@ export function BottomNav() {
                 {isActive && (
                   <motion.div
                     layoutId="nav-pill"
-                    className={`nav-icon-bg ${active === prevActive ? 'nav-pill-settled' : ''}`}
+                    layout="position"
+                    className="nav-icon-bg"
                     initial={false}
                     transition={{
                       type: 'spring',
@@ -357,21 +349,16 @@ export function BottomNav() {
                   <item.Icon size={21} weight="regular" color="var(--ds-text-tertiary)" />
                 </motion.span>
               </div>
-              <motion.span
-                className="nav-label"
-                animate={{
-                  color: isActive ? 'var(--ds-text)' : 'var(--ds-text-tertiary)',
-                  fontWeight: isActive ? 600 : 400,
-                  opacity: isActive ? 1 : 0.75,
-                }}
-                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              <span
+                className={`nav-label transition-[color,opacity] duration-150 ${isActive ? 'text-ink font-semibold opacity-100' : 'text-ink-3 font-medium opacity-80'}`}
               >
                 {item.label}
-              </motion.span>
+              </span>
             </button>
           )
         })}
-      </nav>
+        </nav>
+      </LayoutGroup>
     </div>
   )
 }

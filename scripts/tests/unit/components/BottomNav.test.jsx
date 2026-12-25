@@ -12,10 +12,13 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 vi.mock('framer-motion', () => {
   const plain = (Tag) => function Plain(props) {
     const rest = { ...props }
-    for (const key of ['layoutId', 'initial', 'animate', 'transition']) delete rest[key]
+    for (const key of ['layout', 'layoutId', 'initial', 'animate', 'transition']) delete rest[key]
     return <Tag {...rest} />
   }
-  return { motion: { div: plain('div'), span: plain('span') } }
+  return {
+    LayoutGroup: ({ children }) => children,
+    motion: { div: plain('div'), span: plain('span') },
+  }
 })
 
 vi.mock('../../../../src/context/AuthContext', () => ({

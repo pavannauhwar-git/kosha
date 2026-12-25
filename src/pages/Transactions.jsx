@@ -49,7 +49,7 @@ import { useSwipeHint } from '../hooks/useSwipeHint'
 const TXN_GUIDE_HINT_KEY = 'kosha:dismiss-guide-transactions-v1'
 const FILTER_URL_KEYS = ['month', 'day', 'range', 'type', 'category', 'payment', 'q', 'linked_loan', 'linked_bill', 'linked_split_expense', 'linked_split_settlement']
 // Presets with no date in the URL of their own; `range` keeps them on reload and back.
-const URL_RANGE_PRESETS = new Set(['7d', 'month', 'prev-month'])
+const URL_RANGE_PRESETS = new Set(['7d', 'month', 'prev-month', 'upcoming'])
 
 
 
@@ -179,6 +179,12 @@ export default function Transactions() {
       const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
       const end = new Date(now.getFullYear(), now.getMonth(), 0)
       return { startDate: toISO(start), endDate: toISO(end) }
+    }
+
+    if (datePreset === 'upcoming') {
+      const tomorrow = new Date(now)
+      tomorrow.setDate(now.getDate() + 1)
+      return { startDate: toISO(tomorrow), endDate: undefined }
     }
 
     if (datePreset === 'custom-month') {
@@ -869,12 +875,7 @@ export default function Transactions() {
 
   return (
     <PageHeaderPage title="Transactions">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
-        className="page-stack"
-      >
+      <div className="page-stack">
         {isInitialLoad && (
           <SkeletonLayout
             className="space-y-3"
@@ -1033,7 +1034,7 @@ export default function Transactions() {
                         <span className="text-caption font-semibold text-ink-3 uppercase tracking-wide">
                           {dateLabel(dateKey)}
                         </span>
-                        <span className={`text-caption font-semibold ${net >= 0 ? 'text-income-text' : 'text-expense-text'}`}>
+                        <span className={`text-caption font-semibold tabular-nums ${net >= 0 ? 'text-income-text' : 'text-expense-text'}`}>
                           {net >= 0 ? '+' : ''}{fmt(net)}
                         </span>
                       </div>
@@ -1254,7 +1255,7 @@ export default function Transactions() {
             </div>
           </div>
         )}
-      </motion.div>
+      </div>
 
       {/* FAB — hidden in partner wallet view-only mode */}
       {!isViewingPartner && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
+import { useReducedMotion } from 'framer-motion'
 import {
   ResponsiveContainer,
   BarChart,
@@ -60,6 +61,7 @@ function NetTooltip({ active, payload, label }) {
 
 export default function YearOverYearCards({ years, currentYear, enabled = true }) {
   const targetUserId = useActiveWallet()
+  const shouldReduceMotion = useReducedMotion()
 
   const yearQueries = useQueries({
     queries: years.map((year) => ({
@@ -75,6 +77,7 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
 
   const isLoading = yearQueries.some((q) => q.isLoading || q.isFetching)
 
+  const dataSignature = yearQueries.map((q) => q.dataUpdatedAt || 0).join(':')
   const points = useMemo(() => {
     return years.map((year, idx) => {
       const loaded = yearQueries[idx]?.data != null
@@ -94,7 +97,8 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
         net: netCashflow({ income, repayments, expense: spent, investment: invested }),
       }
     })
-  }, [years, yearQueries])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yearQueries gets a new array ref every render; dataSignature tracks actual payload updates
+  }, [years, dataSignature])
 
   const selectableYears = useMemo(
     () => points
@@ -250,8 +254,8 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
               width={34}
             />
             <Tooltip content={<MetricTooltip />} />
-            <Bar dataKey="compare" name={String(compareYear)} fill="var(--ds-accent)" radius={[6, 6, 0, 0]} maxBarSize={20} />
-            <Bar dataKey="current" name={String(currentYear)} fill="var(--ds-primary)" radius={[6, 6, 0, 0]} maxBarSize={20} />
+            <Bar dataKey="compare" name={String(compareYear)} fill="var(--ds-accent)" radius={[6, 6, 0, 0]} maxBarSize={20} isAnimationActive={!shouldReduceMotion} />
+            <Bar dataKey="current" name={String(currentYear)} fill="var(--ds-primary)" radius={[6, 6, 0, 0]} maxBarSize={20} isAnimationActive={!shouldReduceMotion} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -275,7 +279,7 @@ export default function YearOverYearCards({ years, currentYear, enabled = true }
               width={34}
             />
             <Tooltip content={<NetTooltip />} />
-            <Bar dataKey="net" radius={[6, 6, 0, 0]}>
+            <Bar dataKey="net" radius={[6, 6, 0, 0]} isAnimationActive={!shouldReduceMotion}>
               {trendRows.map((row) => (
                 <Cell key={`net-year-${row.year}`} fill={row.barColor} />
               ))}

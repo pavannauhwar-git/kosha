@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { hapticSelection } from '../../lib/haptics'
 import { M3_EASE_DECELERATE } from '../../lib/animations'
 import {
@@ -73,19 +73,19 @@ const PulseTooltip = ({ active, payload, label }) => {
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Income</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.chartIncome }}>{fmt(income)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.chartIncome, fontVariantNumeric: 'tabular-nums' }}>{fmt(income)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Spent</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.chartExpense }}>{fmt(spent)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.chartExpense, fontVariantNumeric: 'tabular-nums' }}>{fmt(spent)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Invested</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.invest }}>{fmt(invested)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.invest, fontVariantNumeric: 'tabular-nums' }}>{fmt(invested)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Outflow</span>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>{fmt(outflow)}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.ink, fontVariantNumeric: 'tabular-nums' }}>{fmt(outflow)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Pulse</span>
@@ -93,6 +93,7 @@ const PulseTooltip = ({ active, payload, label }) => {
           fontSize: 13,
           fontWeight: 700,
           color: pulseColor,
+          fontVariantNumeric: 'tabular-nums',
           background: pulseColor === C.accentText ? 'rgba(var(--ds-text-rgb),0.06)' : 'transparent',
           padding: pulseColor === C.accentText ? '1px 6px' : '0',
           borderRadius: 6,
@@ -109,6 +110,7 @@ const PulseTooltip = ({ active, payload, label }) => {
 // ── CashFlow chart ─────────────────────────────────────────────────────────
 
 export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncome }) {
+  const shouldReduceMotion = useReducedMotion()
   const safeData = useMemo(() => (Array.isArray(chartData) ? chartData : []).map((point) => ({
     name: point?.name || '-',
     Income: safeNumber(point?.Income),
@@ -148,7 +150,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
   )
 
   return (
-    <div className="card p-4 transition-transform duration-150 hover:-translate-y-0.5">
+    <div className="card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-label font-semibold text-ink">
@@ -207,10 +209,10 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
           <YAxis hide domain={[-pulseAxisMax, pulseAxisMax]} />
           <Tooltip content={<PulseTooltip />} cursor={{ fill: 'var(--ds-border)' }} />
           <ReferenceLine y={0} stroke="rgba(var(--ds-text-rgb),0.22)" strokeWidth={1} />
-          <Bar dataKey="Pulse" radius={[8, 8, 8, 8]} maxBarSize={28}>
-            {safeData.map((entry, i) => (
+          <Bar dataKey="Pulse" radius={[8, 8, 8, 8]} maxBarSize={28} isAnimationActive={!shouldReduceMotion}>
+            {safeData.map((entry) => (
               <Cell
-                key={i}
+                key={entry.name}
                 fill={entry.Pulse >= 0 ? C.brand : C.bills}
                 fillOpacity={0.92}
               />
@@ -270,13 +272,13 @@ const WaterfallTooltip = ({ active, payload, label }) => {
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Movement</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: value >= 0 ? C.brand : C.chartExpense }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: value >= 0 ? C.brand : C.chartExpense, fontVariantNumeric: 'tabular-nums' }}>
           {value >= 0 ? '+' : '-'}{fmt(Math.abs(value))}
         </span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Running level</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ds-text-1)' }}>{fmt(row?.end || 0)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ds-text-1)', fontVariantNumeric: 'tabular-nums' }}>{fmt(row?.end || 0)}</span>
       </div>
     </div>
   )
@@ -290,6 +292,7 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
   totalInvestment,
   periodLabel = 'Period',
 }) {
+  const shouldReduceMotion = useReducedMotion()
   const safeData = useMemo(() => Array.isArray(flowData) ? flowData : [], [flowData])
 
   const income = safeNumber(totalIncome) || safeData.reduce((sum, row) => sum + safeNumber(row?.Income), 0)
@@ -402,13 +405,13 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
       </div>
 
       <div className="mb-2.5 flex flex-wrap gap-1.5">
-        <span className={`chip-control chip-control-sm ${burnRate == null ? 'bg-kosha-surface-2 text-ink-3 border-kosha-border' : burnRate <= 85 ? 'bg-income-bg text-income-text border-income-border' : 'bg-warning-bg text-warning-text border-warning-border'}`}>
+        <span className={`inline-flex items-center px-2.5 py-1 rounded-pill border text-[11px] font-semibold tabular-nums ${burnRate == null ? 'bg-kosha-surface-2 text-ink-3 border-kosha-border' : burnRate <= 85 ? 'bg-income-bg text-income-text border-income-border' : 'bg-warning-bg text-warning-text border-warning-border'}`}>
           Burn {burnRate == null ? '—' : `${burnRate}%`}
         </span>
-        <span className="chip-control chip-control-sm bg-invest-bg text-invest-text border-invest-border">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-pill border text-[11px] font-semibold tabular-nums bg-invest-bg text-invest-text border-invest-border">
           Invest {investShare == null ? '—' : `${investShare}%`}
         </span>
-        <span className={`chip-control chip-control-sm ${net >= 0 ? 'bg-income-bg text-income-text border-income-border' : 'bg-warning-bg text-warning-text border-warning-border'}`}>
+        <span className={`inline-flex items-center px-2.5 py-1 rounded-pill border text-[11px] font-semibold tabular-nums ${net >= 0 ? 'bg-income-bg text-income-text border-income-border' : 'bg-warning-bg text-warning-text border-warning-border'}`}>
           Net {net >= 0 ? '+' : '-'}{fmt(Math.abs(net), true)}
         </span>
       </div>
@@ -427,7 +430,7 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
           <Tooltip content={<WaterfallTooltip />} cursor={{ fill: C.chartCursor }} />
           <ReferenceLine y={0} stroke="rgba(var(--ds-primary-rgb),0.24)" strokeWidth={1} />
           <Bar dataKey="offset" stackId="waterfall" fill="transparent" isAnimationActive={false} />
-          <Bar dataKey="height" stackId="waterfall" radius={[6, 6, 6, 6]} maxBarSize={34}>
+          <Bar dataKey="height" stackId="waterfall" radius={[6, 6, 6, 6]} maxBarSize={34} isAnimationActive={!shouldReduceMotion}>
             {waterfallRows.map((row) => (
               <Cell key={row.key} fill={row.color} fillOpacity={0.86} />
             ))}
@@ -458,17 +461,18 @@ const SurplusTrajectoryTooltip = ({ active, payload, label }) => {
       </p>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 3 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Monthly surplus</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Net >= 0 ? C.brand : C.bills }}>{fmt(row?.Net || 0)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Net >= 0 ? C.brand : C.bills, fontVariantNumeric: 'tabular-nums' }}>{fmt(row?.Net || 0)}</span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         <span style={{ fontSize: 12, color: 'var(--ds-text-3)' }}>Cumulative</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Cumulative >= 0 ? C.brand : C.bills }}>{fmt(row?.Cumulative || 0)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: row?.Cumulative >= 0 ? C.brand : C.bills, fontVariantNumeric: 'tabular-nums' }}>{fmt(row?.Cumulative || 0)}</span>
       </div>
     </div>
   )
 }
 
 export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ netData }) {
+  const shouldReduceMotion = useReducedMotion()
   const safeData = (Array.isArray(netData) ? netData : []).map((row) => ({
     name: row?.name || '-',
     Net: safeNumber(row?.Net),
@@ -491,7 +495,7 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
   const axisMax = Math.max(1000, Math.ceil(Math.max(...cumulativeData.map((row) => Math.abs(row.Cumulative)), 0) * 1.1))
 
   return (
-    <div className="card p-4 transition-transform duration-150 hover:-translate-y-0.5">
+    <div className="card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-label font-semibold text-ink">Cumulative Surplus Trajectory</p>
@@ -537,6 +541,7 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
             stroke={C.brand}
             strokeWidth={2.5}
             dot={false}
+            isAnimationActive={!shouldReduceMotion}
             activeDot={{ r: 4, fill: C.brand, stroke: 'var(--ds-surface)', strokeWidth: 2 }}
           />
         </LineChart>
@@ -597,7 +602,7 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
   }
 
   return (
-    <div className="card p-4 transition-transform duration-150 hover:-translate-y-0.5">
+    <div className="card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-label font-semibold text-ink">What-if Surplus Simulator</p>
@@ -809,7 +814,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
   const baselineMonths = scenarioData[0]?.months || 0
 
   return (
-    <div className="card p-4 transition-transform duration-150 hover:-translate-y-0.5">
+    <div className="card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-label font-semibold text-ink">Runway Coverage</p>
@@ -866,7 +871,7 @@ export const RunwayCoverageChart = memo(function RunwayCoverageChart({ flowData,
           <YAxis hide domain={[0, Math.max(6, Math.ceil(maxMonths * 1.15))]} />
           <Tooltip content={<RunwayTooltip />} cursor={{ fill: 'var(--ds-border)' }} />
           <ReferenceLine y={12} stroke="rgba(var(--ds-primary-rgb),0.24)" strokeDasharray="4 4" />
-          <Bar dataKey="months" radius={[8, 8, 0, 0]} maxBarSize={34}>
+          <Bar dataKey="months" radius={[8, 8, 0, 0]} maxBarSize={34} isAnimationActive={false}>
             {scenarioData.map((scenario) => (
               <Cell key={scenario.name} fill={scenario.color} fillOpacity={0.94} />
             ))}

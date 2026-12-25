@@ -53,8 +53,9 @@ export default function Splitwise() {
 
   return (
     <PageHeaderPage title="Splitwise">
+      <div className="page-stack">
       {!(showLoadError && !activeGroup) && (
-        <div className="mb-3 fade-up">
+        <div>
           {activeGroup ? (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -242,6 +243,7 @@ export default function Splitwise() {
 
           />
       )}
+      </div>
 
       {createPortal(
         <>

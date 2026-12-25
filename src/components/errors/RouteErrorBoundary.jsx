@@ -1,4 +1,6 @@
 import React from 'react'
+import { Warning } from '@phosphor-icons/react'
+import Button from '../ui/Button'
 import { captureError } from '../../lib/errorReporting'
 import { isChunkLoadError, reloadForChunkError } from '../../lib/chunkReload'
 
@@ -50,10 +52,9 @@ export class RouteErrorBoundary extends React.Component {
       return (
         <div className="flex flex-col items-center justify-center min-h-[60dvh] px-6 text-center gap-4">
           <div
-            className="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
-            style={{ background: 'var(--ds-warning-bg)' }}
+            className="w-12 h-12 rounded-full flex items-center justify-center bg-warning-bg text-warning-text"
           >
-            ⚠️
+            <Warning size={24} weight="duotone" aria-hidden="true" />
           </div>
           <div>
             <p className="text-[15px] font-semibold text-ink">
@@ -66,18 +67,12 @@ export class RouteErrorBoundary extends React.Component {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={this.handleRetry}
-              className="text-[13px] font-semibold px-4 py-2 rounded-pill bg-brand text-brand-on"
-            >
+            <Button variant="primary" size="sm" onClick={this.handleRetry}>
               Try again
-            </button>
-            <button
-              onClick={this.handleGoHome}
-              className="text-[13px] font-semibold px-4 py-2 rounded-pill bg-kosha-surface-2 border border-kosha-border text-ink-2"
-            >
+            </Button>
+            <Button variant="secondary" size="sm" onClick={this.handleGoHome}>
               Go home
-            </button>
+            </Button>
           </div>
         </div>
       )

@@ -16,7 +16,7 @@ function S({ className, delay = 0 }) {
 // ── Per-route skeletons ───────────────────────────────────────────────────
 function DashboardSkeleton() {
   return (
-    <div className="min-h-dvh px-5 pt-4 pb-[var(--nav-height)] space-y-4">
+    <div className="page space-y-4">
       {/* Header row */}
       <div className="flex items-center justify-between mt-2 mb-5">
         <div className="space-y-1.5">
@@ -27,7 +27,7 @@ function DashboardSkeleton() {
       </div>
 
       {/* Hero balance card */}
-      <S className="h-[220px] w-full rounded-3xl" delay={20} />
+      <S className="h-[280px] w-full rounded-hero" delay={20} />
 
       {/* Stat chips row */}
       <div className="grid grid-cols-2 gap-2.5">

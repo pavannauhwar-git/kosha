@@ -237,13 +237,13 @@ export default function Analytics() {
       ) : yearError && !data ? (
         <LoadErrorCard title={`Couldn’t load ${year}`} onRetry={refetchYear} />
       ) : (
-        <div className="overflow-x-clip">
+        <div className="page-stack overflow-x-clip">
         <motion.div
           key={year}
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
           transition={M3_SPRING_SNAPPY}
-          className="page-stack"
+          className="flex flex-col gap-3 md:gap-4"
         >
           {hasYearData ? (
             <>

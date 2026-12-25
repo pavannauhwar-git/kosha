@@ -19,11 +19,22 @@ export default function AnimatedAmount({
   const isFiniteTarget = typeof value === 'number' && Number.isFinite(value)
   const [displayValue, setDisplayValue] = useState(value)
   const currentRef = useRef(isFiniteTarget ? value : 0)
+  const hasSeenFiniteRef = useRef(isFiniteTarget)
 
   useEffect(() => {
     if (!isFiniteTarget || shouldReduceMotion) {
       currentRef.current = isFiniteTarget ? value : 0
+      if (isFiniteTarget) hasSeenFiniteRef.current = true
       return undefined
+    }
+
+    // First time a finite value arrives (e.g. initial load resolving from null),
+    // snap immediately instead of rolling up from 0.
+    if (!hasSeenFiniteRef.current) {
+      hasSeenFiniteRef.current = true
+      currentRef.current = value
+      const rafId = requestAnimationFrame(() => setDisplayValue(value))
+      return () => cancelAnimationFrame(rafId)
     }
 
     const from = currentRef.current
@@ -49,7 +60,7 @@ export default function AnimatedAmount({
     return () => controls.stop()
   }, [value, isFiniteTarget, shouldReduceMotion, duration])
 
-  const effectiveValue = (!isFiniteTarget || shouldReduceMotion) ? value : displayValue
+  const effectiveValue = (!isFiniteTarget || shouldReduceMotion || displayValue == null) ? value : displayValue
 
   if (typeof renderParts === 'function') {
     return (

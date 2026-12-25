@@ -15,6 +15,7 @@ import {
   yearDailyExpenseTotalsKey,
   yearYoyKey,
   balanceAsOfKey,
+  futureTransactionsSummaryKey,
 } from '../../../../src/hooks/useTransactions'
 import {
   LOAN_ACTIVE_GIVEN_KEY,
@@ -35,6 +36,7 @@ const keyFactories = {
   txnCount: (uid) => txnCountKey({}, uid),
   yearYoy: (uid) => yearYoyKey(2025, uid),
   balanceAsOf: (uid) => balanceAsOfKey('2025-01-31', uid),
+  futureTransactionsSummary: (uid) => futureTransactionsSummaryKey('2025-01-31', uid),
   loanActiveGiven: LOAN_ACTIVE_GIVEN_KEY,
   loanActiveTaken: LOAN_ACTIVE_TAKEN_KEY,
   loanSettled: LOAN_SETTLED_KEY,

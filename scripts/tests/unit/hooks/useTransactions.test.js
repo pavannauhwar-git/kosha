@@ -1,9 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import {
+  ALL_TIME_BALANCE_DATE,
+  balanceAsOfKey,
+  futureTransactionsSummaryKey,
+  optimisticallyDeleteTransactionFromCache,
+  optimisticallyUpsertTransactionInCache,
   parseMonthSummaryRows,
   sanitizeTransactionSearchNeedle,
-  buildTransactionSearchOrClause
+  buildTransactionSearchOrClause,
+  summarizeFutureTransactions,
 } from '../../../../src/hooks/useTransactions'
+import { queryClient } from '../../../../src/lib/queryClient'
+import { todayStr } from '../../../../src/lib/utils'
 import { CATEGORIES } from '../../../../src/lib/categories'
 
 describe('useTransactions hooks', () => {
@@ -137,6 +145,88 @@ describe('useTransactions hooks', () => {
       expect(clause).toContain(`description.ilike.%${label}%`)
       expect(clause).toContain(`notes.ilike.%${label}%`)
       expect(clause).toContain(`category.eq.${category.id}`)
+    })
+  })
+
+  describe('summarizeFutureTransactions', () => {
+    it('handles empty or null inputs', () => {
+      expect(summarizeFutureTransactions(null)).toEqual({ count: 0, firstDate: null, net: 0 })
+      expect(summarizeFutureTransactions([])).toEqual({ count: 0, firstDate: null, net: 0 })
+    })
+
+    it('computes count, earliest date, and BigInt paise net accurately', () => {
+      const result = summarizeFutureTransactions([
+        { date: '2027-01-05', type: 'expense', amount: 0.1 },
+        { date: '2027-01-01', type: 'income', amount: 1000.3 },
+        { date: '2027-01-02', type: 'investment', amount: 0.2 },
+      ])
+      expect(result).toEqual({
+        count: 3,
+        firstDate: '2027-01-01',
+        net: 1000,
+      })
+    })
+
+    it('preserves count and firstDate when income, investment, and expense cancel out to zero net', () => {
+      const result = summarizeFutureTransactions([
+        { date: '2027-01-01', type: 'income', amount: 50000 },
+        { date: '2027-01-01', type: 'investment', amount: 20000 },
+        { date: '2027-01-01', type: 'expense', amount: 30000 },
+      ])
+      expect(result).toEqual({
+        count: 3,
+        firstDate: '2027-01-01',
+        net: 0,
+      })
+    })
+  })
+
+  describe('optimistic balance updates for future-dated entries', () => {
+    const USER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+
+    beforeEach(() => {
+      queryClient.clear()
+    })
+
+    it('updates all-time balance and future summary without moving through-today balance for future transactions', () => {
+      const today = todayStr()
+      const allTimeKey = balanceAsOfKey(ALL_TIME_BALANCE_DATE, USER_ID)
+      const todayKey = balanceAsOfKey(today, USER_ID)
+      const futureKey = futureTransactionsSummaryKey(today, USER_ID)
+      queryClient.setQueryData(allTimeKey, 1000)
+      queryClient.setQueryData(todayKey, 1000)
+      queryClient.setQueryData(futureKey, { count: 0, firstDate: null, net: 0 })
+
+      optimisticallyUpsertTransactionInCache(
+        { id: 'future-txn-1', date: '2090-01-01', type: 'income', amount: 500, __optimistic: true },
+        USER_ID,
+      )
+
+      expect(queryClient.getQueryData(allTimeKey)).toBe(1500)
+      expect(queryClient.getQueryData(todayKey)).toBe(1000)
+      expect(queryClient.getQueryData(futureKey)).toEqual({ count: 1, firstDate: '2090-01-01', net: 500 })
+
+      optimisticallyDeleteTransactionFromCache('future-txn-1', USER_ID)
+
+      expect(queryClient.getQueryData(allTimeKey)).toBe(1000)
+      expect(queryClient.getQueryData(todayKey)).toBe(1000)
+      expect(queryClient.getQueryData(futureKey)).toEqual({ count: 0, firstDate: null, net: 0 })
+    })
+
+    it('updates both all-time and through-today balances for transactions dated today or earlier', () => {
+      const today = todayStr()
+      const allTimeKey = balanceAsOfKey(ALL_TIME_BALANCE_DATE, USER_ID)
+      const todayKey = balanceAsOfKey(today, USER_ID)
+      queryClient.setQueryData(allTimeKey, 1000)
+      queryClient.setQueryData(todayKey, 1000)
+
+      optimisticallyUpsertTransactionInCache(
+        { id: 'today-txn-1', date: today, type: 'expense', amount: 250.5, __optimistic: true },
+        USER_ID,
+      )
+
+      expect(queryClient.getQueryData(allTimeKey)).toBe(749.5)
+      expect(queryClient.getQueryData(todayKey)).toBe(749.5)
     })
   })
 })

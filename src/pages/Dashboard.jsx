@@ -7,8 +7,11 @@ import {
   useRecentTransactions,
   useMonthSummary,
   useBalanceAsOf,
+  useFutureTransactionSummary,
   useDailyExpenseTotals,
+  ALL_TIME_BALANCE_DATE,
 } from '../hooks/useTransactions'
+import { fromRupees, toRupees } from '../lib/paise'
 // NOTE: Deletion is delegated to useTransactionDeleter which uses removeTransactionMutation.
 import { useTransactionDeleter } from '../hooks/useTransactionDeleter'
 import { useLiabilities } from '../hooks/useLiabilities'
@@ -141,12 +144,19 @@ export default function Dashboard() {
     fetching: runningBalanceFetching,
     error: runningBalanceError,
     refetch: refetchBalance,
-  } = useBalanceAsOf(todayISO)
+  } = useBalanceAsOf(ALL_TIME_BALANCE_DATE)
+  const { data: futureSummary } = useFutureTransactionSummary(todayISO)
   const { pending: bills = [], loading: billsLoading } = useLiabilities({ includePaid: false })
   const { budgets } = useBudgets()
   const bMap = useMemo(() => buildBudgetMap(budgets), [budgets])
 
-  const heroLoading = !walletReady || summaryLoading || runningBalanceLoading || recentLoading || billsLoading
+  const todayBalance = useMemo(() => {
+    if (typeof runningBalance !== 'number') return null
+    if (!futureSummary?.count) return runningBalance
+    return toRupees(fromRupees(runningBalance) - fromRupees(futureSummary.net))
+  }, [runningBalance, futureSummary])
+
+  const heroLoading = !walletReady || summaryLoading || runningBalanceLoading || billsLoading
   const isBackgroundFetching = walletReady && ((!summaryLoading && summaryFetching) || (!runningBalanceLoading && runningBalanceFetching) || (!recentLoading && recentFetching))
 
   // ── Derived values ─────────────────────────────────────────────────────
@@ -626,6 +636,9 @@ export default function Dashboard() {
             <DashboardHeroCard
               loading={heroLoading}
               runningBalance={runningBalance}
+              todayBalance={todayBalance}
+              futureSummary={futureSummary}
+              onInspectFuture={() => navigate('/transactions?range=upcoming')}
               rate={rate}
               earned={earned}
               spent={spent}

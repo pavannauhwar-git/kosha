@@ -18,7 +18,8 @@ import {
   optimisticallyDeleteTransactionFromCache,
   optimisticallyDeleteTransactionsByBillId,
   inFlightDeletedTxnIds,
-  balanceAsOfKey
+  balanceAsOfKey,
+  ALL_TIME_BALANCE_DATE,
 } from './useTransactions.js'
 import { todayStr } from '../lib/utils.js'
 import { hapticSuccess } from '../lib/haptics.js'
@@ -281,7 +282,7 @@ function snapshotLiabilityCaches(targetUserId) {
       LIABILITY_PAID_QUERY_KEY(targetUserId),
     ],
     targetUserId,
-    balanceKey: balanceAsOfKey(todayStr(), targetUserId),
+    balanceKey: balanceAsOfKey(ALL_TIME_BALANCE_DATE, targetUserId),
   })
 }
 

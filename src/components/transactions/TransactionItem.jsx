@@ -34,7 +34,7 @@ const MODE_LABEL = {
 }
 
 // ─── Splitwise Info Sheet ──────────────────────────────────────────────────────
-function LinkedTransactionInfoSheet({ txn, onClose }) {
+function LinkedTransactionInfoSheet({ open, txn, onClose }) {
   const navigate = useNavigate()
   const { pushToast } = useAppToast()
   const [navigating, setNavigating] = useState(false)
@@ -148,7 +148,7 @@ function LinkedTransactionInfoSheet({ txn, onClose }) {
 
   return (
     <Sheet
-      open={true}
+      open={open}
       onClose={onClose}
       variant="bottom"
       showClose={true}
@@ -170,7 +170,7 @@ function LinkedTransactionInfoSheet({ txn, onClose }) {
 
       <div className="bg-kosha-surface-2 rounded-2xl px-4 py-3 mb-5 text-left">
         <p className="text-[14px] font-semibold text-ink mb-0.5 truncate">{txn.description}</p>
-        <p className={`text-[13px] font-medium ${amountClass(txn.type, txn.is_repayment)}`}>
+        <p className={`text-[13px] font-medium tabular-nums ${amountClass(txn.type, txn.is_repayment)}`}>
           {amountPrefix(txn.type)}{fmt(txn.amount)}
         </p>
         {txn.date && (
@@ -265,6 +265,7 @@ function TransactionItem({
   const [hidden, setHidden] = useState(false)
   const [actionsEnabled, setActionsEnabled] = useState(false)
   const [showLinkedInfo, setShowLinkedInfo] = useState(false)
+  const [linkedInfoMounted, setLinkedInfoMounted] = useState(false)
   const swipeLearnedRef = useRef(false)
   const nudgePlayedRef = useRef(false)
   const duplicateTimerRef = useRef(null)
@@ -416,6 +417,7 @@ function TransactionItem({
     }
     if (isExternalLinked) {
       hapticTap()
+      setLinkedInfoMounted(true)
       setShowLinkedInfo(true)
       return
     }
@@ -685,9 +687,10 @@ function TransactionItem({
       )}
       </AnimatePresence>
 
-      {/* Splitwise info sheet — rendered outside the overflow-hidden parent */}
-      {showLinkedInfo && (
+      {/* Splitwise info sheet — lazy-mounted outside the overflow-hidden parent so closed rows stay cheap and closing plays exit animation */}
+      {linkedInfoMounted && (
         <LinkedTransactionInfoSheet
+          open={showLinkedInfo}
           txn={txn}
           onClose={() => setShowLinkedInfo(false)}
         />

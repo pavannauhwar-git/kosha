@@ -666,14 +666,7 @@ export default function Reconciliation() {
               <p className="text-[11px] font-semibold text-ink-3">Review progress</p>
               <p className="text-[11px] text-ink-3 tabular-nums">{reviewProgress.resolved}/{reviewProgress.total || 0}</p>
             </div>
-            <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden">
-              <motion.div
-                className="h-full rounded-pill bg-brand"
-                initial={{ width: 0 }}
-                animate={{ width: `${reviewProgress.pct}%` }}
-                transition={{ duration: 0.35, ease: [0.05, 0.7, 0.1, 1] }}
-              />
-            </div>
+            <ReviewProgressBar pct={reviewProgress.pct} />
           </div>
         </div>
       </div>
@@ -1193,16 +1186,27 @@ function Metric({ label, value, tone = 'text-ink', compact }) {
   )
 }
 
+function ReviewProgressBar({ pct }) {
+  const shouldReduceMotion = useReducedMotion()
+  const clamped = Math.max(0, Math.min(1, Number(pct || 0) / 100))
+  return (
+    <div className="h-1.5 rounded-pill bg-kosha-border overflow-hidden">
+      <motion.div
+        className="h-full w-full origin-left rounded-pill bg-brand will-change-transform"
+        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+        animate={{ scaleX: clamped }}
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.35, ease: [0.05, 0.7, 0.1, 1] }}
+      />
+    </div>
+  )
+}
+
 function ConfidenceBadge({ confidence }) {
   const isHigh = confidence === 'high'
   const isMed  = confidence === 'medium'
-  const shouldReduceMotion = useReducedMotion()
 
   return (
-    <motion.span
-      layout
-      animate={isHigh && !shouldReduceMotion ? { scale: [1, 1.08, 1] } : {}}
-      transition={isHigh && !shouldReduceMotion ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.2 } : { duration: 0 }}
+    <span
       className={`text-[11px] px-2 py-1 rounded-full font-semibold whitespace-nowrap select-none ${
         isHigh  ? 'bg-income-bg text-income-text ring-1 ring-income-text/20'
         : isMed ? 'bg-warning-bg text-warning-text'
@@ -1210,7 +1214,7 @@ function ConfidenceBadge({ confidence }) {
       }`}
     >
       {confidence}
-    </motion.span>
+    </span>
   )
 }
 

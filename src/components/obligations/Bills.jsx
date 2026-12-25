@@ -638,7 +638,7 @@ export default function Bills({
           type="button"
           aria-pressed={tab === 'pending'}
           onClick={() => setTab('pending')}
-          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
+          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200
             ${tab === 'pending'
               ? 'text-brand border border-brand shadow-card'
               : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
@@ -657,7 +657,7 @@ export default function Bills({
           type="button"
           aria-pressed={tab === 'paid'}
           onClick={() => setTab('paid')}
-          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200 active:scale-[0.97]
+          className={`relative h-9 sm:h-10 w-full rounded-card text-[11px] sm:text-[12px] font-semibold transition-colors duration-200
             ${tab === 'paid'
               ? 'text-income-text border border-income-border shadow-card'
               : 'bg-kosha-surface text-ink-3 border border-kosha-border'}`}
@@ -879,7 +879,7 @@ export default function Bills({
                                   {bill.description}
                                 </p>
                               </div>
-                              <p className="text-[17px] sm:text-lg font-semibold amt-expense mb-2">{fmt(+bill.amount)}</p>
+                              <p className="text-[17px] sm:text-lg font-semibold tabular-nums amt-expense mb-2">{fmt(+bill.amount)}</p>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-pill ${chipCls}`}>
                                   {dueLabel(days)}

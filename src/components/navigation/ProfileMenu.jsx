@@ -110,9 +110,9 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
           aria-label={open ? 'Close profile menu' : 'Open profile menu'}
           className={`w-9 h-9 rounded-full bg-kosha-surface-2
                      flex items-center justify-center overflow-hidden
-                     active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]
+                     active:scale-95 transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)]
                      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20
-                     border border-kosha-border shadow-sm hover:shadow-md transition-shadow
+                     border border-kosha-border shadow-sm hover:shadow-md
                      ${isViewingPartner ? 'ring-2 ring-warning-text/60 ring-offset-1 ring-offset-kosha-bg' : ''}`}
         >
           {isViewingPartner && activePartner?.avatar_url ? (

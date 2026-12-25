@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import {
   ResponsiveContainer,
   BarChart,
@@ -37,6 +38,7 @@ function DailySpendTooltip({ active, payload, label }) {
 }
 
 export default memo(function DailySpendTrend({ dailyTotals, year, month, onReviewExpenses, onReviewPeakDay }) {
+  const shouldReduceMotion = useReducedMotion()
   const {
     seriesWithFlags,
     dailyAvg,
@@ -172,10 +174,10 @@ export default memo(function DailySpendTrend({ dailyTotals, year, month, onRevie
             />
             <Tooltip content={<DailySpendTooltip />} />
             <ReferenceLine y={dailyAvg} stroke="rgba(var(--ds-primary-rgb), 0.35)" strokeDasharray="4 4" label={false} />
-            <Bar dataKey="amount" radius={[3, 3, 0, 0]} maxBarSize={12}>
-              {seriesWithFlags.map((entry, index) => (
+            <Bar dataKey="amount" radius={[3, 3, 0, 0]} maxBarSize={12} isAnimationActive={!shouldReduceMotion}>
+              {seriesWithFlags.map((entry) => (
                 <Cell
-                  key={`cell-${index}`}
+                  key={`day-${entry.day}`}
                   fill={entry.isAboveAvg ? C.expense : C.brand}
                   fillOpacity={entry.amount > 0 ? 0.78 : 0.15}
                 />
@@ -196,7 +198,7 @@ export default memo(function DailySpendTrend({ dailyTotals, year, month, onRevie
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2 h-0.5 border-t border-dashed border-ink-3" />
-          <span className="text-[11px] text-ink-3">Avg {fmt(dailyAvg)}/day</span>
+          <span className="text-[11px] text-ink-3 tabular-nums">Avg {fmt(dailyAvg)}/day</span>
         </div>
       </div>
     </div>

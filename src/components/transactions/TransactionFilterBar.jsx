@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { MagnifyingGlass, X, Faders, Plus, BookOpen, CircleNotch } from '@phosphor-icons/react'
 import Input from '../ui/Input'
 import Select from '../ui/Select'
@@ -22,6 +22,7 @@ export const DATE_PRESETS = [
   { id: '7d', label: 'Last 7d' },
   { id: 'month', label: 'This month' },
   { id: 'prev-month', label: 'Last month' },
+  { id: 'upcoming', label: 'Upcoming' },
   { id: 'custom-month', label: 'Specific month' },
 ]
 
@@ -33,17 +34,94 @@ export const TYPE_CHIP = {
 }
 
 const TYPE_CHIP_TEXT = {
-  all: 'text-brand-on border-brand',
-  expense: 'text-expense-text border-expense-border',
-  income: 'text-income-text border-income-border',
-  investment: 'text-invest-text border-invest-border',
+  all: 'text-brand-on',
+  expense: 'text-expense-text',
+  income: 'text-income-text',
+  investment: 'text-invest-text',
 }
 
 const TYPE_CHIP_PILL = {
-  all: 'bg-brand',
-  expense: 'bg-expense-bg',
-  income: 'bg-income-bg',
-  investment: 'bg-invest-bg',
+  all: 'bg-brand border-brand',
+  expense: 'bg-expense-bg border-expense-border',
+  income: 'bg-income-bg border-income-border',
+  investment: 'bg-invest-bg border-invest-border',
+}
+
+/**
+ * Horizontal-only sliding pill anchored inside a scrolling filter row.
+ * Uses local offsetLeft/offsetWidth (never viewport projection) so the pill
+ * cannot jump vertically when panels expand above, the page scales on route
+ * transition, or the row scrolls horizontally.
+ */
+function SlidingPillTrack({ activeKey, pillClassName, children }) {
+  const trackRef = useRef(null)
+  const shouldReduceMotion = useReducedMotion()
+  const [pill, setPill] = useState(null)
+  const lastKeyRef = useRef(activeKey)
+
+  useLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track) return undefined
+
+    const keyChanged = lastKeyRef.current !== activeKey
+    lastKeyRef.current = activeKey
+
+    const measure = (allowAnimate) => {
+      const activeEl = track.querySelector('[data-pill-active="true"]')
+      if (!activeEl) {
+        setPill(null)
+        return
+      }
+      const next = {
+        left: activeEl.offsetLeft,
+        top: activeEl.offsetTop,
+        width: activeEl.offsetWidth,
+        height: activeEl.offsetHeight,
+      }
+      setPill((prev) => {
+        if (
+          prev
+          && prev.left === next.left
+          && prev.top === next.top
+          && prev.width === next.width
+          && prev.height === next.height
+        ) {
+          return prev
+        }
+        return {
+          ...next,
+          animate: !!prev && allowAnimate,
+        }
+      })
+    }
+
+    measure(keyChanged)
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => measure(false)) : null
+    if (observer) observer.observe(track)
+    return () => observer?.disconnect()
+  }, [activeKey])
+
+  const hasRect = !!pill && pill.width > 0
+  const shouldAnimate = hasRect && pill.animate && !shouldReduceMotion
+
+  return (
+    <div
+      ref={trackRef}
+      className="relative inline-flex items-center gap-0.5 shrink-0 rounded-pill p-0.5 bg-kosha-surface-2 border border-kosha-border"
+    >
+      {hasRect && (
+        <motion.span
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 rounded-pill border shadow-card transition-[background-color,border-color] duration-150 ${pillClassName}`}
+          initial={false}
+          animate={{ x: pill.left, width: pill.width }}
+          style={{ top: pill.top, height: pill.height }}
+          transition={shouldAnimate ? M3_SPRING_SNAPPY : { duration: 0 }}
+        />
+      )}
+      {typeof children === 'function' ? children(hasRect) : children}
+    </div>
+  )
 }
 
 export default function TransactionFilterBar({
@@ -201,27 +279,26 @@ export default function TransactionFilterBar({
           subtitle="Set the time horizon for visible transaction rows."
         />
         <FilterRow>
-          {DATE_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => handleDatePreset(preset.id)}
-              className={`chip-control chip-control-sm relative ${datePreset === preset.id
-                ? 'text-brand-on border-brand'
-                : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'
-                }`}
-            >
-              {datePreset === preset.id && (
-                <motion.span
-                  layoutId="txn-date-preset-pill"
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-pill bg-brand"
-                  transition={M3_SPRING_SNAPPY}
-                />
-              )}
-              <span className="relative z-10">{preset.label}</span>
-            </button>
-          ))}
+          <SlidingPillTrack activeKey={datePreset} pillClassName="bg-brand border-brand">
+            {(hasPill) => DATE_PRESETS.map((preset) => {
+              const isActive = datePreset === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-pill-active={isActive ? 'true' : undefined}
+                  aria-pressed={isActive}
+                  onClick={() => handleDatePreset(preset.id)}
+                  className={`chip-control chip-control-sm relative z-10 border-transparent ${isActive
+                    ? (hasPill ? 'bg-transparent text-brand-on' : 'bg-brand text-brand-on border-brand')
+                    : 'bg-transparent text-ink-3 hover:text-ink'
+                    }`}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </SlidingPillTrack>
         </FilterRow>
 
         <AnimatePresence>
@@ -281,26 +358,25 @@ export default function TransactionFilterBar({
         />
 
         <FilterRow>
-          {TYPES.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => handleTypeFilter(t.id)}
-              className={`chip-control chip-control-sm relative ${typeFilter === t.id
-                ? TYPE_CHIP_TEXT[t.id]
-                : 'bg-kosha-surface text-ink-3 border-kosha-border hover:bg-kosha-surface-2'}`}
-            >
-              {typeFilter === t.id && (
-                <motion.span
-                  layoutId="txn-type-filter-pill"
-                  aria-hidden="true"
-                  className={`absolute inset-0 rounded-pill ${TYPE_CHIP_PILL[t.id]}`}
-                  transition={M3_SPRING_SNAPPY}
-                />
-              )}
-              <span className="relative z-10">{t.label}</span>
-            </button>
-          ))}
+          <SlidingPillTrack activeKey={typeFilter} pillClassName={TYPE_CHIP_PILL[typeFilter] || TYPE_CHIP_PILL.all}>
+            {(hasPill) => TYPES.map((t) => {
+              const isActive = typeFilter === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-pill-active={isActive ? 'true' : undefined}
+                  aria-pressed={isActive}
+                  onClick={() => handleTypeFilter(t.id)}
+                  className={`chip-control chip-control-sm relative z-10 border-transparent ${isActive
+                    ? (hasPill ? `bg-transparent ${TYPE_CHIP_TEXT[t.id]}` : TYPE_CHIP[t.id])
+                    : 'bg-transparent text-ink-3 hover:text-ink'}`}
+                >
+                  {t.label}
+                </button>
+              )
+            })}
+          </SlidingPillTrack>
 
           <button
             ref={categoryTriggerRef}

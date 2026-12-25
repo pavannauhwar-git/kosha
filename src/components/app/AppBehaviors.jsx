@@ -1,14 +1,23 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useAuth } from '../../context/AuthContext'
 import { getActiveWalletUserId, useActiveWallet } from '../../lib/walletStore'
 import { queryClient } from '../../lib/queryClient'
 import { supabase } from '../../lib/supabase'
 import { recordRuntimeRoute } from '../../lib/runtimeMonitor'
-import { fetchMonthSummary, syncRecurringTransactions, balanceAsOfKey, fetchBalanceAsOf } from '../../hooks/useTransactions'
+import {
+  fetchMonthSummary,
+  syncRecurringTransactions,
+  balanceAsOfKey,
+  fetchBalanceAsOf,
+  ALL_TIME_BALANCE_DATE,
+  futureTransactionsSummaryKey,
+  fetchFutureTransactionSummary,
+} from '../../hooks/useTransactions'
+import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { fromRupees, toRupees } from '../../lib/paise'
 import { ROUTE_PRELOADERS } from './AppRoutes'
 import { NAV, BOTTOM_NAV_HIDE_ON } from './Navigation'
@@ -138,8 +147,13 @@ export function DashboardWarmPrefetch() {
             staleTime: 30 * 1000,
           }),
           queryClient.prefetchQuery({
-            queryKey: balanceAsOfKey(todayISO, targetUserId),
-            queryFn: () => fetchBalanceAsOf(todayISO, targetUserId),
+            queryKey: balanceAsOfKey(ALL_TIME_BALANCE_DATE, targetUserId),
+            queryFn: () => fetchBalanceAsOf(ALL_TIME_BALANCE_DATE, targetUserId),
+            staleTime: 30 * 1000,
+          }),
+          queryClient.prefetchQuery({
+            queryKey: futureTransactionsSummaryKey(todayISO, targetUserId),
+            queryFn: () => fetchFutureTransactionSummary(todayISO, targetUserId),
             staleTime: 30 * 1000,
           }),
         ])
@@ -217,39 +231,43 @@ export function QueryErrorRecovery() {
     if (!hasErrors) setDismissed(false)
   }, [hasErrors])
 
-  if (!hasErrors || dismissed) return null
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 12, scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 700, damping: 65, mass: 1 }}
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      className="fixed bottom-[calc(var(--nav-height)+1rem)] left-4 right-4 flex items-center gap-3 bg-ink dark:bg-kosha-bg text-on-grad border border-on-grad/10 px-4 py-3 rounded-card shadow-card-lg max-w-[398px] mx-auto" style={{ zIndex: "var(--ds-z-toast)" }}
-    >
-      <span className="text-[13px] font-medium flex-1">Something didn&apos;t load correctly.</span>
-      <button
-        type="button"
-        onClick={() => {
-          qc.refetchQueries({ predicate: (q) => q.state.status === 'error' && q.getObserversCount() > 0 })
-          setDismissed(true)
-        }}
-        className="text-on-grad text-xs font-semibold shrink-0 px-3 py-1.5 rounded-pill bg-on-grad/15 active:bg-on-grad/25"
-      >
-        Retry
-      </button>
-      <button
-        type="button"
-        onClick={() => setDismissed(true)}
-        aria-label="Dismiss retry banner"
-        className="text-on-grad/70 hover:text-on-grad text-xs shrink-0 px-1"
-      >
-        ✕
-      </button>
-    </motion.div>
+    <AnimatePresence>
+      {hasErrors && !dismissed && (
+        <motion.div
+          key="query-error-recovery"
+          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.96 }}
+          transition={M3_SPRING_SNAPPY}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="fixed bottom-[calc(var(--nav-height)+1rem)] left-4 right-4 flex items-center gap-3 bg-ink dark:bg-kosha-bg text-on-grad border border-on-grad/10 px-4 py-3 rounded-card shadow-card-lg max-w-[400px] mx-auto backdrop-blur-md"
+          style={{ zIndex: 'var(--ds-z-toast)' }}
+        >
+          <span className="text-[13px] font-medium flex-1">Something didn&apos;t load correctly.</span>
+          <button
+            type="button"
+            onClick={() => {
+              qc.refetchQueries({ predicate: (q) => q.state.status === 'error' && q.getObserversCount() > 0 })
+              setDismissed(true)
+            }}
+            className="text-on-grad text-xs font-semibold shrink-0 px-3 py-1.5 rounded-pill bg-on-grad/15 active:bg-on-grad/25"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss retry banner"
+            className="text-on-grad/70 hover:text-on-grad text-xs shrink-0 px-1"
+          >
+            ✕
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -428,88 +446,90 @@ export function ShellStatusBanners() {
     }
   }
 
-  if (!isOffline && !showUpdatePrompt && !showInstallPrompt && !installMessage) return null
-
   return (
-    <>
-      {(isOffline || showUpdatePrompt || showInstallPrompt || installMessage) && (
-        <div className={`pointer-events-none fixed left-4 right-4 mx-auto max-w-[398px] space-y-2 flex flex-col justify-end ${bottomClass}`} style={{ zIndex: "var(--ds-z-toast)" }}>
-          {isOffline && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              role="status"
-              aria-live="polite"
-              className="pointer-events-auto flex items-center gap-2 rounded-card border border-warning-border bg-warning-bg px-3 py-2.5 text-warning-text shadow-card"
+    <div className={`pointer-events-none fixed left-4 right-4 mx-auto max-w-[400px] space-y-2 flex flex-col justify-end ${bottomClass}`} style={{ zIndex: 'var(--ds-z-toast)' }}>
+      <AnimatePresence>
+        {isOffline && (
+          <motion.div
+            key="shell-offline"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={M3_SPRING_SNAPPY}
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto flex items-center gap-2 rounded-card border border-warning-border bg-warning-bg px-3 py-2.5 text-warning-text shadow-card"
+          >
+            <span className="text-[12px] font-semibold">You&apos;re offline. You can browse, but changes need a connection.</span>
+          </motion.div>
+        )}
+        {showUpdatePrompt && (
+          <motion.div
+            key="shell-update"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={M3_SPRING_SNAPPY}
+            className="pointer-events-auto flex items-center gap-2 rounded-card border border-kosha-border bg-kosha-surface px-3 py-2.5 shadow-card"
+          >
+            <span className="flex-1 text-[12px] leading-snug text-ink-2">
+              An update is required to continue.
+            </span>
+            <button
+              type="button"
+              onClick={() => { void handleAppUpdate() }}
+              disabled={updating}
+              className="rounded-pill bg-brand-dark px-3 py-1 text-[11px] font-semibold text-brand-on disabled:opacity-60"
             >
-              <span className="text-[12px] font-semibold">You&apos;re offline. You can browse, but changes need a connection.</span>
-            </motion.div>
-          )}
-          {showUpdatePrompt && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              className="pointer-events-auto flex items-center gap-2 rounded-card border border-kosha-border bg-kosha-surface px-3 py-2.5 shadow-card"
+              {updating ? 'Updating…' : 'Update Now'}
+            </button>
+          </motion.div>
+        )}
+        {showInstallPrompt && (
+          <motion.div
+            key="shell-install"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={M3_SPRING_SNAPPY}
+            className="pointer-events-auto flex items-center gap-2 rounded-card border border-kosha-border bg-kosha-surface px-3 py-2.5 shadow-card"
+          >
+            <span className="flex-1 text-[12px] leading-snug text-ink-2">Install Kosha for faster launch and offline shell support.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setInstallDismissed(true)
+                setDeferredInstallPrompt(null)
+              }}
+              className="rounded-pill border border-kosha-border bg-kosha-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink-2"
             >
-              <span className="flex-1 text-[12px] leading-snug text-ink-2">
-                An update is required to continue.
-              </span>
-              <button
-                type="button"
-                onClick={() => { void handleAppUpdate() }}
-                disabled={updating}
-                className="rounded-pill bg-brand-dark px-3 py-1 text-[11px] font-semibold text-brand-on disabled:opacity-60"
-              >
-                {updating ? 'Updating…' : 'Update Now'}
-              </button>
-            </motion.div>
-          )}
-
-          {showInstallPrompt && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              className="pointer-events-auto flex items-center gap-2 rounded-card border border-kosha-border bg-kosha-surface px-3 py-2.5 shadow-card"
+              Not now
+            </button>
+            <button
+              type="button"
+              onClick={() => { void handleInstall() }}
+              disabled={installing}
+              className="rounded-pill bg-brand-dark px-3 py-1 text-[11px] font-semibold text-brand-on disabled:opacity-60"
             >
-              <span className="flex-1 text-[12px] leading-snug text-ink-2">Install Kosha for faster launch and offline shell support.</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setInstallDismissed(true)
-                  setDeferredInstallPrompt(null)
-                }}
-                className="rounded-pill border border-kosha-border bg-kosha-surface-2 px-2.5 py-1 text-[11px] font-semibold text-ink-2"
-              >
-                Not now
-              </button>
-              <button
-                type="button"
-                onClick={() => { void handleInstall() }}
-                disabled={installing}
-                className="rounded-pill bg-brand-dark px-3 py-1 text-[11px] font-semibold text-brand-on disabled:opacity-60"
-              >
-                {installing ? 'Installing…' : 'Install'}
-              </button>
-            </motion.div>
-          )}
-
-          {!showInstallPrompt && !isOffline && installMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              role="status"
-              aria-live="polite"
-              className="pointer-events-auto rounded-card bg-ink dark:bg-kosha-bg border border-on-grad/10 px-3 py-2.5 text-[12px] font-medium text-on-grad shadow-card"
-            >
-              {installMessage}
-            </motion.div>
-          )}
-        </div>
-      )}
-    </>
+              {installing ? 'Installing…' : 'Install'}
+            </button>
+          </motion.div>
+        )}
+        {!showInstallPrompt && !isOffline && installMessage && (
+          <motion.div
+            key="shell-install-msg"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={M3_SPRING_SNAPPY}
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto rounded-card bg-ink dark:bg-kosha-bg border border-on-grad/10 px-3 py-2.5 text-[12px] font-medium text-on-grad shadow-card"
+          >
+            {installMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
