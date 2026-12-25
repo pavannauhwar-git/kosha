@@ -535,7 +535,7 @@ function VehiclePicker({
 
 // ── Inner sheet ───────────────────────────────────────────────────────────
 
-function AddTransactionSheetInner({ onClose, editTxn, duplicateTxn, initialType }) {
+function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initialType }) {
   const [state, dispatch] = useReducer(
     formReducer,
     buildInitialState(editTxn, duplicateTxn, initialType)
