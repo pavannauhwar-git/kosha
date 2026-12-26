@@ -612,7 +612,13 @@ export async function previewSplitGroupInviteMutation(inviteToken) {
   if (error) throw error
 
   const preview = Array.isArray(data) ? data[0] : data
-  if (!preview?.group_name || (getAuthUserId() && !preview.group_id)) {
+  let authUserId = null
+  try {
+    authUserId = getAuthUserId()
+  } catch {
+    authUserId = null
+  }
+  if (!preview?.group_name || (authUserId && !preview.group_id)) {
     throw new Error('Invite preview unavailable.')
   }
 
