@@ -19,7 +19,7 @@ import { supabase } from '../../lib/supabase'
 import { getAuthUserId } from '../../lib/authStore'
 import { useActiveWallet } from '../../lib/walletStore'
 import { downloadCsv, toCsv } from '../../lib/csv'
-import { fmt, fmtDate, round2, daysUntil, dueLabel, dueChipClass, dueShadow, todayStr } from '../../lib/utils'
+import { fmt, fmtDate, daysUntil, dueLabel, dueChipClass, dueShadow, todayStr } from '../../lib/utils'
 import { bandTextClass, scoreRiskBand } from '../../lib/insightBands'
 import { useUndoableDelete } from '../../hooks/useUndoableDelete'
 import PageHeaderPage from '../layout/PageHeaderPage'
@@ -40,7 +40,7 @@ import { paidOnError } from '../../lib/paidOn'
 import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
 import { PAYMENT_MODES as TXN_PAYMENT_MODES } from '../../lib/categories'
 import { sanitizeAmountInput, validateAmount } from '../../lib/validateAmount'
-import { toRupees } from '../../lib/paise'
+import { fromRupees, toRupees } from '../../lib/paise'
 import { billBucket, duePressureScore, summarizeBillBuckets } from '../../lib/billBuckets'
 import { RECURRENCE_OPTIONS } from '../../lib/recurrence'
 
@@ -218,7 +218,10 @@ export default function Bills({
   const visiblePending = useMemo(() => pending.filter((bill) => !hiddenBillIds.has(bill.id)), [pending, hiddenBillIds])
   const visiblePaid = useMemo(() => paid.filter((bill) => !hiddenBillIds.has(bill.id)), [paid, hiddenBillIds])
 
-  const totalPending = useMemo(() => round2(visiblePending.reduce((s, b) => s + +b.amount, 0)), [visiblePending])
+  const totalPending = useMemo(
+    () => toRupees(visiblePending.reduce((s, b) => s + fromRupees(b.amount), 0n)),
+    [visiblePending]
+  )
   const buckets = useMemo(
     () => summarizeBillBuckets(visiblePending, (bill) => safeDaysUntilDate(bill.due_date)),
     [visiblePending]
@@ -226,7 +229,7 @@ export default function Bills({
   const dueSoonAmount = buckets.dueSoon.amount
   const dueSoonCount = buckets.dueSoon.count
   const overdueSummary = buckets.overdue
-  const urgentAmount = round2(buckets.overdue.amount + buckets.dueSoon.amount)
+  const urgentAmount = toRupees(fromRupees(buckets.overdue.amount) + fromRupees(buckets.dueSoon.amount))
   const urgentCount = buckets.overdue.count + buckets.dueSoon.count
   const dueThisMonth = useMemo(() => {
     const now = new Date()
@@ -239,7 +242,7 @@ export default function Bills({
     })
     return {
       count: rows.length,
-      amount: round2(rows.reduce((sum, row) => sum + Number(row.amount || 0), 0)),
+      amount: toRupees(rows.reduce((sum, row) => sum + fromRupees(row.amount || 0), 0n)),
     }
   }, [visiblePending])
 
@@ -256,7 +259,7 @@ export default function Bills({
 
   const recurringBurden = useMemo(() => {
     const recurringRows = visiblePending.filter((bill) => !!bill.is_recurring)
-    const recurringAmount = recurringRows.reduce((sum, row) => sum + Number(row.amount || 0), 0)
+    const recurringAmount = toRupees(recurringRows.reduce((sum, row) => sum + fromRupees(row.amount || 0), 0n))
 
     return {
       count: recurringRows.length,
@@ -291,7 +294,7 @@ export default function Bills({
 
     return {
       count: rows.length,
-      amount: rows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
+      amount: toRupees(rows.reduce((sum, row) => sum + fromRupees(row.amount || 0), 0n)),
       peakWeek,
     }
   }, [visiblePending])
@@ -705,7 +708,7 @@ export default function Bills({
                 <motion.div
                   className={`h-full w-full origin-left rounded-pill will-change-transform ${urgentCount > 0 ? 'bg-warning-text' : 'bg-income-text'}`}
                   initial={shouldReduceMotion ? false : { scaleX: 0 }}
-                  animate={{ scaleX: Math.max(0, Math.min(1, (barPct || 100) / 100)) }}
+                  animate={{ scaleX: urgentCount > 0 ? Math.max(0.02, Math.min(1, barPct / 100)) : 1 }}
                   transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.4, ease: [0.05, 0.7, 0.1, 1] }}
                 />
               </div>
@@ -713,8 +716,8 @@ export default function Bills({
                 <span className="text-caption text-ink-3">
                   {urgentCount > 0 ? `${fmt(urgentAmount)} overdue or due this week` : 'All bills on schedule'}
                 </span>
-                <span className={`text-caption font-semibold ${barPct > 0 ? 'text-warning-text' : 'text-income-text'}`}>
-                  {barPct > 0 ? `${barPct}% urgent` : 'Stable'}
+                <span className={`text-caption font-semibold ${urgentCount > 0 ? 'text-warning-text' : 'text-income-text'}`}>
+                  {urgentCount > 0 ? (barPct > 0 ? `${barPct}% urgent` : '<1% urgent') : 'Stable'}
                 </span>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { captureError } from './errorReporting.js'
-import { sanitizeRoute } from './urlSanitizer.js'
+import { sanitizeRoute, sanitizeSensitiveText } from './urlSanitizer.js'
 
 const STORE_KEY = 'kosha:runtime-monitor-v1'
 const MAX_EVENTS = 40
@@ -49,10 +49,19 @@ function trim(list, max = MAX_EVENTS) {
   return list.slice(Math.max(0, list.length - max))
 }
 
-const SENSITIVE_DETAIL_RE = /(bearer\s+[a-z0-9._-]+|eyJ[a-z0-9._-]{10,}|access_token=[^&\s]+|refresh_token=[^&\s]+|invite=[^&\s]+|(?:^|[?&])token=[^&\s]+|apikey=[^&\s]+)/gi
-
 function sanitizeDetail(value) {
-  return String(value || '').replace(SENSITIVE_DETAIL_RE, '<redacted>').slice(0, 800)
+  return sanitizeSensitiveText(value, 800)
+}
+
+export function clearRuntimeDiagnostics() {
+  if (_writeTimeout) {
+    clearTimeout(_writeTimeout)
+    _writeTimeout = null
+  }
+  _memoryStore = { events: [], routes: [] }
+  try {
+    sessionStorage.removeItem(STORE_KEY)
+  } catch { /* sessionStorage unavailable */ }
 }
 
 function pushEvent(type, detail) {

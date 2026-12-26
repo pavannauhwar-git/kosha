@@ -139,7 +139,14 @@ export default function ReportBug() {
     if (!screenshot || !user?.id) return null
 
     const prepared = await compressImage(screenshot)
-    const ext = (screenshot.name?.split('.').pop() || 'jpg').toLowerCase()
+    const contentType = prepared?.type || screenshot.type || 'image/jpeg'
+    const ext = contentType === 'image/png'
+      ? 'png'
+      : contentType === 'image/webp'
+        ? 'webp'
+        : contentType === 'image/jpeg'
+          ? 'jpg'
+          : (screenshot.name?.split('.').pop() || 'jpg').toLowerCase()
     const path = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`
 
     const { error: uploadError } = await supabase.storage
@@ -147,7 +154,7 @@ export default function ReportBug() {
       .upload(path, prepared, {
         cacheControl: '3600',
         upsert: false,
-        contentType: prepared?.type || screenshot.type || 'image/jpeg',
+        contentType,
       })
 
     if (uploadError) throw uploadError
@@ -208,19 +215,29 @@ export default function ReportBug() {
 
     submittingRef.current = true
     setSaving(true)
+    let screenshotPath = null
+    let reportSubmitted = false
     try {
-      let screenshotPath = null
       if (screenshot) {
+        let timedOut = false
+        let timeoutId = null
         try {
           const uploadPromise = uploadScreenshot()
-          uploadPromise.catch((err) => {
+          uploadPromise.then((uploadedPath) => {
+            if (timedOut && uploadedPath) {
+              void supabase.storage.from('bug-reports').remove([uploadedPath]).catch(() => {})
+            }
+          }).catch((err) => {
             console.warn('[Kosha] Screenshot upload failed in background after timeout', err)
           })
 
           screenshotPath = await Promise.race([
             uploadPromise,
             new Promise((_, reject) => {
-              setTimeout(() => reject(new Error('SCREENSHOT_TIMEOUT')), 10_000)
+              timeoutId = setTimeout(() => {
+                timedOut = true
+                reject(new Error('SCREENSHOT_TIMEOUT'))
+              }, 10_000)
             }),
           ])
         } catch (uploadError) {
@@ -231,6 +248,8 @@ export default function ReportBug() {
               : 'Could not upload screenshot. Report submitted without image.'
           )
           screenshotPath = null
+        } finally {
+          if (timeoutId !== null) clearTimeout(timeoutId)
         }
       }
 
@@ -248,6 +267,7 @@ export default function ReportBug() {
         p_fingerprint: fingerprint,
         p_tags: parsedTags,
       })
+      reportSubmitted = true
 
       const reportId = data?.report_id
       const isDuplicate = Boolean(data?.is_duplicate)
@@ -261,6 +281,9 @@ export default function ReportBug() {
 
       setSubmitted({ id: reportId, isDuplicate, occurrenceCount })
     } catch (e2) {
+      if (screenshotPath && !reportSubmitted) {
+        void supabase.storage.from('bug-reports').remove([screenshotPath]).catch(() => {})
+      }
       setError(e2.message || 'Could not submit the bug report. Please try again.')
     } finally {
       submittingRef.current = false

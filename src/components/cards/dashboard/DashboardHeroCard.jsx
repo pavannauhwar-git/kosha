@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { LayoutGroup, motion } from 'framer-motion'
 import { fmt, fmtDate, splitFmtAmount } from '../../../lib/utils'
+import { fromRupees, toRupees } from '../../../lib/paise'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
@@ -75,7 +76,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
   }
 
   const safeToSpend = typeof runningBalance === 'number'
-    ? Math.max(0, runningBalance - (Number(billsDueTotal) || 0))
+    ? toRupees(fromRupees(runningBalance) - fromRupees(billsDueTotal) > 0n ? fromRupees(runningBalance) - fromRupees(billsDueTotal) : 0n)
     : null
 
   const mainValueNumber = heroMode === 'balance' ? runningBalance : safeToSpend

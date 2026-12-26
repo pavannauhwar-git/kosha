@@ -20,14 +20,17 @@ export function toRupees(p) {
 
 
 export function divEvenly(total, n) {
+  if (n == null || n === '') return [];
+  const count = Number(n);
+  if (!Number.isInteger(count) || count <= 0) return [];
+
   const totalBig = BigInt(total || 0n);
-  const numShares = BigInt(n || 1);
-  if (numShares <= 0n) return [];
+  const numShares = BigInt(count);
 
   const base = totalBig / numShares;
-  let remainder = totalBig % numShares;
+  const remainder = totalBig % numShares;
 
-  const result = Array(Number(numShares)).fill(base);
+  const result = Array(count).fill(base);
   const absRemainder = remainder < 0n ? -remainder : remainder;
   const sign = remainder < 0n ? -1n : 1n;
 
@@ -39,5 +42,5 @@ export function divEvenly(total, n) {
 }
 
 export function round2(n) {
-  return Math.round((Number(n) || 0) * 100) / 100;
+  return toRupees(fromRupees(n));
 }

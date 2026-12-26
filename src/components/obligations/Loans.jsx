@@ -457,30 +457,40 @@ export default function Loans({
     }
   }, [highlightLoanId, activeLoans, scrollLoanToIndex])
 
-  const totalGiven = useMemo(() => visibleGiven.reduce((s, l) => s + (+l.amount - +l.amount_settled), 0), [visibleGiven])
-  const totalTaken = useMemo(() => visibleTaken.reduce((s, l) => s + (+l.amount - +l.amount_settled), 0), [visibleTaken])
-  const netPosition = totalGiven - totalTaken
+  const totalGiven = useMemo(
+    () => toRupees(visibleGiven.reduce((s, l) => s + (fromRupees(l.amount) - fromRupees(l.amount_settled)), 0n)),
+    [visibleGiven]
+  )
+  const totalTaken = useMemo(
+    () => toRupees(visibleTaken.reduce((s, l) => s + (fromRupees(l.amount) - fromRupees(l.amount_settled)), 0n)),
+    [visibleTaken]
+  )
+  const netPosition = toRupees(fromRupees(totalGiven) - fromRupees(totalTaken))
 
   const totalCount = visibleGiven.length + visibleTaken.length + visibleSettled.length
 
   const activeExposureLoans = useMemo(() => {
     const sourceList = tab === 'given' ? visibleGiven : visibleTaken
     return sourceList
-      .map((loan) => ({
-        ...loan,
-        remaining: Math.max(0, Number(loan.amount || 0) - Number(loan.amount_settled || 0)),
-      }))
-      .filter((loan) => loan.remaining > 0)
+      .map((loan) => {
+        const remP = fromRupees(loan.amount || 0) - fromRupees(loan.amount_settled || 0)
+        return {
+          ...loan,
+          remainingP: remP > 0n ? remP : 0n,
+          remaining: toRupees(remP > 0n ? remP : 0n),
+        }
+      })
+      .filter((loan) => loan.remainingP > 0n)
   }, [visibleGiven, visibleTaken, tab])
 
   const exposureConcentrationSignal = useMemo(() => {
     if (!activeExposureLoans.length) return null
 
     const byCounterparty = new Map()
-    let totalRemaining = 0
+    let totalRemainingP = 0n
 
     for (const loan of activeExposureLoans) {
-      totalRemaining += loan.remaining
+      totalRemainingP += loan.remainingP
       const displayName = String(loan.counterparty || 'Unknown').trim() || 'Unknown'
       const key = displayName.toLowerCase()
       const existing = byCounterparty.get(key)
@@ -488,14 +498,17 @@ export default function Loans({
       if (!existing) {
         byCounterparty.set(key, {
           name: displayName,
-          remaining: loan.remaining,
+          remainingP: loan.remainingP,
         })
       } else {
-        existing.remaining += loan.remaining
+        existing.remainingP += loan.remainingP
       }
     }
 
-    const rows = [...byCounterparty.values()].sort((a, b) => b.remaining - a.remaining)
+    const totalRemaining = toRupees(totalRemainingP)
+    const rows = [...byCounterparty.values()]
+      .map((row) => ({ name: row.name, remaining: toRupees(row.remainingP) }))
+      .sort((a, b) => b.remaining - a.remaining)
     const top = rows[0]
     const topSharePct = totalRemaining > 0 ? Math.round((top.remaining / totalRemaining) * 100) : 0
     const tone = scoreRiskBand(topSharePct, { high: 55, watch: 35 })
@@ -529,7 +542,7 @@ export default function Loans({
       .filter(Boolean)
 
     const overdueCount = riskyLoans.filter((loan) => loan.days < 0).length
-    const amountAtRisk = riskyLoans.reduce((sum, loan) => sum + loan.remaining, 0)
+    const amountAtRisk = toRupees(riskyLoans.reduce((sum, loan) => sum + loan.remainingP, 0n))
     const riskScore = (overdueCount * 2) + Math.max(0, riskyLoans.length - overdueCount)
     const tone = scoreRiskBand(riskScore, { high: 2, watch: 1 })
 
@@ -544,14 +557,14 @@ export default function Loans({
   const settlementVelocitySignal = useMemo(() => {
     if (!activeExposureLoans.length) return null
 
-    const totalPrincipal = activeExposureLoans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0)
-    const totalSettled = activeExposureLoans.reduce((sum, loan) => sum + Number(loan.amount_settled || 0), 0)
+    const totalPrincipal = toRupees(activeExposureLoans.reduce((sum, loan) => sum + fromRupees(loan.amount || 0), 0n))
+    const totalSettled = toRupees(activeExposureLoans.reduce((sum, loan) => sum + fromRupees(loan.amount_settled || 0), 0n))
     const settlementPct = totalPrincipal > 0 ? Math.round((totalSettled / totalPrincipal) * 100) : 0
 
-    const accruedTotal = activeExposureLoans.reduce(
-      (sum, loan) => sum + Number(accruedInterest(loan.amount - (loan.amount_settled || 0), loan.interest_rate, loan.loan_date) || 0),
-      0
-    )
+    const accruedTotal = toRupees(activeExposureLoans.reduce(
+      (sum, loan) => sum + fromRupees(accruedInterest(loan.remaining, loan.interest_rate, loan.loan_date) || 0),
+      0n
+    ))
 
     const accrualLoadPct = totalSettled > 0 ? Math.round((accruedTotal / totalSettled) * 100) : null
     const tone = scoreRiskBand(accrualLoadPct ?? 0, { high: 22, watch: 8 })

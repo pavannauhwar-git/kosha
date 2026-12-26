@@ -12,6 +12,7 @@ import {
   Cell,
 } from 'recharts'
 import { fmt, todayStr } from '../../../lib/utils'
+import { fromRupees, toRupees } from '../../../lib/paise'
 import { C } from '../../../lib/colors'
 import { dayKey } from '../../../lib/dayKey'
 import { compactTick } from '../../../lib/compactTick'
@@ -52,11 +53,11 @@ export default memo(function DailySpendTrend({ dailyTotals, year, month, onRevie
     const dailyMap = new Map()
     const sourceTotals = dailyTotals && typeof dailyTotals === 'object' ? dailyTotals : {}
     for (const [dateKey, amountValue] of Object.entries(sourceTotals)) {
-      const amount = Number(amountValue || 0)
-      if (!Number.isFinite(amount) || amount <= 0) continue
+      const amountP = fromRupees(amountValue || 0)
+      if (amountP <= 0n) continue
       const day = Number(String(dateKey || '').slice(8, 10))
       if (day < 1 || day > daysInMonth) continue
-      dailyMap.set(day, (dailyMap.get(day) || 0) + amount)
+      dailyMap.set(day, (dailyMap.get(day) || 0n) + amountP)
     }
 
     const isEmpty = dailyMap.size === 0
@@ -66,7 +67,7 @@ export default memo(function DailySpendTrend({ dailyTotals, year, month, onRevie
       return {
         day,
         label: `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
-        amount: Math.round(dailyMap.get(day) || 0),
+        amount: Math.round(toRupees(dailyMap.get(day) || 0n)),
       }
     })
 

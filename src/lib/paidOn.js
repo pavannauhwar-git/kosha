@@ -1,4 +1,5 @@
 import { todayStr } from './utils.js'
+import { isValidCalendarDate } from './dateUtils.js'
 
 // The server accepts payments dated up to a year back (catching up on an
 // earlier payment) and never later than today.
@@ -16,8 +17,11 @@ export function earliestPaidOn(today = todayStr()) {
 
 // Returns an error message, or null when the date can be used.
 export function paidOnError(value, today = todayStr()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return 'Pick the date you paid.'
-  if (value > today) return 'The paid-on date can’t be in the future.'
-  if (value < earliestPaidOn(today)) return 'Payments can be dated up to one year back.'
+  const str = String(value || '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return 'Pick the date you paid.'
+  const [y, m, d] = str.split('-').map(Number)
+  if (!isValidCalendarDate(y, m, d)) return 'Pick a valid date.'
+  if (str > today) return 'The paid-on date can’t be in the future.'
+  if (str < earliestPaidOn(today)) return 'Payments can be dated up to one year back.'
   return null
 }

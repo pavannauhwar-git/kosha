@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { sanitizeRoute, sanitizeUrl, sanitizeUrlsInText } from '../../../../src/lib/urlSanitizer'
+import { sanitizeRoute, sanitizeUrl, sanitizeUrlsInText, sanitizeSensitiveText } from '../../../../src/lib/urlSanitizer'
 import { scrubTransaction, scrubSpan } from '../../../../src/lib/errorReporting'
 
 const API = 'https://abc.supabase.co'
@@ -124,5 +124,42 @@ describe('scrubSpan', () => {
     })
     expect(scrubbed.name).toBe('/splitwise/join/<redacted>?tab=1')
     expect(scrubbed.attributes['url.full']).toBe(`${API}/rest/v1/bills`)
+  })
+
+  it('scrubs tokens, invite links, and secrets in beforeSend error text while keeping stacktraces (M16)', async () => {
+    vi.resetModules()
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.ingest.sentry.io/1')
+
+    const { initErrorReporting } = await import('../../../../src/lib/errorReporting')
+    await initErrorReporting()
+
+    const Sentry = await import('@sentry/react')
+    const options = Sentry.getClient().getOptions()
+    const fakeStack = { frames: [{ filename: 'app.js', lineno: 42 }] }
+
+    const scrubbed = options.beforeSend({
+      message: 'Failed opening /splitwise/join/secret999 with split_token=abc123',
+      transaction: '/join/walletSecret',
+      exception: {
+        values: [{
+          value: 'Token error {"token":"xyz"} password=pw123',
+          stacktrace: fakeStack,
+        }],
+      },
+    })
+
+    expect(scrubbed.message).not.toContain('secret999')
+    expect(scrubbed.message).not.toContain('abc123')
+    expect(scrubbed.transaction).toBe('/join/<redacted>')
+    expect(scrubbed.exception.values[0].value).not.toContain('xyz')
+    expect(scrubbed.exception.values[0].value).not.toContain('pw123')
+    expect(scrubbed.exception.values[0].stacktrace).toBe(fakeStack)
+  })
+})
+
+describe('sanitizeSensitiveText', () => {
+  it('redacts invite links, query tokens, and JSON secrets', () => {
+    expect(sanitizeSensitiveText('GET /join/tok123?invite=abc&code=999')).toBe('GET /join/<redacted>?<redacted>&<redacted>')
+    expect(sanitizeSensitiveText('{"api_key":"secret"}')).toBe('{<redacted>}')
   })
 })

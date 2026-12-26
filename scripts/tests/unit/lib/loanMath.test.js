@@ -27,7 +27,9 @@ describe('loanProgress', () => {
     expect(loanProgress('1000', '333')).toBe(33)
   })
 
-  it('caps at 100 and handles empty loans', () => {
+  it('caps at 99 when not fully paid and 100 when settled', () => {
+    expect(loanProgress(1000, 995)).toBe(99)
+    expect(loanProgress(1000, 1000)).toBe(100)
     expect(loanProgress(1000, 1500)).toBe(100)
     expect(loanProgress(0, 100)).toBe(0)
     expect(loanProgress(null, null)).toBe(0)

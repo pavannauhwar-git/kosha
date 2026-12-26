@@ -219,8 +219,9 @@ export function identifyMerchantsInCooldown(rows, cooldownDays = 14) {
 
   for (const [merchant, times] of timelines.entries()) {
     times.sort((a, b) => a - b)
+    // Start cooldown from the most recent rejection once a merchant has 2+ rejections.
     if (times.length >= 2) {
-      demoted.set(merchant, times[1])
+      demoted.set(merchant, times[times.length - 1])
     }
   }
 

@@ -605,7 +605,11 @@ export function useSplitwiseLogic() {
       .catch((previewError) => {
         if (previewAttemptRef.current !== inviteToken) return
         pushToast(toToastMessage(previewError, 'Could not open shared group invite.'))
-        clearPendingSplitInviteToken()
+        // Only discard the pending invite token on permanent invalid/expired/used errors;
+        // keep it across transient network/offline failures so retry works.
+        const msg = String(previewError?.message || '')
+        const isPermanent = /not found|already used|expired|invalid|unavailable|archived/i.test(msg)
+        if (isPermanent) clearPendingSplitInviteToken()
       })
   }, [inviteTokenFromQuery, consumingInvite, invitePreview?.token, clearPendingSplitInviteToken, pushToast])
 
@@ -617,6 +621,8 @@ export function useSplitwiseLogic() {
     setShowAddMember(false)
     setShowEditGroup(false)
     setShowBannerPicker(false)
+    setEditExpense(null)
+    setEditSettlement(null)
     setGroupForm({ name: '' })
     setNewMemberName('')
     setSettlementForm((prev) => ({
@@ -702,16 +708,22 @@ export function useSplitwiseLogic() {
     if (!invitePreview?.token || consumingInvite) return
 
     setConsumingInvite(true)
+    let clearToken = false
     try {
       const joinedGroup = await consumeGroupInviteAsync(invitePreview.token)
+      clearToken = true
       if (joinedGroup?.id) setActiveGroupId(joinedGroup.id)
       pushToast(`Joined ${joinedGroup?.name || invitePreview.groupName} as ${accountDisplayName}.`)
     } catch (consumeError) {
       pushToast(toToastMessage(consumeError, 'Could not join shared group invite.'))
+      const msg = String(consumeError?.message || '')
+      if (/not found|already used|expired|invalid|archived/i.test(msg)) clearToken = true
     } finally {
       setConsumingInvite(false)
-      setInvitePreview(null)
-      clearPendingSplitInviteToken()
+      if (clearToken) {
+        setInvitePreview(null)
+        clearPendingSplitInviteToken()
+      }
     }
   }
 
@@ -982,6 +994,7 @@ export function useSplitwiseLogic() {
         transaction_category: 'other',
       }))
       setShowAddExpense(false)
+      setEditExpense(null)
       pushToast(editExpense ? 'Expense updated.' : 'Expense added.')
     } catch (expenseError) {
       pushToast(toToastMessage(expenseError, 'Could not save expense.'))
@@ -1050,6 +1063,7 @@ export function useSplitwiseLogic() {
         note: '',
       }))
       setShowSettlement(false)
+      setEditSettlement(null)
       pushToast(isEdit ? 'Settlement updated.' : 'Settlement recorded.')
     } catch (settlementError) {
       pushToast(toToastMessage(settlementError, isEdit ? 'Could not update settlement.' : 'Could not record settlement.'))
@@ -1201,7 +1215,12 @@ export function useSplitwiseLogic() {
       ...(expenses || []).map(e => ({ ...e, type: 'expense', sortValue: new Date(e.expense_date || e.created_at).getTime() })),
       ...(settlements || []).map(s => ({ ...s, type: 'settlement', sortValue: new Date(s.settled_at || s.created_at).getTime() }))
     ]
-    return list.sort((a, b) => b.sortValue - a.sortValue)
+    return list.sort((a, b) => {
+      if (b.sortValue !== a.sortValue) return b.sortValue - a.sortValue
+      const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+      if (createdDiff !== 0) return createdDiff
+      return String(b.id || '').localeCompare(String(a.id || ''))
+    })
   }, [expenses, settlements])
 
   const memberSpendingStats = useMemo(() => {

@@ -26,6 +26,8 @@ const EXPECTED_KINDS = new Set([
   ERROR_KIND.OFFLINE,
 ])
 
+const TECHNICAL_P0001_RE = /invite_limit_reached|\bmember_id\b|\bresolved_at\b|Updating the (?:id|created_at) column/i
+
 export function classifyError(error) {
   if (error?.message === 'OPTIMISTIC_BUSY') return ERROR_KIND.BUSY
   if (error?.name === 'AbortError') return ERROR_KIND.BUSY
@@ -38,6 +40,9 @@ export function classifyError(error) {
   if (code === '23505') return ERROR_KIND.CONFLICT       // unique_violation
   if (code === '42501') return ERROR_KIND.PERMISSION     // insufficient_privilege
   if (code === 'PGRST202') return ERROR_KIND.NOT_FOUND   // missing RPC
+  if (code === 'P0001' && !TECHNICAL_P0001_RE.test(String(error?.message || ''))) {
+    return ERROR_KIND.VALIDATION                         // raise exception business rule
+  }
 
   if (status === 401 || status === 403) return ERROR_KIND.PERMISSION
   if (status === 409) return ERROR_KIND.CONFLICT

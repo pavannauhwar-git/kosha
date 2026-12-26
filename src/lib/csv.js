@@ -3,9 +3,12 @@ function normalizeCell(value) {
   return String(value)
 }
 
+const PLAIN_NUMBER_RE = /^-?\d+(?:\.\d+)?$/
+
 function asCsvCell(value) {
   let text = normalizeCell(value)
-  if (/^[=+\-@\t\r]/.test(text)) {
+  const isPlainNumber = (typeof value === 'number' && Number.isFinite(value)) || PLAIN_NUMBER_RE.test(text)
+  if (!isPlainNumber && (/^\s*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text))) {
     text = "'" + text
   }
   const escaped = text.replace(/"/g, '""')

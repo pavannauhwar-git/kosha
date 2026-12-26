@@ -49,12 +49,20 @@ describe('paise', () => {
     it('distributes negative remainders one by one', () => {
       expect(divEvenly(-100n, 3)).toEqual([-34n, -33n, -33n])
     })
+
+    it('returns empty array when parts is zero or negative (L6)', () => {
+      expect(divEvenly(100n, 0)).toEqual([])
+      expect(divEvenly(100n, -2)).toEqual([])
+      expect(divEvenly(100n, null)).toEqual([])
+    })
   })
 
   describe('round2', () => {
-    it('rounds to 2 decimal places', () => {
+    it('rounds to 2 decimal places symmetrically away from zero (L6)', () => {
       expect(round2(1.234)).toBe(1.23)
       expect(round2(1.236)).toBe(1.24)
+      expect(round2(1.235)).toBe(1.24)
+      expect(round2(-1.235)).toBe(-1.24)
     })
   })
 })

@@ -114,6 +114,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
   const safeData = useMemo(() => (Array.isArray(chartData) ? chartData : []).map((point) => ({
     name: point?.name || '-',
     Income: safeNumber(point?.Income),
+    Repayments: safeNumber(point?.Repayments),
     Spent: safeNumber(point?.Spent),
     Invested: safeNumber(point?.Invested),
     Outflow: safeNumber(point?.Outflow || (safeNumber(point?.Spent) + safeNumber(point?.Invested))),
@@ -141,6 +142,7 @@ export const CashFlowChart = memo(function CashFlowChart({ chartData, totalIncom
   }, null)
   const pulseMonths = positiveMonthCount(safeData.map((point) => ({
     income: point.Income,
+    repayments: point.Repayments,
     expense: point.Outflow,
   })))
   const spendVelocity = outflowSharePct(totalOutflow, totalIncomeSafe)
@@ -555,6 +557,7 @@ export const SurplusTrajectoryChart = memo(function SurplusTrajectoryChart({ net
 export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
   categories,
   totalIncome,
+  totalRepayments,
   totalExpense,
   totalInvestment,
 }) {
@@ -583,9 +586,10 @@ export const WhatIfSimulatorCard = memo(function WhatIfSimulatorCard({
   const selectedCategory = scenarioOptions.find((entry) => entry.id === selectedCategoryId) || scenarioOptions[0] || null
 
   const income = safeNumber(totalIncome)
+  const repayments = safeNumber(totalRepayments)
   const expense = safeNumber(totalExpense)
   const investment = safeNumber(totalInvestment)
-  const currentSurplus = income - expense - investment
+  const currentSurplus = netCashflow({ income, repayments, expense, investment })
   const reductionAmount = selectedCategory ? (selectedCategory.value * reductionPct) / 100 : 0
   const projectedSurplus = currentSurplus + reductionAmount
 

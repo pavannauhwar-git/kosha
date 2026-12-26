@@ -55,8 +55,10 @@ describe('analyticsMetrics', () => {
       expect(top.total).toBe(1000)
     })
 
-    it('sums the top N for a top-three share', () => {
+    it('sums the top N for a top-three share while keeping #1 category amount', () => {
       const top = rankedCategoryShare({ a: 40, b: 30, c: 20, d: 10 }, { minCategories: 4, top: 3 })
+      expect(top.categoryId).toBe('a')
+      expect(top.amount).toBe(40)
       expect(top.sharePct).toBe(90)
       expect(rankedCategoryShare({ a: 40, b: 30, c: 20 }, { minCategories: 4, top: 3 })).toBeNull()
     })

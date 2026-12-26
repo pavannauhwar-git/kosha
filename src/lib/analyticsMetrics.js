@@ -1,4 +1,5 @@
 import { netCashflow } from './cashflow.js'
+import { fromRupees, toRupees } from './paise.js'
 import { sanitizeAmountInput } from './validateAmount.js'
 
 function num(value) {
@@ -38,15 +39,17 @@ export function rankedCategoryShare(byCategory, { minCategories = 3, top = 1 } =
     .filter(([, amount]) => amount > 0)
     .sort((a, b) => b[1] - a[1])
   if (rows.length < minCategories) return null
-  const total = rows.reduce((sum, [, amount]) => sum + amount, 0)
+  const totalP = rows.reduce((sum, [, amount]) => sum + fromRupees(amount), 0n)
   const topRows = rows.slice(0, top)
-  const topAmount = topRows.reduce((sum, [, amount]) => sum + amount, 0)
+  const topAmountP = topRows.reduce((sum, [, amount]) => sum + fromRupees(amount), 0n)
+  const total = toRupees(totalP)
+  const topAmount = toRupees(topAmountP)
   return {
     rows,
     total,
     categoryId: topRows[0][0],
-    amount: topRows[0][1],
-    sharePct: Math.round((topAmount / total) * 100),
+    amount: toRupees(fromRupees(topRows[0][1])),
+    sharePct: totalP > 0n ? Math.round((topAmount / total) * 100) : 0,
   }
 }
 

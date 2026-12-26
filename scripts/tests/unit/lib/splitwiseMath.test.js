@@ -50,6 +50,13 @@ describe('splitwiseMath', () => {
       ]
       expect(() => buildExactSplits(entries, 100)).toThrow('Exact splits must add up to the full amount.')
     })
+
+    it('rejects negative exact split shares', () => {
+      expect(() => buildExactSplits([
+        { member_id: 'id1', share: -50 },
+        { member_id: 'id2', share: 150 },
+      ], 100)).toThrow('Exact splits cannot contain negative amounts.')
+    })
   })
 
   describe('buildPercentSplits', () => {

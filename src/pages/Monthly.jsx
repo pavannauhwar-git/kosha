@@ -94,20 +94,22 @@ export default function Monthly() {
   const [showBudgetSheet, setShowBudgetSheet] = useState(false)
 
   function prev() {
+    if (year <= MONTH_FILTER_MIN_YEAR && month === 1) return
     setPageDirection(-1)
     if (month === 1) {
       setMonth(12)
-      setYear(y => y - 1)
+      setYear(y => Math.max(MONTH_FILTER_MIN_YEAR, y - 1))
     } else {
       setMonth(m => m - 1)
     }
   }
 
   function next() {
+    if (year >= MONTH_FILTER_MAX_YEAR && month === 12) return
     setPageDirection(1)
     if (month === 12) {
       setMonth(1)
-      setYear(y => y + 1)
+      setYear(y => Math.min(MONTH_FILTER_MAX_YEAR, y + 1))
     } else {
       setMonth(m => m + 1)
     }
@@ -358,6 +360,8 @@ export default function Monthly() {
       inflow,
       totalOutflow,
       net,
+      netAtClose,
+      isEarly,
       daysLeft,
       health,
       statusLabel,
@@ -677,9 +681,14 @@ export default function Monthly() {
             <div className="grid grid-cols-3 gap-2 mb-2.5">
               <div className="mini-panel p-2.5">
                 <p className="text-caption text-ink-3">Net close</p>
-                <p className={`text-[clamp(0.72rem,2.3vw,0.9rem)] font-semibold tabular-nums whitespace-nowrap ${monthCloseSummary.net >= 0 ? 'text-income-text' : 'text-expense-text'}`}>
-                  {monthCloseSummary.net >= 0 ? '+' : '-'}{fmt(Math.abs(monthCloseSummary.net))}
-                </p>
+                {(() => {
+                  const displayNet = monthCloseSummary.isEarly ? monthCloseSummary.net : monthCloseSummary.netAtClose
+                  return (
+                    <p className={`text-[clamp(0.72rem,2.3vw,0.9rem)] font-semibold tabular-nums whitespace-nowrap ${displayNet >= 0 ? 'text-income-text' : 'text-expense-text'}`}>
+                      {displayNet >= 0 ? '+' : '-'}{fmt(Math.abs(displayNet))}
+                    </p>
+                  )
+                })()}
               </div>
               <div className="mini-panel p-2.5">
                 <p className="text-caption text-ink-3">Outflow</p>
