@@ -181,7 +181,13 @@ export default function Login() {
         await signInWithEmail(email, password)
         navigate(resolvePostAuthPath(), { replace: true })
       } else {
-        await signUpWithEmail(email, password)
+        const data = await signUpWithEmail(email, password)
+        if (!data?.session) {
+          setNotice('Account created. Check your email to confirm your address before signing in.')
+          setMode('signin')
+          setPassword('')
+          return
+        }
         navigate('/onboarding', { replace: true })
       }
     } catch (e) {

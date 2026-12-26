@@ -315,33 +315,31 @@ export default function Onboarding() {
     savingNameRef.current = true
     try {
       await updateProfileMutation.mutateAsync({ display_name: displayName })
+      setStep(1)
     } catch (e) {
       pushToast(toToastMessage(e, 'Could not save profile details.'))
     } finally {
       savingNameRef.current = false
     }
-    setStep(1)
   }
 
   async function finish() {
     if (finishMutation.isPending) return
+    let prevCachedProfile
+    let cacheKey = null
     try {
       // ── Optimistic cache patch ────────────────────────────────────────────
       // Google OAuth fires a *second* SIGNED_IN event after token exchange,
-      // which triggers loadProfile() → queryClient.fetchQuery(). If that
-      // re-fetch completes after updateProfile()'s setProfile() call but
-      // reads stale DB data (onboarded: false), it silently overwrites the
-      // update and leaves the user stuck on /onboarding forever.
-      //
-      // Fix: patch the query cache with onboarded:true BEFORE the DB await.
-      // queryClient.fetchQuery without staleTime:0 returns cached data, so
-      // any concurrent loadProfile re-fetch will see this patch and bail out
-      // of the network call — the overwrite can't happen.
+      // which triggers loadProfile() → queryClient.fetchQuery(). While the
+      // cached profile is still fresh (default staleTime is 5 min),
+      // fetchQuery returns the cached copy instead of overwriting with stale
+      // DB data (onboarded: false) and trapping the user on /onboarding.
       try {
         const userId = getAuthUserId()
-        const cacheKey = ['user-profile', userId]
+        cacheKey = ['user-profile', userId]
         const cached = queryClient.getQueryData(cacheKey)
         if (cached) {
+          prevCachedProfile = cached
           queryClient.setQueryData(cacheKey, { ...cached, onboarded: true })
         }
       } catch {
@@ -358,6 +356,9 @@ export default function Onboarding() {
       // evaluates the new profile state.
       setTimeout(() => navigate(resolvePostAuthPath('/'), { replace: true }), 0)
     } catch (e) {
+      if (cacheKey && prevCachedProfile) {
+        queryClient.setQueryData(cacheKey, prevCachedProfile)
+      }
       console.error('[Kosha] Onboarding finish failed', e)
       setFinishError(e.message || 'Could not save profile. Please try again.')
     }

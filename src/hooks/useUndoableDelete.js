@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
+// Module-level registry so signOut() can flush pending deletes before
+// revoking the session and clearing auth/wallet state.
+const activeFlushers = new Set()
+
+export async function flushAllUndoableDeletes() {
+  const flushers = Array.from(activeFlushers)
+  await Promise.allSettled(flushers.map((fn) => fn()))
+}
+
 // Holds one pending delete at a time. `commit`, `restore` and `onError` may change
 // every render; the hook reads the latest versions through a ref.
 // `schedule(id, snapshot, onCommitStart)`: onCommitStart runs once the delete
@@ -51,12 +60,14 @@ export function useUndoableDelete({ commit, restore, onError, windowMs = 4200 })
   }, [])
 
   useEffect(() => {
+    activeFlushers.add(flush)
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') void flush()
     }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', flush)
     return () => {
+      activeFlushers.delete(flush)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', flush)
       void flush()

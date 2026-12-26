@@ -3,6 +3,7 @@ import { clearPersistedQueryCache } from '../lib/queryPersister'
 import { supabase } from '../lib/supabase.js'
 import { queryClient } from '../lib/queryClient.js'
 import { setAuthUser, clearAuthUser, getAuthUserId } from '../lib/authStore.js'
+import { flushAllUndoableDeletes } from './useUndoableDelete.js'
 import { setErrorReportingUser, clearErrorReportingUser } from '../lib/errorReporting.js'
 import { initActiveWallet, clearActiveWallet } from '../lib/walletStore.js'
 import { fetchLinkedUserIds, fetchLinkedProfiles } from '../lib/walletSync.js'
@@ -104,6 +105,14 @@ export function useAuthState() {
         queryFn: () => fetchProfileByUserId(userId),
       })
       if (isStale()) return
+      if (!data) {
+        setProfile(null)
+        setProfileError(new Error('Profile not found'))
+        setLinkedUserIds([])
+        setLinkedProfiles([])
+        queryClient.removeQueries({ queryKey: profileQueryKey(userId), exact: true })
+        return
+      }
       const previous = profileRef.current?.id === userId ? profileRef.current : null
       const links = (await linksPromise) || {
         ids: previous?.linkedUserIds || [],
@@ -327,6 +336,8 @@ export function useAuthState() {
         }
         setLoading(false)
         setProfileLoading(false)
+        clearAuthUser()
+        clearActiveWallet()
       }
     }, 3000)
 
@@ -382,6 +393,12 @@ export function useAuthState() {
   const signOut = useCallback(async () => {
     let forceReload = false
     loadGenRef.current++
+    // Flush any pending undoable deletes while the session and wallet are still valid.
+    try {
+      await flushAllUndoableDeletes()
+    } catch (flushErr) {
+      console.warn('[Kosha] Failed to flush pending deletes before sign-out', flushErr)
+    }
     // Order matters here:
     //  1. Tell the server to revoke the session FIRST. If this fails
     //     (network drop) we still purge locally; the server-side session
@@ -429,22 +446,26 @@ export function useAuthState() {
   const updateProfile = useCallback(async (updates) => {
     const userId = getAuthUserId()
     const myGen = ++loadGenRef.current
-    const { data, error } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('id', userId)
-      .select(PROFILE_COLUMNS)
-      .single()
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('id', userId)
+        .select(PROFILE_COLUMNS)
+        .single()
 
-    if (error) throw error
-    if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
+      if (error) throw error
+      if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
 
-    setProfile(prev => {
-      const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
-      queryClient.setQueryData(profileQueryKey(userId), merged)
-      return merged
-    })
-    return data
+      setProfile(prev => {
+        const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
+        queryClient.setQueryData(profileQueryKey(userId), merged)
+        return merged
+      })
+      return data
+    } finally {
+      if (loadGenRef.current === myGen) setProfileLoading(false)
+    }
   }, [profileQueryKey])
 
   const updateDisplayName = useCallback(async (displayName) => {
@@ -453,22 +474,26 @@ export function useAuthState() {
     if (!trimmedName) throw new Error('Display name cannot be empty')
 
     const myGen = ++loadGenRef.current
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ display_name: trimmedName })
-      .eq('id', userId)
-      .select(PROFILE_COLUMNS)
-      .single()
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ display_name: trimmedName })
+        .eq('id', userId)
+        .select(PROFILE_COLUMNS)
+        .single()
 
-    if (error) throw error
-    if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
+      if (error) throw error
+      if (loadGenRef.current !== myGen || getAuthUserId() !== userId) return data
 
-    setProfile(prev => {
-      const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
-      queryClient.setQueryData(profileQueryKey(userId), merged)
-      return merged
-    })
-    return data
+      setProfile(prev => {
+        const merged = { ...(prev || {}), ...data, _lastFetched: Date.now() }
+        queryClient.setQueryData(profileQueryKey(userId), merged)
+        return merged
+      })
+      return data
+    } finally {
+      if (loadGenRef.current === myGen) setProfileLoading(false)
+    }
   }, [profileQueryKey])
 
   const reloadLinkedData = useCallback(

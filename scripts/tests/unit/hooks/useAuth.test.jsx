@@ -256,4 +256,26 @@ describe('useAuthState', () => {
 
     expect(result.current.profile).toBeNull()
   })
+
+  it('treats a missing profile row as null with profileError instead of a truthy object without id (M10)', async () => {
+    supabaseMock.from.mockImplementationOnce(() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        }),
+      }),
+    }))
+
+    const { result } = renderHook(() => useAuthState(), { wrapper })
+
+    await act(async () => {
+      await authCallback('INITIAL_SESSION', { user: { id: USER_A } })
+    })
+
+    await waitFor(() => {
+      expect(result.current.profileLoading).toBe(false)
+      expect(result.current.profile).toBeNull()
+      expect(result.current.profileError).toBeTruthy()
+    })
+  })
 })
