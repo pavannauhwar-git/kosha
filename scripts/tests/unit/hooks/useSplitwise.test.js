@@ -6,14 +6,27 @@ import {
   optimisticallyInsertSplitExpense,
   optimisticallyDeleteSplitSettlement,
   optimisticallyInsertSplitSettlement,
+  previewSplitGroupInviteMutation,
 } from '../../../../src/hooks/useSplitwise'
 import { queryClient } from '../../../../src/lib/queryClient'
+import { supabase } from '../../../../src/lib/supabase'
+import { getAuthUserId } from '../../../../src/lib/authStore'
 
 vi.mock('../../../../src/lib/queryClient', () => ({
   queryClient: {
     setQueryData: vi.fn(),
     getQueryData: vi.fn(),
   },
+}))
+
+vi.mock('../../../../src/lib/supabase', () => ({
+  supabase: {
+    rpc: vi.fn(),
+  },
+}))
+
+vi.mock('../../../../src/lib/authStore', () => ({
+  getAuthUserId: vi.fn(() => 'user1'),
 }))
 
 describe('useSplitwise optimistic updates', () => {
@@ -123,6 +136,60 @@ describe('useSplitwise optimistic updates', () => {
       
       const updated = updater([{ id: 'set1' }])
       expect(updated).toEqual([])
+    })
+  })
+
+  describe('previewSplitGroupInviteMutation', () => {
+    beforeEach(() => {
+      getAuthUserId.mockReset()
+      getAuthUserId.mockReturnValue('user1')
+    })
+
+    it('returns preview when signed out and group_id is null', async () => {
+      getAuthUserId.mockImplementation(() => {
+        throw new Error('Not signed in')
+      })
+      supabase.rpc.mockResolvedValueOnce({
+        data: { group_id: null, group_name: 'Goa Trip', invited_role: 'member' },
+        error: null,
+      })
+
+      const result = await previewSplitGroupInviteMutation('  abc-token  ')
+      expect(supabase.rpc).toHaveBeenCalledWith('split_preview_group_invite', { p_token: 'abc-token' })
+      expect(result).toEqual({ group_id: null, group_name: 'Goa Trip', invited_role: 'member' })
+    })
+
+    it('throws when signed out and group_name is missing', async () => {
+      getAuthUserId.mockImplementation(() => {
+        throw new Error('Not signed in')
+      })
+      supabase.rpc.mockResolvedValueOnce({
+        data: { group_id: null, group_name: null, invited_role: 'member' },
+        error: null,
+      })
+
+      await expect(previewSplitGroupInviteMutation('abc-token')).rejects.toThrow('Invite preview unavailable.')
+    })
+
+    it('returns preview when signed in and group_id is present', async () => {
+      getAuthUserId.mockReturnValue('user1')
+      supabase.rpc.mockResolvedValueOnce({
+        data: { group_id: 'group-1', group_name: 'Goa Trip', invited_role: 'member' },
+        error: null,
+      })
+
+      const result = await previewSplitGroupInviteMutation('abc-token')
+      expect(result).toEqual({ group_id: 'group-1', group_name: 'Goa Trip', invited_role: 'member' })
+    })
+
+    it('throws when signed in and group_id is missing', async () => {
+      getAuthUserId.mockReturnValue('user1')
+      supabase.rpc.mockResolvedValueOnce({
+        data: { group_id: null, group_name: 'Goa Trip', invited_role: 'member' },
+        error: null,
+      })
+
+      await expect(previewSplitGroupInviteMutation('abc-token')).rejects.toThrow('Invite preview unavailable.')
     })
   })
 })

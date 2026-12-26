@@ -45,11 +45,6 @@
       "count": 4
     }
   },
-  "src/pages/InviteLanding.jsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
   "src/pages/Login.jsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
