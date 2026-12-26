@@ -909,7 +909,7 @@ export default function Transactions() {
         )}
 
         {showWorkspace && (
-          <div className="card p-0 border-0 overflow-hidden">
+          <div className="card-spring-in fade-up-1 card p-0 border-0 overflow-hidden">
           <TransactionFilterBar
             search={search}
             setSearch={setSearch}
@@ -991,7 +991,7 @@ export default function Transactions() {
         )}
 
         {!isInitialLoad && (
-          <div>
+          <div className="card-spring-in fade-up-2">
             <SectionHeader
               title="Timeline"
               subtitle={hasActiveFilters || linkedLoanFilter ? 'Filtered rows grouped by date.' : 'Latest activity grouped by date.'}
@@ -1032,6 +1032,9 @@ export default function Transactions() {
               {renderedGroups.map(([dateKey, txns, net], localGroupIndex) => {
                 const groupIndex = timelineRowStartIndex + localGroupIndex
                 const spacingClass = groupIndex === 0 ? '' : 'pt-4'
+                const enterClass = groupIndex < 4
+                  ? `card-spring-in fade-up-${Math.min(5, groupIndex + 2)}`
+                  : ''
 
                 return (
                   <div
@@ -1039,7 +1042,7 @@ export default function Transactions() {
                     ref={(node) => measureTimelineRow(groupIndex, node)}
                     className={spacingClass}
                   >
-                    <div className="list-card overflow-clip">
+                    <div className={`list-card overflow-clip ${enterClass}`.trim()}>
                       <div className="flex items-center justify-between px-5 py-3 border-b border-kosha-border bg-kosha-card-header rounded-t-card sticky top-[var(--sticky-top-offset)] z-10">
                         <span className="text-caption font-semibold text-ink-3 uppercase tracking-wide">
                           {dateLabel(dateKey)}
@@ -1098,7 +1101,7 @@ export default function Transactions() {
 
         {/* Transaction workspace (Summary) moved to bottom */}
         {showWorkspace && (
-          <div className="card p-0 border-0 overflow-hidden">
+          <div className="card-spring-in fade-up-5 card p-0 border-0 overflow-hidden">
             <div className="px-4 pt-3.5 pb-3 bg-kosha-card-header border-b border-kosha-border">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

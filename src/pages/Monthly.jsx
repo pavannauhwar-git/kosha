@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { M3_SPRING_SNAPPY } from '../lib/animations'
+import { M3_SPRING_SPATIAL } from '../lib/animations'
 import { useNavigate } from 'react-router-dom'
 import { useMonthSummary, useTransactions, useMonthExpenseDailyTotals } from '../hooks/useTransactions'
 import { useBudgets, budgetMap as buildBudgetMap } from '../hooks/useBudgets'
@@ -554,7 +554,7 @@ export default function Monthly() {
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
-          transition={M3_SPRING_SNAPPY}
+          transition={M3_SPRING_SPATIAL}
           className="page-stack overflow-x-clip"
         >
           {monthError && !data ? (

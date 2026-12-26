@@ -139,12 +139,12 @@
   --ds-motion-slow: 300ms;
 
   /* ── M3 Playful Spring Motion Tokens ── */
-  --ds-spring-fast: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ds-dur-spring-fast: 320ms;
+  --ds-spring-fast: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ds-dur-spring-fast: 360ms;
   --ds-spring-effects: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ds-dur-spring-effects-fast: 240ms;
-  --ds-spring-expressive: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  --ds-dur-spring-expressive: 550ms;
+  --ds-spring-expressive: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --ds-dur-spring-expressive: 460ms;
 
   /* ── Layout ─────────────────────────── */
   --ds-safe-top: env(safe-area-inset-top, 0px);
@@ -330,12 +330,12 @@
   --md-sys-shape-full: 9999px;
 
   /* ── M3 Playful Spring Motion Tokens ── */
-  --ds-spring-fast: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ds-dur-spring-fast: 320ms;
+  --ds-spring-fast: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ds-dur-spring-fast: 360ms;
   --ds-spring-effects: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ds-dur-spring-effects-fast: 240ms;
-  --ds-spring-expressive: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  --ds-dur-spring-expressive: 550ms;
+  --ds-spring-expressive: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --ds-dur-spring-expressive: 460ms;
 }
 
 /* ── Base Resets ─────────────────────────────────────────────────────── */
@@ -703,12 +703,17 @@ a,
   .card {
     @apply bg-kosha-surface rounded-card border border-kosha-border;
     box-shadow: var(--ds-shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    transition: background-color 200ms var(--ds-ease-standard), border-color 200ms var(--ds-ease-standard), color 200ms var(--ds-ease-standard);
+    transition: background-color 200ms var(--ds-ease-standard), border-color 200ms var(--ds-ease-standard), color 200ms var(--ds-ease-standard), transform 260ms var(--ds-spring-fast), box-shadow 220ms var(--ds-spring-effects);
   }
 
   button.card,
   a.card {
-    transition: transform 0.2s var(--ds-ease-standard), box-shadow 0.2s var(--ds-ease-standard), background-color 200ms var(--ds-ease-standard), border-color 200ms var(--ds-ease-standard), color 200ms var(--ds-ease-standard);
+    transition: transform 260ms var(--ds-spring-fast), box-shadow 220ms var(--ds-spring-effects), background-color 200ms var(--ds-ease-standard), border-color 200ms var(--ds-ease-standard), color 200ms var(--ds-ease-standard);
+  }
+
+  button.card:active,
+  a.card:active {
+    transform: scale(0.975);
   }
 
   .dark .card {
@@ -1136,7 +1141,7 @@ a,
   @keyframes card-spring-in {
     0% {
       opacity: 0;
-      transform: translateY(14px) scale(0.985);
+      transform: translateY(16px) scale(0.968);
     }
     100% {
       opacity: 1;
@@ -1145,23 +1150,23 @@ a,
   }
 
   .fade-up {
-    animation: fade-up-in 260ms var(--md-sys-motion-easing-emphasized-decelerate) both;
+    animation: card-spring-in var(--ds-dur-spring-fast) var(--ds-spring-fast) both;
   }
 
   .card-spring-in {
-    animation: card-spring-in 320ms var(--ds-spring-effects) both;
+    animation: card-spring-in var(--ds-dur-spring-fast) var(--ds-spring-fast) both;
   }
 
-  /* Short 30ms cadence keeps multi-card pages responsive */
+  /* Tight 38ms expressive cascade keeps hero + cards moving as one family */
   .fade-up-1 { animation-delay: 0ms; }
-  .fade-up-2 { animation-delay: 30ms; }
-  .fade-up-3 { animation-delay: 60ms; }
-  .fade-up-4 { animation-delay: 90ms; }
-  .fade-up-5 { animation-delay: 120ms; }
-  .fade-up-6 { animation-delay: 150ms; }
-  .fade-up-7 { animation-delay: 180ms; }
-  .fade-up-8 { animation-delay: 210ms; }
-  .fade-up-9 { animation-delay: 240ms; }
+  .fade-up-2 { animation-delay: 38ms; }
+  .fade-up-3 { animation-delay: 76ms; }
+  .fade-up-4 { animation-delay: 114ms; }
+  .fade-up-5 { animation-delay: 152ms; }
+  .fade-up-6 { animation-delay: 190ms; }
+  .fade-up-7 { animation-delay: 228ms; }
+  .fade-up-8 { animation-delay: 266ms; }
+  .fade-up-9 { animation-delay: 304ms; }
 
   /* -- Route transitions — applied to .page-stack so fixed bars stay pinned -- */
   @keyframes route-tab-in {
@@ -1591,7 +1596,7 @@ a,
     background: var(--c-hero-accent-fill);
     transform-origin: left center;
     transform: scaleX(var(--bar-pct, 0));
-    transition: transform 0.45s cubic-bezier(0.05, 0.7, 0.1, 1);
+    transition: transform 520ms var(--ds-spring-fast);
   }
 
   .bar-light-track {
@@ -1604,7 +1609,7 @@ a,
     background: var(--c-income);
     transform-origin: left center;
     transform: scaleX(var(--bar-pct, 0));
-    transition: transform 0.45s cubic-bezier(0.05, 0.7, 0.1, 1);
+    transition: transform 520ms var(--ds-spring-fast);
   }
 
   .savings-track {
@@ -1984,6 +1989,7 @@ a,
 
   button.card:hover,
   button.card:active,
+  a.card:active,
   .chip-control:active,
   .fab:hover,
   .fab:active,

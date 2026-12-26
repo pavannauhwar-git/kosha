@@ -1,7 +1,7 @@
 import { useCategoryLabel } from '../hooks/useUserCategories'
 import { lazy, Suspense, useState, useMemo } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { M3_SPRING_SNAPPY } from '../lib/animations'
+import { M3_SPRING_SPATIAL } from '../lib/animations'
 import { useYearSummary, useYearDailyExpenseTotals, useBalanceAsOf } from '../hooks/useTransactions'
 import { fmt, todayStr } from '../lib/utils'
 import { isActiveMonth, positiveMonthCount, rankedCategoryShare } from '../lib/analyticsMetrics'
@@ -259,7 +259,7 @@ export default function Analytics() {
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
-          transition={M3_SPRING_SNAPPY}
+          transition={M3_SPRING_SPATIAL}
           className="page-stack overflow-x-clip"
         >
           {hasYearData ? (

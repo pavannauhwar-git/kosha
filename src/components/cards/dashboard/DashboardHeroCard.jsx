@@ -5,7 +5,7 @@ import { fromRupees, toRupees } from '../../../lib/paise'
 import { safeNumber } from '../../../lib/safeNumber'
 import { formatSavingsRate } from '../../../lib/cashflow'
 import { C } from '../../../lib/colors'
-import { M3_SPRING_SNAPPY } from '../../../lib/animations'
+import { M3_SPRING_SPATIAL } from '../../../lib/animations'
 import AnimatedAmount from '../../ui/AnimatedAmount'
 
 function getHeroAmountClass(length) {
@@ -38,11 +38,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
 }) {
   if (loading) {
     return (
-      <motion.div
-        className="card-hero p-5 sm:p-6 relative overflow-hidden"
-        initial={false}
-        animate={{ opacity: 1 }}
-      >
+      <div className="card-hero card-spring-in fade-up-1 p-5 sm:p-6 relative overflow-hidden">
         <div className="fade-in">
           <div className="flex items-center justify-between mb-3.5 gap-2">
             <div className="h-3 w-24 rounded-full shimmer opacity-70" />
@@ -71,7 +67,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
     )
   }
 
@@ -98,11 +94,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
   const firstFutureDateLabel = futureSummary?.firstDate ? fmtDate(futureSummary.firstDate) : ''
 
   return (
-    <motion.div
-      className="card-hero p-5 sm:p-6 relative overflow-hidden"
-      initial={false}
-      animate={{ opacity: 1 }}
-    >
+    <div className="card-hero card-spring-in fade-up-1 p-5 sm:p-6 relative overflow-hidden">
       {/* Top row — label + mode switch */}
       <div className="flex items-center justify-between mb-3.5 gap-2">
         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase"
@@ -129,7 +121,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
                   aria-hidden="true"
                   className="absolute inset-0 rounded-pill"
                   style={{ background: 'rgba(255,255,255,0.22)' }}
-                  transition={M3_SPRING_SNAPPY}
+                  transition={M3_SPRING_SPATIAL}
                 />
               )}
               <span className="relative z-10">Balance</span>
@@ -146,7 +138,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
                   aria-hidden="true"
                   className="absolute inset-0 rounded-pill"
                   style={{ background: 'rgba(255,255,255,0.22)' }}
-                  transition={M3_SPRING_SNAPPY}
+                  transition={M3_SPRING_SPATIAL}
                 />
               )}
               <span className="relative z-10">Safe</span>
@@ -259,7 +251,7 @@ const DashboardHeroCard = memo(function DashboardHeroCard({
           />
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })
 
