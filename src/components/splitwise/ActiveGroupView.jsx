@@ -297,7 +297,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
           <div className="flex items-center gap-3">
             <span className="text-[11px] font-medium text-ink-3">{transactions.length} entries</span>
             {transactions.length > 0 && (
-              <button onClick={handleExportLedger} className="text-[11px] font-medium text-brand hover:text-brand-dark transition-colors">
+              <button type="button" onClick={handleExportLedger} className="text-[11px] font-medium text-brand hover:text-brand-dark transition-colors">
                 Export Ledger
               </button>
             )}

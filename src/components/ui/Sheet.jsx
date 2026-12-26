@@ -49,6 +49,8 @@ function restorePageScroll() {
  * @param {string}   [contentClassName]      classes on the scrollable content wrapper
  * @param {React.ReactNode} children
  */
+let openSheetCount = 0
+
 export default function Sheet({
   open,
   onClose,
@@ -86,12 +88,14 @@ export default function Sheet({
   useEffect(() => {
     if (!open) return undefined
     const root = document.documentElement
-    if (!root.classList.contains('sheet-open')) savePageScroll()
-    root.classList.add('sheet-open')
+    openSheetCount += 1
+    if (openSheetCount === 1) {
+      savePageScroll()
+      root.classList.add('sheet-open')
+    }
     return () => {
-      // The closing panel is still in the DOM while it animates out.
-      const otherSheets = document.querySelectorAll('.sheet-panel')
-      if (otherSheets.length <= 1) {
+      openSheetCount = Math.max(0, openSheetCount - 1)
+      if (openSheetCount === 0) {
         root.classList.remove('sheet-open')
         restorePageScroll()
       }

@@ -596,10 +596,11 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
       return
     }
 
-    const match = pendingBills.find(b => 
-      b.description.toLowerCase().includes(descLower) || 
-      descLower.includes(b.description.toLowerCase())
-    )
+    const match = pendingBills.find((b) => {
+      const billDesc = String(b?.description || '').toLowerCase().trim()
+      if (!billDesc) return false
+      return billDesc.includes(descLower) || descLower.includes(billDesc)
+    })
     setMatchingBill(match || null)
   }, [desc, type, linked_bill_id, pendingBills])
 
@@ -775,6 +776,7 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
     dispatch({ type: 'SAVING_START' })
 
     try {
+      let linkFailed = false
       if (isSplitwise && type === 'expense' && splitGroupId) {
         const { data: members, error: memErr } = await supabase
           .from('split_group_members')
@@ -817,13 +819,19 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
           ? pendingBills.find((bill) => bill.id === linked_bill_id)
           : null
         if (newlyLinkedBill && saved?.id) {
-          await linkBill.mutateAsync({ bill: newlyLinkedBill, transactionId: saved.id, paidOn: date })
+          try {
+            await linkBill.mutateAsync({ bill: newlyLinkedBill, transactionId: saved.id, paidOn: date })
+          } catch (linkError) {
+            linkFailed = true
+            console.warn('[Kosha] Transaction saved, but linking bill failed', linkError)
+            pushToast('Saved transaction, but could not link the bill. Link it from Bills.', { duration: 4200 })
+          }
         }
       }
 
       hapticSuccess()
       setShowSuccess(true)
-      if (date > todayStr()) {
+      if (!linkFailed && date > todayStr()) {
         const [y, m] = String(date).split('-').map(Number)
         const monthLabel = y && m
           ? new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })

@@ -77,7 +77,7 @@ export default function SecureAvatar({ src, alt, className, fallbackInitial, ver
 
   useEffect(() => {
     retryCountRef.current = 0;
-  }, [src]);
+  }, [cacheSrc]);
 
   useEffect(() => {
     if (!src) {
@@ -98,6 +98,7 @@ export default function SecureAvatar({ src, alt, className, fallbackInitial, ver
       return;
     }
 
+    setUrl(null);
     let isMounted = true;
     async function fetchSignedUrl() {
       try {
@@ -107,6 +108,7 @@ export default function SecureAvatar({ src, alt, className, fallbackInitial, ver
 
         if (error) {
           console.error('Error fetching signed avatar url:', error);
+          if (isMounted) setUrl(null);
           return;
         }
 
@@ -116,6 +118,7 @@ export default function SecureAvatar({ src, alt, className, fallbackInitial, ver
         }
       } catch (err) {
         console.error('Failed to load secure avatar', err);
+        if (isMounted) setUrl(null);
       }
     }
 

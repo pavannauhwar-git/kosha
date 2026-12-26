@@ -92,7 +92,6 @@ export default function About() {
     }, 350)
     return () => clearTimeout(timer)
   }, [location.hash])
-  const [upiCopied, setUpiCopied] = useState(false)
   const { setSafeTimeout } = useSafeTimeout()
   // 'idle' | 'fallback' — fallback shown on non-Android where upi:// won't work
   const [payState, setPayState] = useState('idle')
@@ -116,8 +115,8 @@ export default function About() {
     setPayState('fallback')
     const res = await copyToClipboard(UPI_ID)
     if (res.success) {
-      setUpiCopied(true)
-      setSafeTimeout(() => setUpiCopied(false), 3000)
+      setCopied(true)
+      setSafeTimeout(() => setCopied(false), 3000)
     }
   }, [setSafeTimeout])
 
@@ -149,7 +148,7 @@ export default function About() {
               <p className="text-[22px] font-bold text-ink tracking-tight leading-tight truncate">Kosha</p>
               <p className="text-[12px] text-ink-3 mt-0.5">Your financial command center</p>
             </div>
-            <img src="/illustrations/about_hero.webp" alt="About Kosha" className="w-28 sm:w-40 h-auto object-contain illustration shrink-0" />
+            <img src="/illustrations/about_hero.webp" alt="About Kosha" className="w-24 sm:w-40 h-auto object-contain illustration shrink-0" />
           </div>
 
           <div className="p-4">
@@ -219,10 +218,10 @@ export default function About() {
             />
             <Divider />
 
-            <div className="px-4 py-3.5 bg-warning-bg">
+            <div className="px-4 py-3.5 bg-brand-container/35">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-warning-bg border border-warning-border">
-                  <CurrencyInrIcon size={17} weight="bold" color={C.bills} />
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-brand-container border border-brand/15">
+                  <CurrencyInrIcon size={17} weight="bold" color={C.brand} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-medium text-ink leading-snug">Support Kosha</p>
@@ -282,11 +281,11 @@ export default function About() {
                           size="xs"
                           onClick={copyUpi}
                           className="shrink-0"
-                          icon={upiCopied
+                          icon={copied
                             ? <CheckIcon size={11} weight="bold" color={C.income} />
                             : <CopyIcon size={11} color={C.inkMuted} />}
                         >
-                          {upiCopied ? 'Copied!' : 'Copy'}
+                          {copied ? 'Copied!' : 'Copy'}
                         </Button>
                       </div>
                     </div>

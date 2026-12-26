@@ -120,13 +120,23 @@ export default function CreateCategorySheet({ open = true, type, onClose, onSave
     setError('')
 
     try {
+      const selectedIdx = Math.max(0, iconOptions.indexOf(icon))
+      const selectedSwatch = getIconSwatch(selectedType, selectedIdx)
       const cat = isEditing
         ? await updateCategoryMutation.mutateAsync({
           dbId: existingCategory.dbId,
           label: trimmed,
           icon,
+          color: selectedSwatch.color,
+          bg: selectedSwatch.bg,
         })
-        : await createCategoryMutation.mutateAsync({ label: trimmed, type: selectedType, icon })
+        : await createCategoryMutation.mutateAsync({
+          label: trimmed,
+          type: selectedType,
+          icon,
+          color: selectedSwatch.color,
+          bg: selectedSwatch.bg,
+        })
 
       onSaved?.(cat)
       onCreated?.(cat)
@@ -196,6 +206,8 @@ export default function CreateCategorySheet({ open = true, type, onClose, onSave
             <button
               key={iconName}
               type="button"
+              aria-label={iconName}
+              aria-pressed={selected}
               onClick={() => setIcon(iconName)}
               disabled={saving}
               className={`w-full aspect-square rounded-card flex items-center justify-center

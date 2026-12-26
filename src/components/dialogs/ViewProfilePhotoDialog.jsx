@@ -16,6 +16,7 @@ export default function ViewProfilePhotoDialog({ open, onClose, avatarUrl, displ
     >
       <div className="relative w-full aspect-square bg-kosha-surface-2 rounded-hero overflow-hidden shadow-2xl pointer-events-auto">
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/20 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/40 transition-colors"
           aria-label="Close"

@@ -88,7 +88,6 @@ export default function Loans({
   const actionGuard = useRef(false)
   const shouldReduceMotion = useReducedMotion()
   const lastFabPointerUpRef = useRef(0)
-  const openAddLoanSheet = useCallback(() => setShowAdd(true), [setShowAdd])
   // One ID per open sheet, so a retry after a lost response can't save twice.
   const loanDraftIdRef = useRef(null)
   const paymentDraftIdRef = useRef(null)
@@ -184,6 +183,27 @@ export default function Loans({
     loan_date: todayStr(), due_date: '', note: '',
   })
   const [formErr, setFormErr] = useState('')
+
+  const openAddLoanSheet = useCallback(() => {
+    setEditLoan(null)
+    setForm((prev) => ({
+      ...prev,
+      direction: tab === 'taken' ? 'taken' : 'given',
+    }))
+    setShowAdd(true)
+  }, [setShowAdd, tab])
+
+  // Keep embedded LoansPage FAB in sync with the active tab direction.
+  const prevShowAddRef = useRef(showAdd)
+  useEffect(() => {
+    if (showAdd && !prevShowAddRef.current && !editLoan) {
+      setForm((prev) => ({
+        ...prev,
+        direction: tab === 'taken' ? 'taken' : 'given',
+      }))
+    }
+    prevShowAddRef.current = showAdd
+  }, [showAdd, editLoan, tab])
 
   // ── Payment form state ──────────────────────────────────────────────
   const [payAmount, setPayAmount] = useState('')

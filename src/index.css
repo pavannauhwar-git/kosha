@@ -716,7 +716,7 @@ a,
   }
 
   .page-stack {
-    @apply flex flex-col gap-3 md:gap-4;
+    @apply flex flex-col gap-2.5 sm:gap-4;
   }
 
   .sticky-toolbar {
@@ -801,14 +801,6 @@ a,
     );
     background-size: 200vw 100%;
     animation: shimmer 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  /* -- Frosted header glass ───────────────────────────────────────── */
-  .header-frosted {
-    background: rgba(244, 246, 248, 0.88);
-    backdrop-filter: saturate(160%) blur(12px);
-    -webkit-backdrop-filter: saturate(160%) blur(12px);
-    border-bottom: 1px solid var(--ds-border);
   }
 
   .app-topbar {
@@ -1483,10 +1475,6 @@ a,
       padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 1.5rem);
     }
 
-    .page-stack {
-      row-gap: 1rem;
-    }
-
     .card.p-4 {
       padding: 1.1rem;
     }
@@ -1743,10 +1731,6 @@ a,
     padding-bottom: calc(var(--page-nav-clearance, var(--nav-height)) + 0.75rem);
   }
 
-  .page-stack {
-    row-gap: 0.625rem;
-  }
-
   .section-label {
     letter-spacing: 0.12em;
   }
@@ -1944,19 +1928,21 @@ a,
   font-feature-settings: "tnum" 1;
 }
 
-/* ── Smooth color/opacity transitions on theme switch ─────────────────────── */
-.card-hero,
-.card-inset,
-.list-card {
-  transition-property: background-color, border-color, color;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
+@layer components {
+  /* ── Smooth color/opacity transitions on theme switch ─────────────────────── */
+  .card-hero,
+  .card-inset,
+  .list-card {
+    transition-property: background-color, border-color, color;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
 
-.sheet-panel {
-  transition-property: background-color, border-color, color;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  .sheet-panel {
+    transition-property: background-color, border-color, color, border-bottom-width;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 
 /* ── Reduced-motion overrides ─────────────────────────────────────────────── */

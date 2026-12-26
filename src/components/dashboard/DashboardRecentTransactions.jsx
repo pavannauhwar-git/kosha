@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, X } from '@phosphor-icons/react'
 import TransactionItem from '../transactions/TransactionItem'
 import { fmt } from '../../lib/utils'
-import { CATEGORIES, INVESTMENT_VEHICLES } from '../../lib/categories'
+import { INVESTMENT_VEHICLES } from '../../lib/categories'
+import { useCategoryLabel } from '../../hooks/useUserCategories'
 import EmptyState from '../common/EmptyState'
 import { useSwipeHint } from '../../hooks/useSwipeHint'
 
@@ -38,11 +39,8 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
   const showSwipeHint = swipeEnabled && hintPending
   const triggerSwipeNudge = swipeEnabled && nudgePending
 
+  const getCategoryLabel = useCategoryLabel()
   const visibleRecent = useMemo(() => (recent || []).slice(0, 5), [recent])
-  const categoryLabelById = useMemo(
-    () => new Map(CATEGORIES.map((category) => [category.id, category.label])),
-    []
-  )
   const investmentLabelById = useMemo(
     () => new Map(INVESTMENT_VEHICLES.map((v) => [v.id, v.label])),
     []
@@ -86,10 +84,10 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
     if (!categoryTotals.size) return null
 
     const [topBucket, topAmount] = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1])[0]
-    const topLabel = categoryLabelById.get(topBucket) || topBucket
+    const topLabel = getCategoryLabel(topBucket) || topBucket
 
     const largestLabel = largestTxn?.description
-      || categoryLabelById.get(largestTxn?.category)
+      || getCategoryLabel(largestTxn?.category)
       || investmentLabelById.get(largestTxn?.investment_vehicle)
       || 'Largest outflow'
 
@@ -99,7 +97,7 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
       largestLabel,
       largestAmount: Number(largestTxn?.amount || 0),
     }
-  }, [visibleRecent, categoryLabelById, investmentLabelById])
+  }, [visibleRecent, getCategoryLabel, investmentLabelById])
   const lastIndex = visibleRecent.length - 1
 
   if (visibleRecent.length === 0) {
@@ -126,6 +124,7 @@ const DashboardRecentTransactions = memo(function DashboardRecentTransactions({
       <div className="flex items-center justify-between mb-2.5">
         <p className="section-label">Latest transactions</p>
         <button
+          type="button"
           onClick={() => navigate('/transactions')}
           className="flex items-center gap-1 text-label font-medium text-brand hover:opacity-80 transition-opacity"
         >

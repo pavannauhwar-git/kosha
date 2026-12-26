@@ -268,6 +268,7 @@ export default function InviteLanding() {
                           Create Account to Join
                         </Button>
                         <button
+                          type="button"
                           onClick={() => {
                             const storageKey = isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY
                             savePendingInvite(storageKey, activeToken)
@@ -282,6 +283,7 @@ export default function InviteLanding() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => {
                       clearPendingInvite(isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY)
                       navigate(user ? '/' : '/login')

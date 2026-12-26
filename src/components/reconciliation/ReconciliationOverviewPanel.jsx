@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'framer-motion'
 import {
   ResponsiveContainer,
   FunnelChart,
@@ -58,6 +59,7 @@ export default function ReconciliationOverviewPanel({
   statementSummary,
   learnedAliasCount,
 }) {
+  const shouldReduceMotion = useReducedMotion()
   return (
     <div className="space-y-3.5">
       <div className="card p-4">
@@ -82,7 +84,7 @@ export default function ReconciliationOverviewPanel({
             <ResponsiveContainer width="100%" height={168} initialDimension={{ width: 320, height: 168 }}>
               <FunnelChart>
                 <RechartsTooltip content={<ReconciliationFunnelTooltip />} />
-                <Funnel dataKey="value" data={reconciliationFunnel} isAnimationActive>
+                <Funnel dataKey="value" data={reconciliationFunnel} isAnimationActive={!shouldReduceMotion}>
                   <LabelList
                     position="right"
                     fill={C.inkMuted}

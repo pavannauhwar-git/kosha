@@ -278,6 +278,7 @@ export function useSplitwiseLogic() {
 
 
   useEffect(() => {
+    if (groupsLoading) return
     if (!groups.length) {
       if (activeGroupId) {
         setActiveGroupId('')
@@ -296,7 +297,7 @@ export function useSplitwiseLogic() {
         setSavedBannerId(stored || 'goa')
       }
     }
-  }, [groups, activeGroupId])
+  }, [groups, groupsLoading, activeGroupId])
 
   const changeBanner = async (id) => {
     setSavedBannerId(id)
