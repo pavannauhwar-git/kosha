@@ -415,6 +415,7 @@ export default function Analytics() {
                     <WhatIfSimulatorCard
                       categories={scenarioCategories}
                       totalIncome={data?.totalIncome}
+                      totalRepayments={data?.totalRepayments}
                       totalExpense={data?.totalExpense}
                       totalInvestment={data?.totalInvestment}
                     />

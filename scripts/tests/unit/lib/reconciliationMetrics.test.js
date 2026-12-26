@@ -68,6 +68,15 @@ describe('reconciliationMetrics', () => {
     expect([cooldown.has('Swiggy'), cooldown.has('Uber')]).toEqual([true, true])
   })
 
+  it('starts merchant cooldown from the latest rejection when there are 3+ rejections (M15)', () => {
+    const rows = [
+      row({ status: 'reviewed', daysAgo: 90, statementLine: 'REJECTED:2026-01-01, Zomato, 100' }),
+      row({ status: 'reviewed', daysAgo: 60, statementLine: 'REJECTED:2026-02-01, Zomato, 120' }),
+      row({ status: 'reviewed', daysAgo: 2, statementLine: 'REJECTED:2026-04-01, Zomato, 150' }),
+    ]
+    expect(identifyMerchantsInCooldown(rows, 14).has('Zomato')).toBe(true)
+  })
+
   it('builds one trend point per day', () => {
     const rows = [
       row({ daysAgo: 0, statementLine: 'TodayGood, 100' }),
