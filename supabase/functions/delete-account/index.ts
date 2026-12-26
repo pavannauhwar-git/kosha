@@ -37,19 +37,21 @@ if (!allowedOrigins) {
   console.warn('[delete-account] ALLOWED_ORIGINS not set — falling back to wildcard CORS. Pin this in production.')
 }
 
-function resolveCorsOrigin(req: Request): string {
+function resolveCorsOrigin(req: Request): string | null {
   const origin = req.headers.get('origin') || ''
   if (!allowedOrigins) return '*'
   if (allowedOrigins.includes(origin)) return origin
-  return allowedOrigins[0]
+  return null
 }
 
-function corsHeaders(req: Request) {
-  return {
-    'Access-Control-Allow-Origin': resolveCorsOrigin(req),
+function corsHeaders(req: Request): Record<string, string> {
+  const allowOrigin = resolveCorsOrigin(req)
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Vary': 'Origin',
   }
+  if (allowOrigin) headers['Access-Control-Allow-Origin'] = allowOrigin
+  return headers
 }
 
 function json(req: Request, body: unknown, status = 200) {
@@ -65,8 +67,9 @@ function json(req: Request, body: unknown, status = 200) {
 // Removes every file under `prefix` in `bucket`. `search` narrows the listing
 // to names starting with it (used for avatars, which sit at the bucket root).
 async function removeFiles(admin: any, bucket: string, prefix: string, search?: string) {
+  let offset = 0
   for (let page = 0; page < MAX_PAGES; page++) {
-    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: LIST_PAGE, search })
+    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: LIST_PAGE, offset, search })
     if (error) throw error
     const entries = data || []
     if (entries.length === 0) return
@@ -80,9 +83,16 @@ async function removeFiles(admin: any, bucket: string, prefix: string, search?: 
     const paths = entries
       .filter((item: any) => item?.name && item.id)
       .map((item: any) => (prefix ? `${prefix}/${item.name}` : item.name))
-    if (paths.length === 0) return
-    const { error: removeError } = await admin.storage.from(bucket).remove(paths)
-    if (removeError) throw removeError
+
+    if (paths.length > 0) {
+      const { error: removeError } = await admin.storage.from(bucket).remove(paths)
+      if (removeError) throw removeError
+    }
+
+    if (entries.length < LIST_PAGE) return
+    // If only folders remained on this page, advance offset so we never re-read
+    // the same page indefinitely.
+    if (paths.length === 0) offset += entries.length
   }
   throw new Error(`too many files in ${bucket}`)
 }

@@ -36,21 +36,22 @@ if (!allowedOrigins) {
   console.warn('[bug-report-notify] ALLOWED_ORIGINS not set — falling back to wildcard CORS. Pin this in production.')
 }
 
-function resolveCorsOrigin(req: Request): string {
+function resolveCorsOrigin(req: Request): string | null {
   const origin = req.headers.get('origin') || ''
   if (!allowedOrigins) return '*'
   if (allowedOrigins.includes(origin)) return origin
-  // Unknown origin: don't echo it. Returning a non-matching origin makes
-  // the browser block the response.
-  return allowedOrigins[0]
+  // Unknown origin: omit Access-Control-Allow-Origin so browsers block the response.
+  return null
 }
 
-function corsHeaders(req: Request) {
-  return {
-    'Access-Control-Allow-Origin': resolveCorsOrigin(req),
+function corsHeaders(req: Request): Record<string, string> {
+  const allowOrigin = resolveCorsOrigin(req)
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Vary': 'Origin',
   }
+  if (allowOrigin) headers['Access-Control-Allow-Origin'] = allowOrigin
+  return headers
 }
 
 function json(req: Request, body: unknown, status = 200) {
@@ -175,6 +176,18 @@ Deno.serve(async (req: Request) => {
       return json(req, { ok: true, skipped: true, reason: 'no_webhook' })
     }
 
+    let parsedWebhookUrl: URL
+    try {
+      parsedWebhookUrl = new URL(webhookUrl)
+    } catch {
+      console.error('[bug-report-notify] BUG_REPORT_WEBHOOK_URL is not a valid URL')
+      return json(req, { ok: false, error: 'internal' }, 500)
+    }
+    if (parsedWebhookUrl.protocol !== 'https:') {
+      console.error('[bug-report-notify] BUG_REPORT_WEBHOOK_URL must use https')
+      return json(req, { ok: false, error: 'internal' }, 500)
+    }
+
     let screenshotUrl: string | null = null
     // Only sign files inside the reporter's own folder.
     if (typeof report?.screenshot_path === 'string' && report.screenshot_path.startsWith(`${user.id}/`)) {
@@ -191,9 +204,10 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const discordHosts = new Set(['discord.com', 'discordapp.com', 'ptb.discord.com', 'canary.discord.com'])
     const isDiscord =
-      webhookUrl.includes('discord.com/api/webhooks') ||
-      webhookUrl.includes('discordapp.com/api/webhooks')
+      discordHosts.has(parsedWebhookUrl.hostname.toLowerCase()) &&
+      parsedWebhookUrl.pathname.startsWith('/api/webhooks/')
     const clean = (value: unknown) => (isDiscord ? escapeDiscord(value) : escapeSlack(value))
 
     const textLines = [
@@ -217,7 +231,7 @@ Deno.serve(async (req: Request) => {
         reportId: report.id,
         severity: report.severity,
         priority: report.priority,
-        route: report.route,
+        route: escapeSlack(report.route || 'n/a'),
         screenshotUrl,
       }
 
@@ -261,7 +275,7 @@ Deno.serve(async (req: Request) => {
 
     let webhookRes: Response
     try {
-      webhookRes = await fetch(webhookUrl, {
+      webhookRes = await fetch(parsedWebhookUrl.toString(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
