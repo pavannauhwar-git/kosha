@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { UsersThree, Handshake, ArrowRight, CheckCircle, XCircle } from '@phosphor-icons/react'
@@ -26,7 +26,7 @@ export default function InviteLanding() {
   const params = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, reloadLinkedData } = useAuth()
 
   // Snapshot the invite token from the URL on first mount and then strip
   // it out of the address bar. Two reasons:
@@ -36,16 +36,35 @@ export default function InviteLanding() {
   //   2. Diagnostics hygiene — `window.location.pathname` is read by
   //      runtimeMonitor, Sentry breadcrumbs, and PWA cache keys; we don't
   //      want the secret embedded in any of those even briefly.
-  // We use a ref so re-renders never re-read the (now-empty) URL params.
-  const initialTokensRef = useRef({
+  // Use a lazy state initializer so re-renders never re-read the (now-empty)
+  // URL params or access a ref during render.
+  const [{ token, splitToken }] = useState(() => ({
     token: params.token || (!params.splitToken && location.pathname === '/join' ? readPendingInvite(PENDING_WALLET_INVITE_KEY) : undefined),
     splitToken: params.splitToken || (location.pathname === '/splitwise/join' ? readPendingInvite(PENDING_SPLIT_INVITE_KEY) : undefined),
-  })
-  const { token, splitToken } = initialTokensRef.current
+  }))
 
-  const [status, setStatus] = useState('loading') // loading, preview, error, success
-  const [details, setDetails] = useState(null)
-  const [error, setError] = useState('')
+  const isSplitwise = !!splitToken
+  const activeToken = splitToken || token
+  const cleanPath = isSplitwise ? '/splitwise/join' : '/join'
+
+  const [status, setStatus] = useState(() => {
+    if (!activeToken) return 'error'
+    return isSplitwise ? 'loading' : 'preview'
+  }) // loading, preview, error, success
+  const [details, setDetails] = useState(() => {
+    if (!activeToken || isSplitwise) return null
+    // Wallet linked invite
+    // Since we don't have a preview RPC for wallet invites yet,
+    // we'll just show a generic "Linked Wallet" invitation
+    return {
+      type: 'wallet',
+      title: 'Linked Wallet',
+      subtitle: 'Live Financial Sync',
+      icon: <Handshake size={32} weight="duotone" className="text-brand" />,
+      data: { token: activeToken },
+    }
+  })
+  const [error, setError] = useState(() => (activeToken ? '' : 'No invite token found.'))
   const [busy, setBusy] = useState(false)
   const navTimerRef = useRef(null)
 
@@ -53,94 +72,84 @@ export default function InviteLanding() {
     return () => { if (navTimerRef.current) clearTimeout(navTimerRef.current) }
   }, [])
 
-  const isSplitwise = !!splitToken
-  const activeToken = splitToken || token
-
   // One-shot URL cleanup. We deliberately do NOT add `activeToken` as a
   // dependency — we only want this to fire the first time the component
   // mounts with a token present, never again.
   useEffect(() => {
-    if (typeof window === 'undefined' || !activeToken) return
-    const cleanPath = isSplitwise ? '/splitwise/join' : '/join'
+    if (!activeToken) return
     try {
       // Persist the token before clearing the URL so the
       // login/signup flow can still recover it after redirect (Login.jsx
       // and Onboarding.jsx both read these keys).
       const storageKey = isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY
       savePendingInvite(storageKey, activeToken)
-      window.history.replaceState(window.history.state, '', cleanPath)
     } catch {
-      // sessionStorage / replaceState can throw in private mode or sandboxed
-      // iframes — fall through. The user just loses the URL-cleanup nicety;
-      // the invite flow continues via the in-memory ref.
+      // sessionStorage / localStorage can throw in private mode or sandboxed
+      // iframes — fall through; the invite flow continues via React state.
+    }
+    if (location.pathname !== cleanPath) {
+      navigate(cleanPath, { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const fetchPreview = useCallback(async () => {
-    if (!activeToken) {
-      setStatus('error')
-      setError('No invite token found.')
-      return
-    }
+  useEffect(() => {
+    if (authLoading || !activeToken || !isSplitwise) return undefined
+    let cancelled = false
 
-    setStatus('loading')
-    try {
-      if (isSplitwise) {
+    async function loadPreview() {
+      try {
         const preview = await previewSplitGroupInviteMutation(activeToken)
+        if (cancelled) return
         setDetails({
           type: 'splitwise',
           title: preview.group_name || 'Shared Trip',
           subtitle: 'Group Transfer Sync',
           icon: <UsersThree size={32} weight="duotone" className="text-brand" />,
-          data: preview
+          data: preview,
         })
-      } else {
-        // Wallet linked invite
-        // Since we don't have a preview RPC for wallet invites yet, 
-        // we'll just show a generic "Linked Wallet" invitation
-        setDetails({
-          type: 'wallet',
-          title: 'Linked Wallet',
-          subtitle: 'Live Financial Sync',
-          icon: <Handshake size={32} weight="duotone" className="text-brand" />,
-          data: { token: activeToken }
-        })
-      }
-      setStatus('preview')
-    } catch (e) {
-      console.error('Invite preview failed', e)
-      setStatus('error')
-      const msg = e.message || ''
-      if (msg.includes('idx_split_group_members_group_name_unique')) {
-        setError('You are already a member of this group.')
-      } else {
-        setError(msg || 'This invite link is invalid or has expired.')
+        setStatus('preview')
+      } catch (e) {
+        if (cancelled) return
+        console.error('Invite preview failed', e)
+        setStatus('error')
+        const msg = e.message || ''
+        if (msg.includes('idx_split_group_members_group_name_unique')) {
+          setError('You are already a member of this group.')
+        } else {
+          setError(msg || 'This invite link is invalid or has expired.')
+        }
       }
     }
-  }, [activeToken, isSplitwise])
 
-  useEffect(() => {
-    if (authLoading) return
-    void fetchPreview()
-  }, [authLoading, fetchPreview])
+    void loadPreview()
+    return () => { cancelled = true }
+  }, [authLoading, activeToken, isSplitwise])
+
+  const displayStatus = authLoading ? 'loading' : status
 
   async function handleAccept() {
     if (!user) {
       // Save token and go to login
       const storageKey = isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY
       savePendingInvite(storageKey, activeToken)
-      navigate('/login', { state: { from: location.pathname } })
+      navigate('/login', { state: { from: cleanPath } })
       return
     }
 
     setBusy(true)
     try {
       if (isSplitwise) {
-        await consumeSplitGroupInviteMutation(activeToken)
+        const group = await consumeSplitGroupInviteMutation(activeToken)
         clearPendingInvite(PENDING_SPLIT_INVITE_KEY)
         setStatus('success')
-        navTimerRef.current = setTimeout(() => { navigate('/splitwise', { replace: true }) }, 1500)
+        const openGroupId = group?.id || group?.group_id || null
+        navTimerRef.current = setTimeout(() => {
+          navigate('/splitwise', {
+            replace: true,
+            ...(openGroupId ? { state: { openGroupId } } : {}),
+          })
+        }, 1500)
       } else {
         const result = await consumeInviteToken({
           supabaseClient: supabase,
@@ -149,6 +158,11 @@ export default function InviteLanding() {
         })
         if (!result.consumed) throw new Error(walletInviteReasonMessage(result.reason))
         clearPendingInvite(PENDING_WALLET_INVITE_KEY)
+        try {
+          await reloadLinkedData?.()
+        } catch (reloadErr) {
+          console.warn('[Kosha] Wallet invite accepted, but linked wallet reload failed:', reloadErr)
+        }
         setStatus('success')
         navTimerRef.current = setTimeout(() => { navigate('/', { replace: true }) }, 1500)
       }
@@ -170,7 +184,7 @@ export default function InviteLanding() {
     <div className="min-h-dvh bg-kosha-bg px-4 flex flex-col items-center justify-center overscroll-none" style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}>
       <div className="w-full max-w-[400px] py-12">
         <AnimatePresence mode="wait">
-          {status === 'loading' && (
+          {displayStatus === 'loading' && (
             <motion.div
               key="loader"
               initial={{ opacity: 0 }}
@@ -183,7 +197,7 @@ export default function InviteLanding() {
             </motion.div>
           )}
 
-          {status === 'preview' && details && (
+          {displayStatus === 'preview' && details && (
             <motion.div
               key="preview"
               variants={stagger}
@@ -248,7 +262,7 @@ export default function InviteLanding() {
                           onClick={() => {
                             const storageKey = isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY
                             savePendingInvite(storageKey, activeToken)
-                            navigate('/login?mode=signup', { state: { from: location.pathname } })
+                            navigate('/login?mode=signup', { state: { from: cleanPath } })
                           }}
                         >
                           Create Account to Join
@@ -257,7 +271,7 @@ export default function InviteLanding() {
                           onClick={() => {
                             const storageKey = isSplitwise ? PENDING_SPLIT_INVITE_KEY : PENDING_WALLET_INVITE_KEY
                             savePendingInvite(storageKey, activeToken)
-                            navigate('/login', { state: { from: location.pathname } })
+                            navigate('/login', { state: { from: cleanPath } })
                           }}
                           className="text-label font-semibold text-accent-text py-2"
                         >
@@ -281,7 +295,7 @@ export default function InviteLanding() {
             </motion.div>
           )}
 
-          {status === 'error' && (
+          {displayStatus === 'error' && (
             <motion.div
               key="error"
               initial={{ opacity: 0, scale: 0.95 }}
@@ -309,7 +323,7 @@ export default function InviteLanding() {
             </motion.div>
           )}
 
-          {status === 'success' && (
+          {displayStatus === 'success' && (
             <motion.div
               key="success"
               initial={{ opacity: 0, scale: 0.95 }}
