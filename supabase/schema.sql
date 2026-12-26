@@ -79,9 +79,28 @@ CREATE OR REPLACE FUNCTION public.check_user_category_limit() RETURNS trigger
     SET search_path TO ''
     AS $$
 begin
+  if tg_op = 'UPDATE' then
+    if NEW.archived = true then
+      return NEW;
+    end if;
+    if OLD.archived = false and NEW.user_id = OLD.user_id then
+      return NEW;
+    end if;
+  end if;
+
+  if NEW.archived = true then
+    return NEW;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('kosha.user_categories:' || NEW.user_id::text, 0)
+  );
+
   if (
     select count(*) from public.user_categories
-    where user_id = NEW.user_id and archived = false
+    where user_id = NEW.user_id
+      and archived = false
+      and (tg_op = 'INSERT' or id is distinct from NEW.id)
   ) >= 15 then
     raise exception 'Maximum 15 custom categories allowed per user';
   end if;
@@ -575,7 +594,7 @@ begin
     raise exception using errcode = '22023', message = 'p_id is required';
   end if;
 
-  select user_id into v_owner from public.loans where id = p_id;
+  select user_id into v_owner from public.loans where id = p_id for update;
   if v_owner is null then return false; end if;
   if v_owner <> v_uid then
     raise exception using errcode = '42501', message = 'forbidden';
@@ -938,13 +957,60 @@ begin
     select c.id
     from (
       values
-        ('food','food'),('transport','transport'),('shopping','shopping'),
-        ('entertainment','entertainment'),('health','health'),('utilities','utilities'),
-        ('travel','travel'),('education','education'),('personal','personal'),
-        ('home','home'),('insurance','insurance'),('taxes','taxes'),
-        ('gifts','gifts'),('investments','investments'),('salary','salary'),
-        ('freelance','freelance'),('business','business'),('rental','rental'),
-        ('dividends','dividends'),('loans','loans'),('bills','bills'),('other','other')
+        ('food','Food & Dining'),
+        ('groceries','Groceries'),
+        ('vehicle','Vehicle'),
+        ('fuel','Fuel'),
+        ('travel','Travel'),
+        ('electronics','Electronics'),
+        ('medical','Medical'),
+        ('utilities','Utilities'),
+        ('personal','Personal'),
+        ('cigarette','Cigarettes & Tobacco'),
+        ('entertainment','Entertainment'),
+        ('education','Education'),
+        ('shopping','Shopping'),
+        ('dining_out','Dining Out'),
+        ('insurance','Insurance'),
+        ('credit_card','Credit Card'),
+        ('rent','Rent'),
+        ('subscription','Subscriptions'),
+        ('transfer','Transfer'),
+        ('gift','Gift'),
+        ('charity','Charity'),
+        ('taxes','Taxes'),
+        ('bills','Bills'),
+        ('salon','Salon & Grooming'),
+        ('gym','Gym & Fitness'),
+        ('pets','Pets'),
+        ('baby','Baby & Kids'),
+        ('home','Home Maintenance'),
+        ('internet','Internet & WiFi'),
+        ('laundry','Laundry'),
+        ('parking','Parking & Tolls'),
+        ('emi','EMI'),
+        ('clothing','Clothing'),
+        ('household','Household Supplies'),
+        ('mobile_recharge','Mobile Recharge'),
+        ('public_transport','Public Transport'),
+        ('office_expense','Office Expense'),
+        ('fees_penalties','Fees & Penalties'),
+        ('legal','Legal'),
+        ('events','Events & Occasions'),
+        ('party_expense','Party & Celebration'),
+        ('other','Other'),
+        ('salary','Salary'),
+        ('rent_income','Rent'),
+        ('dividend','Dividend'),
+        ('share_market','Share Market'),
+        ('business_profit','Business Profit'),
+        ('interest','Interest'),
+        ('freelance','Freelance'),
+        ('bonus','Bonus'),
+        ('refund','Refund'),
+        ('side_hustle','Side Hustle'),
+        ('cashback','Cashback'),
+        ('loans','Loans')
     ) as c(id, label)
     where v_needle is not null
       and lower(c.label) like '%' || v_needle || '%'
@@ -1155,6 +1221,16 @@ begin
   if tg_op = 'UPDATE' and new.group_id is distinct from old.group_id then
     raise exception using errcode = '42501',
       message = 'Cannot move a member to another group.';
+  end if;
+
+  if tg_op = 'UPDATE' and (new.user_id is distinct from old.user_id or new.is_self is distinct from old.is_self) then
+    raise exception using errcode = '42501',
+      message = 'Cannot change a member''s identity columns directly.';
+  end if;
+
+  if tg_op = 'INSERT' and (new.user_id is distinct from auth.uid() or coalesce(new.is_self, false)) then
+    raise exception using errcode = '42501',
+      message = 'Invalid member identity values.';
   end if;
 
   if exists (select 1 from public.split_groups where id = new.group_id and is_archived) then
@@ -1497,7 +1573,7 @@ declare
   v_next_due date;
   v_txn_mode text;
   v_amount numeric;
-  v_paid_on date := least(greatest(coalesce(p_paid_on, current_date), current_date - 366), current_date + 1);
+  v_paid_on date := coalesce(p_paid_on, current_date);
   v_anchor date;
   v_step int;
   v_k int;
@@ -1505,6 +1581,12 @@ begin
   perform pg_catalog.set_config('kosha.trusted_write', 'true', true);
   if auth.uid() is null or auth.uid() is distinct from p_user_id then
     raise exception using errcode = '28000', message = 'Authentication required';
+  end if;
+
+  if p_transaction_id is null
+     and p_paid_on is not null
+     and (p_paid_on < current_date - 366 or p_paid_on > current_date + 1) then
+    raise exception 'Payment date is out of allowed range';
   end if;
 
   select * into v_liability from public.liabilities
@@ -1577,9 +1659,19 @@ begin
           + (extract(month from v_liability.due_date) - extract(month from v_anchor)))::int + v_step;
     v_next_due := (v_anchor + make_interval(months => v_k))::date;
 
-    insert into public.liabilities (description, amount, due_date, is_recurring, recurrence, paid, payment_mode, user_id, recurrence_anchor)
-    values (v_liability.description, v_liability.amount, v_next_due, true, v_liability.recurrence, false,
-            v_liability.payment_mode, p_user_id, v_anchor);
+    if not exists (
+      select 1 from public.liabilities
+      where user_id = p_user_id
+        and is_recurring = true
+        and recurrence = v_liability.recurrence
+        and coalesce(recurrence_anchor, due_date) = v_anchor
+        and due_date = v_next_due
+        and description = v_liability.description
+    ) then
+      insert into public.liabilities (description, amount, due_date, is_recurring, recurrence, paid, payment_mode, user_id, recurrence_anchor)
+      values (v_liability.description, v_liability.amount, v_next_due, true, v_liability.recurrence, false,
+              v_liability.payment_mode, p_user_id, v_anchor);
+    end if;
   end if;
 
   return json_build_object('transaction_id', v_txn_id, 'liability_id', p_liability_id, 'next_due_date', v_next_due);
@@ -1684,11 +1776,15 @@ declare
   v_new_settled numeric;
   v_fully_settled boolean;
   v_txn_type text;
-  v_paid_on date := least(greatest(coalesce(p_paid_on, current_date), current_date - 366), current_date + 1);
+  v_paid_on date := coalesce(p_paid_on, current_date);
 begin
   perform pg_catalog.set_config('kosha.trusted_write', 'true', true);
   if auth.uid() is null or auth.uid() is distinct from p_user_id then
     raise exception using errcode = '28000', message = 'Authentication required';
+  end if;
+
+  if p_paid_on is not null and (p_paid_on < current_date - 366 or p_paid_on > current_date + 1) then
+    raise exception 'Payment date is out of allowed range';
   end if;
 
   p_amount := round(p_amount, 2);
@@ -1827,22 +1923,30 @@ CREATE OR REPLACE FUNCTION public.split_archive_member(p_member_id uuid) RETURNS
     AS $$
 declare
   v_uid uuid := auth.uid();
+  v_group_id uuid;
   v_member public.split_group_members%rowtype;
   v_balance numeric;
 begin
   if v_uid is null then raise exception using errcode = '28000', message = 'unauthenticated'; end if;
 
-  select * into v_member from public.split_group_members where id = p_member_id for update;
-  if not found then raise exception 'Member not found'; end if;
+  -- Lock group (advisory lock + FOR UPDATE) before the member row to match
+  -- split_leave_group's lock order and avoid AB-BA deadlocks.
+  select group_id into v_group_id from public.split_group_members where id = p_member_id;
+  if v_group_id is null then raise exception 'Member not found'; end if;
 
-  perform 1 from public.split_groups where id = v_member.group_id for update;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('kosha.split_admins:' || v_group_id::text, 0));
+  perform 1 from public.split_groups where id = v_group_id for update;
 
-  if not public.is_split_group_owner(v_member.group_id, v_uid) then
+  if not public.is_split_group_owner(v_group_id, v_uid) then
     raise exception using errcode = '42501', message = 'Only a group admin can remove members.';
   end if;
-  if exists (select 1 from public.split_groups where id = v_member.group_id and is_archived) then
+  if exists (select 1 from public.split_groups where id = v_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
+
+  select * into v_member from public.split_group_members
+  where id = p_member_id and group_id = v_group_id for update;
+  if not found then raise exception 'Member not found'; end if;
   if v_member.archived_at is not null then return v_member; end if;
   if v_member.linked_user_id = v_uid then
     raise exception 'Use "Leave group" to remove yourself.';
@@ -1933,6 +2037,12 @@ declare
   v_uid uuid := auth.uid();
   v_invite split_group_invites%rowtype;
   v_group split_groups%rowtype;
+  v_invite_role text;
+  v_existing_role text;
+  v_effective_role text;
+  v_invite_rank int;
+  v_existing_rank int;
+  v_has_active_member boolean := false;
   v_account_name text;
   v_existing_member_id uuid;
   v_member_name text;
@@ -1971,6 +2081,36 @@ begin
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
 
+  v_invite_role := coalesce(v_invite.role, 'member');
+  v_invite_rank := case v_invite_role when 'admin' then 3 when 'member' then 2 else 1 end;
+
+  select a.role into v_existing_role
+  from split_group_access a
+  where a.group_id = v_invite.group_id
+    and a.user_id = v_uid
+  for update;
+
+  v_existing_rank := case v_existing_role when 'admin' then 3 when 'member' then 2 when 'viewer' then 1 else 0 end;
+  v_effective_role := case when v_invite_rank > v_existing_rank then v_invite_role else v_existing_role end;
+
+  if v_effective_role <> 'viewer' then
+    select exists (
+      select 1 from split_group_members m
+      where m.group_id = v_invite.group_id
+        and m.linked_user_id = v_uid
+        and m.archived_at is null
+        and m.left_at is null
+    ) into v_has_active_member;
+  end if;
+
+  -- If the caller already has an equal or higher role (and an active member row
+  -- when not a viewer), return the group without consuming the invite.
+  if v_existing_role is not null
+     and v_existing_rank >= v_invite_rank
+     and (v_effective_role = 'viewer' or v_has_active_member) then
+    return v_group;
+  end if;
+
   insert into split_group_access (
     group_id,
     user_id,
@@ -1978,87 +2118,93 @@ begin
   ) values (
     v_invite.group_id,
     v_uid,
-    coalesce(v_invite.role, 'member')
+    v_invite_role
   )
   on conflict (group_id, user_id) do update
     set role = case
-      when excluded.role = 'admin' then 'admin'
+      when (case excluded.role when 'admin' then 3 when 'member' then 2 else 1 end)
+         > (case split_group_access.role when 'admin' then 3 when 'member' then 2 else 1 end)
+        then excluded.role
       else split_group_access.role
-    end;
+    end
+  returning role into v_effective_role;
 
-  select nullif(btrim(p.display_name), '') into v_account_name
-  from profiles p
-  where p.id = v_uid;
+  -- Viewers are read-only observers and do not get a split_group_members row.
+  if v_effective_role <> 'viewer' then
+    select nullif(btrim(p.display_name), '') into v_account_name
+    from profiles p
+    where p.id = v_uid;
 
-  if v_account_name is null then
-    select nullif(
-      btrim(
-        coalesce(
-          u.raw_user_meta_data ->> 'full_name',
-          split_part(u.email, '@', 1)
-        )
-      ),
-      ''
-    )
-    into v_account_name
-    from auth.users u
-    where u.id = v_uid;
-  end if;
+    if v_account_name is null then
+      select nullif(
+        btrim(
+          coalesce(
+            u.raw_user_meta_data ->> 'full_name',
+            split_part(u.email, '@', 1)
+          )
+        ),
+        ''
+      )
+      into v_account_name
+      from auth.users u
+      where u.id = v_uid;
+    end if;
 
-  v_account_name := coalesce(v_account_name, 'Member');
+    v_account_name := coalesce(v_account_name, 'Member');
 
-  -- A removed member keeps their account link; joining again reopens that row.
-  select m.id into v_existing_member_id
-  from split_group_members m
-  where m.group_id = v_invite.group_id
-    and m.linked_user_id = v_uid
-  for update;
-
-  if v_existing_member_id is null then
-    -- Your own row from when you left, else a guest no account was ever linked to.
+    -- A removed member keeps their account link; joining again reopens that row.
     select m.id into v_existing_member_id
     from split_group_members m
     where m.group_id = v_invite.group_id
-      and m.linked_user_id is null
-      and m.archived_at is null
-      and (
-        (m.left_at is not null and m.user_id = v_uid)
-        or (m.left_at is null and lower(m.display_name) = lower(v_account_name))
-      )
-    order by (m.left_at is not null) desc, m.created_at
-    limit 1
+      and m.linked_user_id = v_uid
     for update;
-  end if;
 
-  -- Names are unique among current members; add a number if yours is taken.
-  v_member_name := v_account_name;
-  v_suffix := 1;
-  while exists (
-    select 1 from split_group_members o
-    where o.group_id = v_invite.group_id
-      and o.archived_at is null
-      and o.left_at is null
-      and o.id is distinct from v_existing_member_id
-      and lower(o.display_name) = lower(v_member_name)
-  ) loop
-    v_suffix := v_suffix + 1;
-    if v_suffix > 20 then
-      raise exception 'Could not add you to this group: too many members named %', v_account_name;
+    if v_existing_member_id is null then
+      -- Your own row from when you left, else a guest no account was ever linked to.
+      select m.id into v_existing_member_id
+      from split_group_members m
+      where m.group_id = v_invite.group_id
+        and m.linked_user_id is null
+        and m.archived_at is null
+        and (
+          (m.left_at is not null and m.user_id = v_uid)
+          or (m.left_at is null and lower(m.display_name) = lower(v_account_name))
+        )
+      order by (m.left_at is not null) desc, m.created_at
+      limit 1
+      for update;
     end if;
-    v_member_name := v_account_name || ' (' || v_suffix || ')';
-  end loop;
 
-  if v_existing_member_id is not null then
-    update split_group_members
-    set display_name = v_member_name,
-        user_id = v_uid,
-        linked_user_id = v_uid,
-        archived_at = null,
-        left_at = null
-    where id = v_existing_member_id;
-  else
-    insert into split_group_members (group_id, display_name, is_self, linked_user_id, user_id)
-    values (v_invite.group_id, v_member_name, false, v_uid, v_uid);
+    -- Names are unique among current members; add a number if yours is taken.
+    v_member_name := v_account_name;
+    v_suffix := 1;
+    while exists (
+      select 1 from split_group_members o
+      where o.group_id = v_invite.group_id
+        and o.archived_at is null
+        and o.left_at is null
+        and o.id is distinct from v_existing_member_id
+        and lower(o.display_name) = lower(v_member_name)
+    ) loop
+      v_suffix := v_suffix + 1;
+      if v_suffix > 20 then
+        raise exception 'Could not add you to this group: too many members named %', v_account_name;
+      end if;
+      v_member_name := v_account_name || ' (' || v_suffix || ')';
+    end loop;
+
+    if v_existing_member_id is not null then
+      update split_group_members
+      set display_name = v_member_name,
+          user_id = v_uid,
+          linked_user_id = v_uid,
+          archived_at = null,
+          left_at = null
+      where id = v_existing_member_id;
+    else
+      insert into split_group_members (group_id, display_name, is_self, linked_user_id, user_id)
+      values (v_invite.group_id, v_member_name, false, v_uid, v_uid);
+    end if;
   end if;
 
   update split_group_invites
@@ -2162,6 +2308,7 @@ begin
     raise exception 'Authentication required';
   end if;
 
+  perform 1 from public.split_groups where id = p_group_id for share;
   if exists (select 1 from public.split_groups where id = p_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
@@ -2481,6 +2628,7 @@ begin
     raise exception 'Split group not found';
   end if;
 
+  perform 1 from public.split_groups where id = p_group_id for share;
   if exists (select 1 from public.split_groups where id = p_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
@@ -2557,6 +2705,7 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('kosha.split_admins:' || p_group_id::text, 0));
+  perform 1 from public.split_groups where id = p_group_id for update;
 
   select exists (
     select 1
@@ -2566,6 +2715,10 @@ begin
 
   if not v_has_access then
     raise exception 'You do not have access to this group';
+  end if;
+
+  if exists (select 1 from public.split_groups where id = p_group_id and is_archived) then
+    raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
 
   select count(*)::integer into v_owner_count
@@ -2773,6 +2926,7 @@ begin
     raise exception 'Split group not found';
   end if;
 
+  perform 1 from public.split_groups where id = p_group_id for share;
   if exists (select 1 from public.split_groups where id = p_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
@@ -3056,6 +3210,7 @@ begin
     raise exception 'Split group not found';
   end if;
 
+  perform 1 from public.split_groups where id = p_group_id for update;
   if exists (select 1 from public.split_groups where id = p_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
@@ -3149,6 +3304,7 @@ begin
   if not public.is_split_group_member_or_above(v_group_id, v_uid) then
     raise exception using errcode = '42501', message = 'forbidden';
   end if;
+  perform 1 from public.split_groups where id = v_group_id for share;
   if exists (select 1 from public.split_groups where id = v_group_id and is_archived) then
     raise exception using errcode = '42501', message = 'This group is archived (read-only).';
   end if;
@@ -4455,15 +4611,11 @@ CREATE INDEX IF NOT EXISTS idx_financial_events_user_created ON public.financial
 
 CREATE INDEX IF NOT EXISTS idx_invite_created_by ON public.invites USING btree (created_by);
 
-CREATE INDEX IF NOT EXISTS idx_invite_token ON public.invites USING btree (token);
-
 CREATE INDEX IF NOT EXISTS idx_invite_used_by ON public.invites USING btree (used_by);
 
 CREATE INDEX IF NOT EXISTS idx_invites_token_active ON public.invites USING btree (token) WHERE (used_by IS NULL);
 
 CREATE INDEX IF NOT EXISTS idx_liab_due ON public.liabilities USING btree (due_date);
-
-CREATE INDEX IF NOT EXISTS idx_liab_linked_txn ON public.liabilities USING btree (linked_transaction_id) WHERE (linked_transaction_id IS NOT NULL);
 
 CREATE INDEX IF NOT EXISTS idx_liab_paid ON public.liabilities USING btree (paid);
 
@@ -4484,8 +4636,6 @@ CREATE INDEX IF NOT EXISTS idx_loans_user ON public.loans USING btree (user_id);
 CREATE INDEX IF NOT EXISTS idx_recon_reviews_transaction_id ON public.reconciliation_reviews USING btree (transaction_id);
 
 CREATE INDEX IF NOT EXISTS idx_reconciliation_reviews_user ON public.reconciliation_reviews USING btree (user_id);
-
-CREATE INDEX IF NOT EXISTS idx_reconciliation_reviews_user_txn ON public.reconciliation_reviews USING btree (user_id, transaction_id);
 
 CREATE INDEX IF NOT EXISTS idx_split_expense_splits_expense ON public.split_expense_splits USING btree (expense_id);
 
@@ -4514,8 +4664,6 @@ CREATE INDEX IF NOT EXISTS idx_split_group_invites_consumed_by ON public.split_g
 CREATE INDEX IF NOT EXISTS idx_split_group_invites_created_by ON public.split_group_invites USING btree (created_by);
 
 CREATE INDEX IF NOT EXISTS idx_split_group_invites_group ON public.split_group_invites USING btree (group_id);
-
-CREATE INDEX IF NOT EXISTS idx_split_group_invites_token ON public.split_group_invites USING btree (token);
 
 CREATE INDEX IF NOT EXISTS idx_split_group_members_group ON public.split_group_members USING btree (group_id);
 
@@ -4597,7 +4745,7 @@ CREATE OR REPLACE TRIGGER check_bug_report_tampering BEFORE UPDATE ON public.bug
 
 CREATE OR REPLACE TRIGGER check_reconciliation_review_ownership BEFORE INSERT OR UPDATE ON public.reconciliation_reviews FOR EACH ROW EXECUTE FUNCTION public.enforce_reconciliation_review_ownership();
 
-CREATE OR REPLACE TRIGGER enforce_user_category_limit BEFORE INSERT ON public.user_categories FOR EACH ROW EXECUTE FUNCTION public.check_user_category_limit();
+CREATE OR REPLACE TRIGGER enforce_user_category_limit BEFORE INSERT OR UPDATE OF archived, user_id ON public.user_categories FOR EACH ROW EXECUTE FUNCTION public.check_user_category_limit();
 
 CREATE OR REPLACE TRIGGER prevent_immutable_liabilities BEFORE UPDATE ON public.liabilities FOR EACH ROW EXECUTE FUNCTION public.prevent_immutable_update();
 
@@ -5242,7 +5390,19 @@ DROP POLICY IF EXISTS "financial_events: insert blocked" ON public.financial_eve
 CREATE POLICY "financial_events: insert blocked" ON public.financial_events FOR INSERT TO authenticated WITH CHECK (false);
 
 DROP POLICY IF EXISTS "financial_events: select own" ON public.financial_events;
-CREATE POLICY "financial_events: select own" ON public.financial_events FOR SELECT TO authenticated USING (public.is_linked(user_id));
+CREATE POLICY "financial_events: select own" ON public.financial_events FOR SELECT TO authenticated USING (
+  user_id = (select auth.uid())
+  OR (
+    public.is_linked(user_id)
+    AND entity_type NOT IN (
+      'split_group',
+      'split_group_member',
+      'split_expense',
+      'split_settlement',
+      'split_group_invite'
+    )
+  )
+);
 
 DROP POLICY IF EXISTS "financial_events: update none" ON public.financial_events;
 CREATE POLICY "financial_events: update none" ON public.financial_events FOR UPDATE USING (false) WITH CHECK (false);
@@ -5932,16 +6092,16 @@ GRANT ALL ON TABLE public.user_categories TO service_role;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO postgres;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO service_role;
 
 -- ═════════════════════════════════════════════════════════════════════════════
@@ -6085,55 +6245,5 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'group-banners',
-  'group-banners',
-  false,
-  5242880,
-  array['image/jpeg', 'image/png', 'image/webp']
-)
-on conflict (id) do update set public = false;
-
-drop policy if exists "group_banners: upload" on storage.objects;
-create policy "group_banners: upload" on storage.objects
-for insert to authenticated
-with check (
-  bucket_id = 'group-banners'
-  and length(name) >= 37
-  and substring(name from 1 for 36) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.is_split_group_owner((substring(name from 1 for 36))::uuid)
-);
-
-drop policy if exists "group_banners: update" on storage.objects;
-create policy "group_banners: update" on storage.objects
-for update to authenticated
-using (
-  bucket_id = 'group-banners'
-  and length(name) >= 37
-  and substring(name from 1 for 36) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.is_split_group_owner((substring(name from 1 for 36))::uuid)
-);
-
-drop policy if exists "group_banners: delete" on storage.objects;
-create policy "group_banners: delete" on storage.objects
-for delete to authenticated
-using (
-  bucket_id = 'group-banners'
-  and length(name) >= 37
-  and substring(name from 1 for 36) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.is_split_group_owner((substring(name from 1 for 36))::uuid)
-);
-
-drop policy if exists "group_banners: read" on storage.objects;
-create policy "group_banners: read" on storage.objects
-for select to authenticated
-using (
-  bucket_id = 'group-banners'
-  and length(name) >= 37
-  and substring(name from 1 for 36) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and public.has_split_group_access((substring(name from 1 for 36))::uuid)
-);
 
 COMMIT;
