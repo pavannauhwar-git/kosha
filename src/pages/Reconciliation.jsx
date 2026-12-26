@@ -4,7 +4,9 @@ import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { Warning, ArrowRight, ClockCounterClockwise, House, LinkSimple, ArrowCounterClockwise, Check } from '@phosphor-icons/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppMutation } from '../hooks/useAppMutation'
+import { useAuth } from '../context/AuthContext'
 import { useActiveWallet } from '../lib/walletStore'
+import PartnerViewBanner from '../components/common/PartnerViewBanner'
 import PageBackHeaderPage from '../components/layout/PageBackHeaderPage'
 import SkeletonLayout from '../components/common/SkeletonLayout'
 import EmptyState from '../components/common/EmptyState'
@@ -66,7 +68,9 @@ const NO_ROWS = []
 
 export default function Reconciliation() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const targetUserId = useActiveWallet()
+  const isViewingPartner = !!targetUserId && !!user?.id && targetUserId !== user.id
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState('all')
   const [reviewStateFilter, setReviewStateFilter] = useState('queue')
@@ -512,18 +516,19 @@ export default function Reconciliation() {
   }, [markReviewedLocal, refetchReviews, saveLinked, saveReviewed])
 
   const markReviewed = useCallback(async (id) => {
+    if (isViewingPartner) return
     try {
       await persistReview(id, 'reviewed')
       pushToast('Marked as reviewed.')
     } catch (error) {
       pushToast(toToastMessage(error, 'Could not save reviewed state.'))
     }
-  }, [persistReview, pushToast])
+  }, [isViewingPartner, persistReview, pushToast])
 
   // One statement action at a time: a double tap would otherwise send the
   // mutation twice before the button re-renders as disabled.
   const runStatementAction = useCallback(async (action) => {
-    if (statementActionRef.current) return
+    if (isViewingPartner || statementActionRef.current) return
     statementActionRef.current = true
     setStatementActionBusy(true)
     try {
@@ -532,7 +537,7 @@ export default function Reconciliation() {
       statementActionRef.current = false
       setStatementActionBusy(false)
     }
-  }, [])
+  }, [isViewingPartner])
 
   const markLinked = useCallback((id, statementLine) => runStatementAction(async () => {
     try {
@@ -561,7 +566,7 @@ export default function Reconciliation() {
   }), [refetchReviews, reportFalsePositiveMutation, pushToast, runStatementAction])
 
   const setCategory = useCallback(async (id, category) => {
-    if (!id || !category || savingId || reviewsLoading) return
+    if (isViewingPartner || !id || !category || savingId || reviewsLoading) return
     setSavingId(id)
     try {
       await saveTransaction.mutateAsync({ id, payload: { category } })
@@ -572,10 +577,10 @@ export default function Reconciliation() {
     } finally {
       setSavingId(null)
     }
-  }, [savingId, reviewsLoading, persistReview, saveTransaction, pushToast])
+  }, [isViewingPartner, savingId, reviewsLoading, persistReview, saveTransaction, pushToast])
 
   const resetLearnedAliases = useCallback(async () => {
-    if (resettingAliases || reviewTableUnavailable) return
+    if (isViewingPartner || resettingAliases || reviewTableUnavailable) return
     if (!confirmingReset) {
       setConfirmingReset(true)
       pushToast(`This forgets ${learnedAliasCount} learned match${learnedAliasCount === 1 ? '' : 'es'}. Tap Confirm to reset.`)
@@ -601,7 +606,7 @@ export default function Reconciliation() {
     } finally {
       setResettingAliases(false)
     }
-  }, [resettingAliases, reviewTableUnavailable, confirmingReset, learnedAliasCount, refetchReviews, resetLearnedAliasesMutation, pushToast])
+  }, [isViewingPartner, resettingAliases, reviewTableUnavailable, confirmingReset, learnedAliasCount, refetchReviews, resetLearnedAliasesMutation, pushToast])
 
   const TABS = [
     { id: 'queue', label: 'Queue', count: reviewProgress.queue },
@@ -626,6 +631,7 @@ export default function Reconciliation() {
       contentClassName="page page--no-nav min-h-0"
     >
       <div className="page-stack">
+      <PartnerViewBanner />
 
       {/* ── Summary strip ──────────────────────────────────── */}
       <div className="fade-up fade-up-1 card p-0 overflow-hidden">
@@ -874,7 +880,7 @@ export default function Reconciliation() {
                           <span className="text-[11px] font-medium px-2 py-0.5 rounded-pill border bg-expense-bg text-expense-text border-expense-border">{item.duplicateCount} potential duplicates</span>
                         )}
                       </div>
-                      {item.flags.missingCategory && txn.type === 'expense' && (
+                      {!isViewingPartner && item.flags.missingCategory && txn.type === 'expense' && (
                         <div className="mt-3 pt-3 border-t border-kosha-border">
                           <Select
                             name="recon-category"
@@ -897,17 +903,19 @@ export default function Reconciliation() {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-end gap-2 mt-3">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={disabled}
-                          onClick={() => { void markReviewed(txn.id) }}
-                        >
-                          Mark reviewed
-                        </Button>
-                      </div>
+                      {!isViewingPartner && (
+                        <div className="flex flex-wrap items-center justify-end gap-2 mt-3">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            disabled={disabled}
+                            onClick={() => { void markReviewed(txn.id) }}
+                          >
+                            Mark reviewed
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )
                 })}
@@ -932,17 +940,19 @@ export default function Reconciliation() {
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  icon={<ArrowCounterClockwise size={13} />}
-                  loading={resettingAliases}
-                  onClick={() => { void resetLearnedAliases() }}
-                  disabled={learnedAliasCount === 0 || resettingAliases || reviewTableUnavailable}
-                >
-                  {resettingAliases ? 'Resetting' : confirmingReset ? 'Confirm' : 'Reset'}
-                </Button>
+                {!isViewingPartner && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={<ArrowCounterClockwise size={13} />}
+                    loading={resettingAliases}
+                    onClick={() => { void resetLearnedAliases() }}
+                    disabled={learnedAliasCount === 0 || resettingAliases || reviewTableUnavailable}
+                  >
+                    {resettingAliases ? 'Resetting' : confirmingReset ? 'Confirm' : 'Reset'}
+                  </Button>
+                )}
                 <div className="w-9 h-9 rounded-full bg-ink/[0.06] text-ink flex items-center justify-center">
                   <LinkSimple size={16} />
                 </div>
@@ -1037,6 +1047,7 @@ export default function Reconciliation() {
                       onLink={(id, line) => markLinked(id, line)}
                       onReject={(id, line) => reportFalsePositive(id, line)}
                       busy={statementActionBusy}
+                      readOnly={isViewingPartner}
                     />
                   ))}
                   {filteredStatementRows.length === 0 && (
@@ -1215,7 +1226,7 @@ function ConfidenceBadge({ confidence }) {
   )
 }
 
-function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = false }) {
+function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = false, readOnly = false }) {
   const best    = row.best
   const entry   = row.entry
   const isLinked = !!(best?.txn?.id && linkedIdSet?.has(best.txn.id))
@@ -1284,26 +1295,30 @@ function StatementMatchRow({ row, onOpen, onLink, onReject, linkedIdSet, busy = 
             >
               Open
             </Button>
-            <Button
-              type="button"
-              onClick={() => { if (best?.txn?.id) void onLink(best.txn.id, entry.line) }}
-              variant="secondary"
-              size="xs"
-              disabled={busy}
-            >
-              {isLinked ? 'Linked' : 'Mark linked'}
-            </Button>
-            {!isLinked && (
-              <Button
-                type="button"
-                onClick={() => { if (best?.txn?.id) void onReject(best.txn.id, entry.line) }}
-                variant="ghost"
-                size="xs"
-                disabled={busy}
-                className="text-expense-text hover:bg-expense-bg"
-              >
-                Report mismatch
-              </Button>
+            {!readOnly && (
+              <>
+                <Button
+                  type="button"
+                  onClick={() => { if (best?.txn?.id) void onLink(best.txn.id, entry.line) }}
+                  variant="secondary"
+                  size="xs"
+                  disabled={busy}
+                >
+                  {isLinked ? 'Linked' : 'Mark linked'}
+                </Button>
+                {!isLinked && (
+                  <Button
+                    type="button"
+                    onClick={() => { if (best?.txn?.id) void onReject(best.txn.id, entry.line) }}
+                    variant="ghost"
+                    size="xs"
+                    disabled={busy}
+                    className="text-expense-text hover:bg-expense-bg"
+                  >
+                    Report mismatch
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>
