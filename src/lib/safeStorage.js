@@ -90,7 +90,6 @@ export function purgeUserScopedKeys() {
           key === 'kosha:reminder-prefs-v1' ||
           key.includes('guide') ||
           key.includes('hint') ||
-          key === 'kosha:runtime-monitor-v1' ||
           key === 'kosha:trace-queries' ||
           key === 'kosha:monthly-action-queue-clicks-v1' ||
           key === 'kosha:e2e-immediate-delete'

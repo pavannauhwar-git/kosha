@@ -18,6 +18,9 @@ describe('classifyError', () => {
   it('classifies backend codes and statuses', () => {
     expect(classifyError({ code: '23505', message: 'duplicate key' })).toBe(ERROR_KIND.CONFLICT)
     expect(classifyError({ code: '42501', message: 'permission denied' })).toBe(ERROR_KIND.PERMISSION)
+    expect(classifyError({ code: 'P0001', message: 'At least one admin is required' })).toBe(ERROR_KIND.VALIDATION)
+    expect(classifyError({ code: 'P0001', message: 'invite_limit_reached' })).toBe(ERROR_KIND.UNKNOWN)
+    expect(classifyError({ code: 'P0001', message: 'split member_id is required' })).toBe(ERROR_KIND.UNKNOWN)
     expect(classifyError({ status: 403 })).toBe(ERROR_KIND.PERMISSION)
     expect(classifyError({ code: 'PGRST116', message: 'no rows' })).toBe(ERROR_KIND.UNKNOWN)
     expect(classifyError(new TypeError('Load failed'))).toBe(ERROR_KIND.NETWORK)

@@ -1,5 +1,5 @@
 import { isExpectedError } from './errorTaxonomy'
-import { sanitizeUrl, sanitizeUrlsInText } from './urlSanitizer'
+import { sanitizeUrl, sanitizeUrlsInText, sanitizeSensitiveText } from './urlSanitizer'
 import { useEffect } from 'react'
 import {
   useLocation,
@@ -44,10 +44,11 @@ function redactInPlace(obj, depth = 0) {
     }
     if (typeof value === 'string') {
       // Catch the case where a sensitive value is stored under a benign key
-      // (e.g. extras.url = "https://...?invite=abc"). Only run URL scrub when
-      // the string looks like a URL — avoids accidentally rewriting prose.
+      // (e.g. extras.url = "https://...?invite=abc" or embedded token/invite in prose).
       if (/^https?:\/\//i.test(value) || value.startsWith('/')) {
         obj[key] = sanitizeUrl(value)
+      } else {
+        obj[key] = sanitizeSensitiveText(value, 0)
       }
     } else if (value && typeof value === 'object') {
       redactInPlace(value, depth + 1)
@@ -58,18 +59,13 @@ function redactInPlace(obj, depth = 0) {
 function scrubBreadcrumb(crumb) {
   if (!crumb) return crumb
   if (crumb.data) redactInPlace(crumb.data)
-  if (typeof crumb.message === 'string') crumb.message = sanitizeUrlsInText(crumb.message)
-  if (typeof crumb.message === 'string' && crumb.message.length > 500) {
-    // Truncate freeform breadcrumb messages so a debug log full of a JWT
-    // body can't get exfiltrated whole.
-    crumb.message = crumb.message.slice(0, 500) + '…'
-  }
+  if (typeof crumb.message === 'string') crumb.message = sanitizeSensitiveText(crumb.message, 500)
   return crumb
 }
 
 function scrubTextOrRoute(value) {
   if (typeof value !== 'string') return value
-  return value.startsWith('/') ? sanitizeUrl(value) : sanitizeUrlsInText(value)
+  return value.startsWith('/') ? sanitizeSensitiveText(sanitizeUrl(value), 0) : sanitizeSensitiveText(value, 0)
 }
 
 export function scrubTransaction(event) {
@@ -176,6 +172,19 @@ export function initErrorReporting() {
         },
         beforeSend(event) {
           try {
+            if (typeof event.message === 'string') {
+              event.message = sanitizeSensitiveText(event.message, 0)
+            }
+            if (typeof event.transaction === 'string') {
+              event.transaction = scrubTextOrRoute(event.transaction)
+            }
+            if (Array.isArray(event.exception?.values)) {
+              for (const ex of event.exception.values) {
+                if (typeof ex?.value === 'string') {
+                  ex.value = sanitizeSensitiveText(ex.value, 0)
+                }
+              }
+            }
             if (event.request?.url) event.request.url = sanitizeUrl(event.request.url)
             if (event.request?.headers) redactInPlace(event.request.headers)
             if (event.request?.data) redactInPlace(event.request.data)

@@ -8,13 +8,29 @@ describe('toCsv', () => {
   })
 
   it('stops spreadsheets running cells as formulas', () => {
-    const csv = toCsv(['Cell'], [['=HYPERLINK("http://x")'], ['+1+1'], ['@SUM(A1)'], ['\tcmd'], ['\rcmd']])
+    const csv = toCsv(['Cell'], [
+      ['=HYPERLINK("http://x")'],
+      [' =1+1'],
+      ['\n=1+1'],
+      ['+1+1'],
+      ['-1+cmd'],
+      ['@SUM(A1)'],
+      ['\tcmd'],
+      ['\rcmd'],
+      [-50.25],
+      ['-50.25'],
+    ])
     expect(csv.split('\r\n').slice(1)).toEqual([
       '"\'=HYPERLINK(""http://x"")"',
+      '"\' =1+1"',
+      '"\'\n=1+1"',
       '"\'+1+1"',
+      '"\'-1+cmd"',
       '"\'@SUM(A1)"',
       '"\'\tcmd"',
       '"\'\rcmd"',
+      '"-50.25"',
+      '"-50.25"',
     ])
   })
 })

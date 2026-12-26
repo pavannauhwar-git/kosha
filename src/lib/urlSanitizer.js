@@ -83,3 +83,17 @@ export function sanitizeUrlsInText(text) {
   if (typeof text !== 'string') return text
   return text.replace(/https?:\/\/[^\s"'<>]+/gi, (match) => sanitizeUrl(match))
 }
+
+const SENSITIVE_TEXT_RE = /(bearer\s+[a-z0-9._-]+|eyJ[a-z0-9._-]{10,}|(?:access_token|refresh_token|split_token|auth_token|token|invite|apikey|api_key|password|secret|code)=[^&\s"']+|"(?:access_token|refresh_token|split_token|auth_token|token|invite|apikey|api_key|password|secret)"\s*:\s*"[^"]*"|\/(?:splitwise\/)?join\/[^\s?#"']+)/gi
+
+export function sanitizeSensitiveText(value, maxLen = 800) {
+  if (value === null || value === undefined) return ''
+  const scrubbed = sanitizeUrlsInText(String(value)).replace(SENSITIVE_TEXT_RE, (match) => {
+    if (/^\/(?:splitwise\/)?join\//i.test(match)) {
+      const prefix = match.toLowerCase().startsWith('/splitwise/join/') ? '/splitwise/join/' : '/join/'
+      return `${prefix}<redacted>`
+    }
+    return '<redacted>'
+  })
+  return maxLen > 0 ? scrubbed.slice(0, maxLen) : scrubbed
+}

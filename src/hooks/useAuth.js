@@ -8,6 +8,7 @@ import { setErrorReportingUser, clearErrorReportingUser } from '../lib/errorRepo
 import { initActiveWallet, clearActiveWallet } from '../lib/walletStore.js'
 import { fetchLinkedUserIds, fetchLinkedProfiles } from '../lib/walletSync.js'
 import { purgeUserScopedKeys, purgeServiceWorkerCaches } from '../lib/safeStorage.js'
+import { clearRuntimeDiagnostics } from '../lib/runtimeMonitor.js'
 import { clearAllPendingInvites } from '../lib/invites.js'
 import { readStoredSessionUser, getCacheOwner, setCacheOwner } from '../lib/storedSession.js'
 import { _resetRecurringSyncState } from './useTransactions.js'
@@ -26,6 +27,7 @@ async function purgeAllUserScopedState() {
   try { await clearPersistedQueryCache() } catch (err) { console.warn('[Kosha] clearPersistedQueryCache failed', err) }
   try { _resetRecurringSyncState() } catch (err) { console.warn('[Kosha] _resetRecurringSyncState failed', err) }
   try { purgeUserScopedKeys() } catch (err) { console.warn('[Kosha] purgeUserScopedKeys failed', err) }
+  try { clearRuntimeDiagnostics() } catch (err) { console.warn('[Kosha] clearRuntimeDiagnostics failed', err) }
   try { await purgeServiceWorkerCaches() } catch (err) { console.warn('[Kosha] purgeServiceWorkerCaches failed', err) }
 }
 
