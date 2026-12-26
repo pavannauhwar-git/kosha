@@ -1,5 +1,6 @@
 import { normalizeText } from './textUtils.js'
 import { dateDistanceDays } from './dayKey.js'
+import { isValidCalendarDate } from './dateUtils.js'
 
 const NOISE_TOKENS = new Set([
   'upi', 'imps', 'neft', 'rtgs', 'txn', 'ref', 'utr', 'vpa', 'bank',
@@ -96,7 +97,7 @@ function matchDate(text) {
     const year = Number(iso[1])
     const month = Number(iso[2])
     const day = Number(iso[3])
-    if (year > 1990 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+    if (year > 1990 && isValidCalendarDate(year, month, day)) {
       return { date: toIso(year, month, day), raw: iso[0] }
     }
   }
@@ -107,7 +108,7 @@ function matchDate(text) {
     const month = Number(dmy[2])
     const yearRaw = Number(dmy[3])
     const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw
-    if (year > 1990 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+    if (year > 1990 && isValidCalendarDate(year, month, day)) {
       return { date: toIso(year, month, day), raw: dmy[0] }
     }
   }
@@ -120,7 +121,7 @@ function matchDate(text) {
     const month = months[monthStr]
     const yearRaw = Number(dMmY[3])
     const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw
-    if (month && year > 1990 && day >= 1 && day <= 31) {
+    if (month && year > 1990 && isValidCalendarDate(year, month, day)) {
       return { date: toIso(year, month, day), raw: dMmY[0] }
     }
   }

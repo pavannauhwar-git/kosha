@@ -19,6 +19,7 @@ import { useUserCategories } from '../hooks/useUserCategories'
 import { CATEGORIES, PAYMENT_MODES, getCategoriesForType, getTransactionFilterOptions } from '../lib/categories'
 import CreateCategorySheet from '../components/categories/CreateCategorySheet'
 import { groupByDate, dateLabel, fmt } from '../lib/utils'
+import { fromRupees, toRupees } from '../lib/paise'
 import { bandTextClass, scoreHealthBand, scoreRiskBand } from '../lib/insightBands'
 
 import {
@@ -55,8 +56,8 @@ const URL_RANGE_PRESETS = new Set(['7d', 'month', 'prev-month', 'upcoming'])
 
 
 function groupNet(txns) {
-  return txns.reduce((s, t) =>
-    t.type === 'income' ? s + +t.amount : s - +t.amount, 0)
+  return toRupees(txns.reduce((s, t) =>
+    t.type === 'income' ? s + fromRupees(t.amount) : s - fromRupees(t.amount), 0n))
 }
 
 export default function Transactions() {
@@ -355,19 +356,24 @@ export default function Transactions() {
     []
   )
   const visibleSummary = useMemo(() => {
-    return data.reduce((acc, txn) => {
-      const amount = Number(txn?.amount || 0)
-      if (!Number.isFinite(amount) || amount <= 0) return acc
+    const totals = data.reduce((acc, txn) => {
+      const amountP = fromRupees(txn?.amount || 0)
+      if (amountP <= 0n) return acc
 
       if (txn.type === 'income') {
-        acc.income += amount
-        acc.net += amount
+        acc.incomeP += amountP
+        acc.netP += amountP
       } else {
-        acc.outflow += amount
-        acc.net -= amount
+        acc.outflowP += amountP
+        acc.netP -= amountP
       }
       return acc
-    }, { income: 0, outflow: 0, net: 0 })
+    }, { incomeP: 0n, outflowP: 0n, netP: 0n })
+    return {
+      income: toRupees(totals.incomeP),
+      outflow: toRupees(totals.outflowP),
+      net: toRupees(totals.netP),
+    }
   }, [data])
 
   const timelineActivitySignal = useMemo(() => {
@@ -845,14 +851,15 @@ export default function Transactions() {
 
   useEffect(() => {
     if (!location.state?.openAddInvestment) return
-
-    setEditTxn(null)
-    setDuplicateTxn(null)
-    setAddType('investment')
-    setShowAdd(true)
+    if (!isViewingPartner) {
+      setEditTxn(null)
+      setDuplicateTxn(null)
+      setAddType('investment')
+      setShowAdd(true)
+    }
 
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
-  }, [location.state, location.pathname, location.search, navigate])
+  }, [location.state, location.pathname, location.search, navigate, isViewingPartner])
 
   const isInitialLoad = txnLoading && data.length === 0
   const loadFailed = !txnLoading && !!txnError && data.length === 0
@@ -880,14 +887,24 @@ export default function Transactions() {
             transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
             className="card p-4 border-0"
           >
-            <p className="section-label mb-1.5">Start here</p>
-            <p className="text-[14px] font-semibold text-ink">Add your first transaction to unlock your timeline.</p>
-            <p className="text-[11px] text-ink-3 mt-1.5">Kosha will start analyzing your activity and showing insights here once you log your first transaction.</p>
-            <div className="flex gap-2 mt-3">
-              <Button variant="secondary" size="sm" onClick={() => { setEditTxn(null); setAddType('expense'); setShowAdd(true) }}>
-                <Plus size={14} className="mr-1 inline" /> Add
-              </Button>
-            </div>
+            <p className="section-label mb-1.5">{isViewingPartner ? 'Shared wallet' : 'Start here'}</p>
+            <p className="text-[14px] font-semibold text-ink">
+              {isViewingPartner
+                ? 'No transactions in this shared wallet yet.'
+                : 'Add your first transaction to unlock your timeline.'}
+            </p>
+            <p className="text-[11px] text-ink-3 mt-1.5">
+              {isViewingPartner
+                ? 'Entries added by your partner will appear here in read-only view.'
+                : 'Kosha will start analyzing your activity and showing insights here once you log your first transaction.'}
+            </p>
+            {!isViewingPartner && (
+              <div className="flex gap-2 mt-3">
+                <Button variant="secondary" size="sm" onClick={() => { setEditTxn(null); setAddType('expense'); setShowAdd(true) }}>
+                  <Plus size={14} className="mr-1 inline" /> Add
+                </Button>
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -994,16 +1011,20 @@ export default function Transactions() {
               description={
                 hasActiveFilters
                   ? 'Try broadening your filters or clearing search to see more results.'
-                  : 'Start by adding your first transaction to build your timeline and insights.'
+                  : isViewingPartner
+                    ? 'Entries added by your partner will appear here in read-only view.'
+                    : 'Start by adding your first transaction to build your timeline and insights.'
               }
-              actionLabel={hasActiveFilters ? 'Clear filters' : 'Add transaction'}
+              actionLabel={hasActiveFilters ? 'Clear filters' : (isViewingPartner ? undefined : 'Add transaction')}
               onAction={hasActiveFilters
                 ? clearAllFilters
-                : () => {
-                  setEditTxn(null)
-                  setAddType('expense')
-                  setShowAdd(true)
-                }}
+                : isViewingPartner
+                  ? undefined
+                  : () => {
+                    setEditTxn(null)
+                    setAddType('expense')
+                    setShowAdd(true)
+                  }}
             />
           ) : (
             <div ref={timelineRowListRef} style={{ overflowAnchor: 'none' }}>

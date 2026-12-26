@@ -1,3 +1,5 @@
+import { fromRupees, toRupees } from './paise.js'
+
 const STOP_WORDS = new Set(['paid', 'for', 'to', 'at', 'from', 'via', 'on', 'in', 'the', 'and', 'of', 'with'])
 
 // Turns an expense description into a payee key, so "Swiggy order #4411" and
@@ -23,12 +25,13 @@ function countsAsMerchantSpend(row) {
 // not a merchant habit. `totalExpense` is the base for "% of spend".
 export function groupMerchants(rows) {
   const merchants = new Map()
-  let totalExpense = 0
+  let totalExpenseP = 0n
 
   for (const row of Array.isArray(rows) ? rows : []) {
     if (!countsAsMerchantSpend(row)) continue
-    const amount = Number(row.amount)
-    totalExpense += amount
+    const amountP = fromRupees(row.amount)
+    const amount = toRupees(amountP)
+    totalExpenseP += amountP
 
     const description = String(row.description || '').trim().replace(/\s+/g, ' ')
     const key = merchantKey(description)
@@ -36,15 +39,18 @@ export function groupMerchants(rows) {
 
     const existing = merchants.get(key)
     if (existing) {
-      existing.total += amount
+      existing.totalP += amountP
       existing.count += 1
       if (amount > existing.maxTxn) existing.maxTxn = amount
       continue
     }
-    merchants.set(key, { key, label: description, queryText: description, total: amount, count: 1, maxTxn: amount })
+    merchants.set(key, { key, label: description, queryText: description, totalP: amountP, count: 1, maxTxn: amount })
   }
 
-  return { merchants: [...merchants.values()], totalExpense }
+  return {
+    merchants: [...merchants.values()].map(({ totalP, ...rest }) => ({ ...rest, total: toRupees(totalP) })),
+    totalExpense: toRupees(totalExpenseP),
+  }
 }
 
 // Payees seen at least twice, biggest total first.

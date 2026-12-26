@@ -1,4 +1,5 @@
 import { dayKey as toDateKey } from './dayKey.js'
+import { fromRupees, toRupees } from './paise.js'
 
 // Fixed outgoings that land on one day a month. Left out of weekly drift so a
 // rent or EMI week doesn't read as overspending.
@@ -62,16 +63,16 @@ export function computeWeeklySpendDrift(dailyExpenseTotals, now, options = {}) {
     )
     if (offset === 0) currentWeekDays = Math.min(7, daysToCount)
 
-    let total = 0
+    let totalP = 0n
     for (let dayIndex = 0; dayIndex < daysToCount; dayIndex += 1) {
       const date = addDays(weekStart, dayIndex)
-      total += Number(safeTotals[toDateKey(date)] || 0)
+      totalP += fromRupees(safeTotals[toDateKey(date)] || 0)
     }
 
     weeks.push({
       label: formatShortDate(weekStart),
       range: `${formatShortDate(weekStart)} - ${formatShortDate(countedEnd)}`,
-      total: Math.round(total),
+      total: Math.round(toRupees(totalP)),
       isCurrent: offset === 0,
     })
   }

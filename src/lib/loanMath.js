@@ -1,3 +1,5 @@
+import { fromRupees } from './paise.js'
+
 // Client-side simple interest helpers for Loans.
 
 export function accruedInterest(principal, annualRate, loanDate, endDate = Date.now()) {
@@ -12,8 +14,11 @@ export function accruedInterest(principal, annualRate, loanDate, endDate = Date.
 }
 
 export function loanProgress(amount, amountSettled) {
-  const a = Number(amount) || 0
-  const s = Number(amountSettled) || 0
-  if (a <= 0) return 0
-  return Math.min(100, Math.round((s / a) * 100))
+  const amountP = fromRupees(amount)
+  const settledP = fromRupees(amountSettled)
+  if (amountP <= 0n) return 0
+  if (settledP <= 0n) return 0
+  if (settledP >= amountP) return 100
+  const pct = Number((settledP * 100n + amountP / 2n) / amountP)
+  return Math.min(99, pct)
 }

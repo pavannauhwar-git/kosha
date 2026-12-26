@@ -44,6 +44,10 @@ export function buildExactSplits(entries, amount) {
     }))
     .filter((entry) => entry.member_id)
 
+  if (mapped.some((entry) => entry.sharePaise < 0n)) {
+    throw new Error('Exact splits cannot contain negative amounts.')
+  }
+
   const sum = mapped.reduce((acc, entry) => acc + entry.sharePaise, 0n)
   if (sum !== total) {
     throw new Error('Exact splits must add up to the full amount.')
