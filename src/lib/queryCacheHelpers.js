@@ -33,43 +33,40 @@ export function snapshotCacheFamilies(queryKeys) {
 }
 
 export function snapshotEntityAndTransactionCaches({ primaryKeys, targetUserId, balanceKey }) {
-  const snap = primaryKeys.map((key) => [
-    key,
-    cloneCacheData(queryClient.getQueryData(key)),
-  ])
+  const seen = new Set()
+  const snap = []
+  const record = (key, data) => {
+    const hash = JSON.stringify(key)
+    if (seen.has(hash)) return
+    seen.add(hash)
+    snap.push([key, cloneCacheData(data)])
+  }
+
+  for (const key of primaryKeys) {
+    record(key, queryClient.getQueryData(key))
+  }
 
   if (balanceKey) {
     const balanceData = queryClient.getQueryData(balanceKey)
     if (typeof balanceData !== 'undefined') {
-      snap.push([balanceKey, cloneCacheData(balanceData)])
+      record(balanceKey, balanceData)
     }
   }
 
-  const monthKeys = new Set()
-  for (const family of [['transactions'], ['transactionsRecent']]) {
+  for (const family of [
+    ['transactions'],
+    ['transactionsRecent'],
+    ['month'],
+    ['balance'],
+    ['todayExpenses'],
+    ['futureTransactionsSummary'],
+  ]) {
     const entries = queryClient.getQueriesData({ queryKey: family })
     for (const [key, data] of entries) {
-      snap.push([key, cloneCacheData(data)])
-      if (Array.isArray(data)) {
-        for (const txn of data) {
-          if (txn?.date) {
-            const [yStr, mStr] = String(txn.date).split('-')
-            const year = Number(yStr)
-            const month = Number(mStr)
-            if (year && month) {
-              monthKeys.add(JSON.stringify(['month', year, month, targetUserId]))
-            }
-          }
-        }
+      if (targetUserId && key?.[key.length - 1] !== targetUserId && key?.[2] !== targetUserId) {
+        continue
       }
-    }
-  }
-
-  for (const mKeyStr of monthKeys) {
-    const mKey = JSON.parse(mKeyStr)
-    const mData = queryClient.getQueryData(mKey)
-    if (typeof mData !== 'undefined') {
-      snap.push([mKey, cloneCacheData(mData)])
+      record(key, data)
     }
   }
 

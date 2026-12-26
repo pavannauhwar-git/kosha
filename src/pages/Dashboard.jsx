@@ -31,7 +31,6 @@ import SpendingPaceTracker from '../components/dashboard/SpendingPaceTracker'
 import PageHeaderPage from '../components/layout/PageHeaderPage'
 import LoadErrorCard from '../components/common/LoadErrorCard'
 import { useAppToast } from '../context/ToastContext'
-import { getAuthUserId } from '../lib/authStore'
 import { useActiveWallet } from '../lib/walletStore'
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
 import { getReminderPrefs, maybeNotify, REMINDER_PREFS_EVENT } from '../lib/reminders'
@@ -111,10 +110,10 @@ export default function Dashboard() {
     }
   }, [])
 
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const activeWalletUserId = useActiveWallet()
   const walletReady = !!activeWalletUserId
-  const isViewingPartner = !!activeWalletUserId && activeWalletUserId !== getAuthUserId()
+  const isViewingPartner = !!activeWalletUserId && !!user?.id && activeWalletUserId !== user.id
 
   const [showAdd, setShowAdd] = useState(false)
   const [editTxn, setEditTxn] = useState(null)
@@ -533,7 +532,7 @@ export default function Dashboard() {
     const params = new URLSearchParams()
 
     if (txn?.id) params.set('repaymentTxn', String(txn.id))
-    const routeLoanId = txn?.loan_id
+    const routeLoanId = txn?.linked_loan_id
     if (routeLoanId) params.set('repaymentLoan', String(routeLoanId))
 
     const routeTab = inferRepaymentTab(txn)

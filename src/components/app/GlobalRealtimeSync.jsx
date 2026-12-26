@@ -13,7 +13,6 @@ export const REALTIME_INVALIDATION_POLICIES = [
   { key: 'transactions', table: 'transactions', filterColumn: 'user_id', queryKeys: TRANSACTION_INVALIDATION_KEYS },
   { key: 'liabilities', table: 'liabilities', filterColumn: 'user_id', queryKeys: LIABILITY_INVALIDATION_KEYS },
   { key: 'loans', table: 'loans', filterColumn: 'user_id', queryKeys: LOAN_INVALIDATION_KEYS },
-  { key: 'events', table: 'financial_events', filterColumn: 'user_id', queryKeys: [['financialEvents']] },
   { key: 'splitwise', table: 'split_groups', queryKeys: SPLITWISE_INVALIDATION_KEYS },
   { key: 'splitwise', table: 'split_group_access', queryKeys: SPLITWISE_INVALIDATION_KEYS },
   { key: 'splitwise', table: 'split_group_members', queryKeys: SPLITWISE_INVALIDATION_KEYS },
@@ -98,7 +97,7 @@ function getKnownSplitwiseExpenseGroupMap() {
   return expenseToGroup
 }
 
-function isRelevantSplitwiseRealtimeEvent(table, payload, activeUserId) {
+export function isRelevantSplitwiseRealtimeEvent(table, payload, activeUserId) {
   const next = payload?.new || payload?.record || {}
   const prev = payload?.old || {}
   const eventType = normalizeRealtimeValue(payload?.eventType).toUpperCase()
@@ -125,9 +124,10 @@ function isRelevantSplitwiseRealtimeEvent(table, payload, activeUserId) {
 
   if (groupId && knownGroupIds.has(groupId)) return true
 
-  if (!groupId && eventType === 'DELETE') return true
-
-  if (knownGroupIds.size === 0) return false
+  // Splitwise child tables use REPLICA IDENTITY DEFAULT, so DELETE payloads
+  // only contain `{ id }` without `group_id`. Invalidate when the user has
+  // cached Splitwise groups so remote deletes never silently stick.
+  if (knownGroupIds.size > 0 && !groupId && eventType === 'DELETE') return true
 
   return false
 }
@@ -273,10 +273,6 @@ export function GlobalRealtimeSync() {
 
       console.warn(`[Kosha] Realtime unavailable (${reason}). Falling back to periodic refresh.`)
       removeActiveChannel()
-
-      if (typeof supabase.realtime.disconnect === 'function') {
-        supabase.realtime.disconnect()
-      }
 
       startFallbackPolling()
       scheduleReconnect(reason)

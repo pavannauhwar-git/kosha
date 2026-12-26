@@ -43,6 +43,7 @@ import Sheet from '../ui/Sheet'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppToast } from '../../context/ToastContext'
 import { toToastMessage } from '../../lib/errorTaxonomy'
+import { retryWhileBusy } from '../../lib/mutationRetry'
 
 const LOAN_COLUMNS_EXPORT =
   'id, direction, counterparty, amount, amount_settled, interest_rate, loan_date, due_date, note, settled'
@@ -134,7 +135,7 @@ export default function Loans({
 
   const { schedule, undo } = useUndoableDelete({
     commit: async (id) => {
-      const result = await deleteLoanAsync(id)
+      const result = await retryWhileBusy(() => deleteLoanAsync(id))
       if (result === false) {
         throw new Error('Could not delete loan. Shared wallets are view-only.')
       }
@@ -144,7 +145,7 @@ export default function Loans({
       setHiddenIds((prev) => { const n = new Set(prev); n.delete(loan.id); return n })
       restoreLoanDeleteInCache(loan, walletUserId, txnIds)
     },
-    onError: (e) => pushToast(e.message || 'Could not delete loan.', { duration: 4200 }),
+    onError: (e) => pushToast(toToastMessage(e, 'Could not delete loan.'), { duration: 4200 }),
   })
 
   async function handleDelete(id) {

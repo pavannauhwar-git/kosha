@@ -3,7 +3,6 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { useAppToast } from '../context/ToastContext'
 import { toToastMessage } from '../lib/errorTaxonomy'
 import { useAuth } from '../context/AuthContext'
-import { getAuthUserId } from '../lib/authStore'
 import { supabase } from '../lib/supabase'
 import { useActiveWallet } from '../lib/walletStore'
 import {
@@ -166,9 +165,9 @@ export function useSplitwiseLogic() {
   const { mutateAsync: setMemberRoleAsync } = useAppMutation(setSplitGroupAccessRoleMutation, { context: 'splitwise:setMemberRoleAsync' })
 
   const [activeGroupId, setActiveGroupId] = useState('')
-  const authUserId = getAuthUserId()
+  const authUserId = user?.id || null
   const activeWalletUserId = useActiveWallet()
-  const isViewingPartner = !!activeWalletUserId && activeWalletUserId !== authUserId
+  const isViewingPartner = !!activeWalletUserId && !!authUserId && activeWalletUserId !== authUserId
 
   const {
     groups,

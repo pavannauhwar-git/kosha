@@ -79,6 +79,17 @@ export async function upsertBudget(category, monthlyLimit) {
 
       if (error) throw error
 
+      if (getActiveWalletUserId() === userId && data) {
+        const current = queryClient.getQueryData(key)
+        if (Array.isArray(current)) {
+          const withoutTemp = current.filter((b) => b.id !== tempId && b.category !== data.category)
+          queryClient.setQueryData(
+            key,
+            [...withoutTemp, data].sort((a, b) => String(a.category || '').localeCompare(String(b.category || '')))
+          )
+        }
+      }
+
       hapticSuccess()
       queryClient.invalidateQueries({ queryKey: key })
       return data

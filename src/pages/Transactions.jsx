@@ -13,7 +13,7 @@ import LoadErrorCard from '../components/common/LoadErrorCard'
 
 
 import PartnerViewBanner from '../components/common/PartnerViewBanner'
-import { getAuthUserId } from '../lib/authStore'
+import { useAuth } from '../context/AuthContext'
 import { useActiveWallet } from '../lib/walletStore'
 import { useUserCategories } from '../hooks/useUserCategories'
 import { CATEGORIES, PAYMENT_MODES, getCategoriesForType, getTransactionFilterOptions } from '../lib/categories'
@@ -89,8 +89,9 @@ export default function Transactions() {
   const [showCreateCategory, setShowCreateCategory] = useState(false)
   const [createCategoryMounted, setCreateCategoryMounted] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
+  const { user } = useAuth()
   const activeWalletUserId = useActiveWallet()
-  const isViewingPartner = !!activeWalletUserId && activeWalletUserId !== getAuthUserId()
+  const isViewingPartner = !!activeWalletUserId && !!user?.id && activeWalletUserId !== user.id
   const internalUrlUpdateRef = useRef(false)
   const searchParamsRef = useRef(searchParams)
   const focusRanForRef = useRef(null)
@@ -721,7 +722,9 @@ export default function Transactions() {
     }, { replace: true })
   }, [focusTxnId, data, hasMore, groups, scrollTimelineRowToIndex, setSearchParams])
 
-  // Step 1: when a linked-entity filter activates, reset to All time so all related rows load
+  // When a linked-entity filter activates, reset to All time so all related rows load.
+  // Do NOT derive a date range from the first loaded page of rows, or older linked
+  // entries disappear from pagination and CSV export.
   const loanFilterRangeSetRef = useRef(null)
   useEffect(() => {
     const activeLinkedFilter = linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter
@@ -729,30 +732,12 @@ export default function Transactions() {
       loanFilterRangeSetRef.current = null
       return
     }
-    // Only reset to all-time if switching to a new linked filter
     if (loanFilterRangeSetRef.current !== activeLinkedFilter) {
+      loanFilterRangeSetRef.current = activeLinkedFilter
       setDatePreset('all')
       setForcedDateRange(null)
     }
   }, [linkedLoanFilter, linkedBillFilter, linkedSplitExpenseFilter, linkedSplitSettlementFilter])
-
-  // Step 2: once data loads, compute the actual linked-entity date range and apply it
-  useEffect(() => {
-    const activeLinkedFilter = linkedLoanFilter || linkedBillFilter || linkedSplitExpenseFilter || linkedSplitSettlementFilter
-    if (!activeLinkedFilter || txnLoading || !data.length) return
-    // Skip if we already set the range for this linked filter
-    if (loanFilterRangeSetRef.current === activeLinkedFilter) return
-
-    const related = data
-    const dates = related.map(t => t.date).filter(Boolean).sort()
-    if (!dates.length) return
-
-    const startDate = dates[0]
-    const endDate = dates[dates.length - 1]
-    loanFilterRangeSetRef.current = activeLinkedFilter
-    setForcedDateRange({ startDate, endDate })
-    setDatePreset('all')
-  }, [linkedLoanFilter, linkedBillFilter, linkedSplitExpenseFilter, linkedSplitSettlementFilter, data, txnLoading])
 
   const { handleDelete } = useTransactionDeleter(activeWalletUserId, data)
 
@@ -779,7 +764,7 @@ export default function Transactions() {
     const params = new URLSearchParams()
 
     if (txn?.id) params.set('repaymentTxn', String(txn.id))
-    const routeLoanId = txn?.loan_id
+    const routeLoanId = txn?.linked_loan_id
     if (routeLoanId) params.set('repaymentLoan', String(routeLoanId))
 
     const routeTab = inferRepaymentTab(txn)
@@ -807,7 +792,7 @@ export default function Transactions() {
       return
     }
 
-    if (t?.is_repayment) {
+    if (t?.is_repayment && !t?.linked_split_settlement_id) {
       pushToast('Repayments are managed from Loans.')
       navigate(repaymentLoanRoute(t))
       return
