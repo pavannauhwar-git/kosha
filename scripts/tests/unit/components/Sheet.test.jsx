@@ -95,4 +95,45 @@ describe('Sheet component', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(dialog).toHaveAttribute('aria-label', 'Accessible Sheet')
   })
+
+  it('tracks nested sheets with a counter and clears sheet-open only when all close (M12)', () => {
+    document.documentElement.classList.remove('sheet-open')
+
+    const { rerender, unmount } = render(
+      <>
+        <Sheet open={true} onClose={vi.fn()} title="Outer"><span /></Sheet>
+        <Sheet open={true} onClose={vi.fn()} title="Inner"><span /></Sheet>
+      </>
+    )
+    expect(document.documentElement.classList.contains('sheet-open')).toBe(true)
+
+    // Closing one sheet must keep sheet-open while the other remains mounted.
+    rerender(
+      <>
+        <Sheet open={true} onClose={vi.fn()} title="Outer"><span /></Sheet>
+        <Sheet open={false} onClose={vi.fn()} title="Inner"><span /></Sheet>
+      </>
+    )
+    expect(document.documentElement.classList.contains('sheet-open')).toBe(true)
+
+    // Closing both at once must cleanly remove sheet-open.
+    rerender(
+      <>
+        <Sheet open={false} onClose={vi.fn()} title="Outer"><span /></Sheet>
+        <Sheet open={false} onClose={vi.fn()} title="Inner"><span /></Sheet>
+      </>
+    )
+    expect(document.documentElement.classList.contains('sheet-open')).toBe(false)
+
+    // Unmounting both while open also clears sheet-open.
+    rerender(
+      <>
+        <Sheet open={true} onClose={vi.fn()} title="Outer"><span /></Sheet>
+        <Sheet open={true} onClose={vi.fn()} title="Inner"><span /></Sheet>
+      </>
+    )
+    expect(document.documentElement.classList.contains('sheet-open')).toBe(true)
+    unmount()
+    expect(document.documentElement.classList.contains('sheet-open')).toBe(false)
+  })
 })

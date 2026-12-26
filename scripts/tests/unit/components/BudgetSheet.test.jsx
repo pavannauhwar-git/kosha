@@ -62,7 +62,7 @@ describe('BudgetSheet', () => {
     const secondInput = allInputs.find((input) => input !== foodInput)
 
     fireEvent.change(foodInput, { target: { value: '5000' } })
-    const setBtn = screen.getByRole('button', { name: 'Set' })
+    const setBtn = screen.getByRole('button', { name: 'Set Food & Dining budget' })
 
     act(() => {
       fireEvent.click(setBtn)
@@ -89,7 +89,7 @@ describe('BudgetSheet', () => {
 
     const foodInput = document.querySelector('input[name="budget-food"]')
     fireEvent.change(foodInput, { target: { value: '0' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Set' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set Food & Dining budget' }))
 
     expect(screen.getAllByText(/Amount cannot be zero/i).length).toBeGreaterThanOrEqual(1)
   })
