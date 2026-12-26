@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { M3_SPRING_SNAPPY } from '../lib/animations'
 import { useNavigate } from 'react-router-dom'
@@ -23,13 +23,20 @@ import EmptyState from '../components/common/EmptyState'
 import LoadErrorCard from '../components/common/LoadErrorCard'
 import SectionHeader from '../components/common/SectionHeader'
 import MonthHeroCard from '../components/cards/monthly/MonthHeroCard'
-import DailySpendTrend from '../components/cards/monthly/DailySpendTrend'
 import MerchantIntelCard from '../components/cards/monthly/MerchantIntelCard'
-import { CashflowWaterfallChart } from '../components/analytics/AnalyticsCharts'
 import Button from '../components/ui/Button'
 import { readLocalJson, writeLocalJson } from '../lib/safeStorage'
 import { netCashflow, projectMonthClose, sumAmounts, PROJECTION_MIN_DAYS } from '../lib/cashflow'
 import { useLiabilitiesByMonth } from '../hooks/useLiabilities'
+
+const DailySpendTrend = lazy(() => import('../components/cards/monthly/DailySpendTrend'))
+const CashflowWaterfallChart = lazy(() =>
+  import('../components/analytics/AnalyticsCharts').then((m) => ({ default: m.CashflowWaterfallChart }))
+)
+
+function MonthlyChartFallback() {
+  return <div className="card p-4 h-[240px] animate-pulse bg-kosha-surface-2" aria-hidden="true" />
+}
 
 
 const MONTHLY_MERCHANT_COLUMNS = 'id, date, type, amount, description, is_repayment'
@@ -726,13 +733,15 @@ export default function Monthly() {
 
           {heavyReady && (inflow > 0 || spent > 0 || invested > 0) && (
             <div className="fade-up fade-up-5">
-              <CashflowWaterfallChart
-                totalIncome={earned}
-                totalRepayments={repayments}
-                totalExpense={spent}
-                totalInvestment={invested}
-                periodLabel="Monthly"
-              />
+              <Suspense fallback={<MonthlyChartFallback />}>
+                <CashflowWaterfallChart
+                  totalIncome={earned}
+                  totalRepayments={repayments}
+                  totalExpense={spent}
+                  totalInvestment={invested}
+                  periodLabel="Monthly"
+                />
+              </Suspense>
             </div>
           )}
 
@@ -787,13 +796,15 @@ export default function Monthly() {
 
           {heavyReady && !monthlyExpenseTotalsLoading && Object.keys(monthlyExpenseDailyTotals).length > 0 && (
             <div className="fade-up fade-up-7">
-              <DailySpendTrend
-                dailyTotals={monthlyExpenseDailyTotals}
-                year={year}
-                month={month}
-                onReviewExpenses={() => navigate(`/transactions?month=${monthParam}&type=expense`)}
-                onReviewPeakDay={(dateISO) => navigate(`/transactions?month=${monthParam}&type=expense&day=${encodeURIComponent(dateISO)}`)}
-              />
+              <Suspense fallback={<MonthlyChartFallback />}>
+                <DailySpendTrend
+                  dailyTotals={monthlyExpenseDailyTotals}
+                  year={year}
+                  month={month}
+                  onReviewExpenses={() => navigate(`/transactions?month=${monthParam}&type=expense`)}
+                  onReviewPeakDay={(dateISO) => navigate(`/transactions?month=${monthParam}&type=expense&day=${encodeURIComponent(dateISO)}`)}
+                />
+              </Suspense>
             </div>
           )}
 

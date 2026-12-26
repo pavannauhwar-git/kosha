@@ -9,9 +9,9 @@ import LoadErrorCard from '../common/LoadErrorCard'
 
 // ── Eager ────────────────────────────────────────────────────────────────
 import Login from '../../pages/Login'
-import InviteLanding from '../../pages/InviteLanding'
 
 // ── Lazy ─────────────────────────────────────────────────────────────────
+const InviteLanding = lazy(() => import('../../pages/InviteLanding'))
 const Onboarding = lazy(() => import('../../pages/Onboarding'))
 const NotFound = lazy(() => import('../../pages/NotFound'))
 const Dashboard = lazy(() => import('../../pages/Dashboard'))
@@ -135,10 +135,10 @@ export function AnimatedRoutes() {
     <div ref={wrapperRef} data-route-motion="none" className="overflow-x-clip">
       <Routes location={location}>
         <Route path="/login" element={<Login />} />
-        <Route path="/join" element={<InviteLanding />} />
-        <Route path="/join/:token" element={<InviteLanding />} />
-        <Route path="/splitwise/join" element={<InviteLanding />} />
-        <Route path="/splitwise/join/:splitToken" element={<InviteLanding />} />
+        <Route path="/join" element={<SafeRoute pathname="/join"><InviteLanding /></SafeRoute>} />
+        <Route path="/join/:token" element={<SafeRoute pathname="/join"><InviteLanding /></SafeRoute>} />
+        <Route path="/splitwise/join" element={<SafeRoute pathname="/splitwise/join"><InviteLanding /></SafeRoute>} />
+        <Route path="/splitwise/join/:splitToken" element={<SafeRoute pathname="/splitwise/join"><InviteLanding /></SafeRoute>} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/not-found" element={<SafeRoute pathname="/not-found"><NotFound /></SafeRoute>} />
         <Route path="/onboarding" element={<SafeRoute pathname="/onboarding" guard><Onboarding /></SafeRoute>} />

@@ -93,6 +93,7 @@ export function useRouteIntentPrefetch() {
               .eq('user_id', activeUserId)
               .order('date', { ascending: false })
               .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
               .limit(50)
             if (error) throw error
             return data || []
