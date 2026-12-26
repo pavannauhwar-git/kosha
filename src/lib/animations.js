@@ -11,14 +11,7 @@ export const M3_EASE_ACCELERATE = [0.3, 0.0, 0.8, 0.15]
 // Default timing for createFadeUp matching M3 Expressive CSS (.fade-up)
 const DUR_EXPRESSIVE_IN = 0.26
 
-// Pixel / M3 Expressive spring presets
-export const M3_SPRING_EXPRESSIVE = {
-  type: 'spring',
-  stiffness: 420,
-  damping: 30,
-  mass: 0.9,
-}
-
+// Pixel / M3 Expressive spring preset
 export const M3_SPRING_SNAPPY = {
   type: 'spring',
   stiffness: 560,

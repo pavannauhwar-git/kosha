@@ -53,7 +53,7 @@ Key design principles:
 
 | Layer | Technology |
 |-------|-----------|
-| Framework | React 18, React Router 6 |
+| Framework | React 18, React Router 7 |
 | State/Data | @tanstack/react-query v5 |
 | Backend | Supabase (Postgres, Auth, Realtime, Edge Functions) |
 | Styling | Tailwind CSS 3, Vanilla CSS Design System |
@@ -61,8 +61,8 @@ Key design principles:
 | Haptics | Native Web Vibration API |
 | Charts | Recharts 2 |
 | Icons | Phosphor Icons |
-| Build | Vite 5, vite-plugin-pwa |
-| Unit Tests | Vitest 4, React Testing Library |
+| Build | Vite 7, vite-plugin-pwa |
+| Unit Tests | Vitest 5, React Testing Library |
 | Deployment | Vercel |
 
 ## Project structure
@@ -84,6 +84,7 @@ Key design principles:
 │   ├── index.css               # Tailwind + custom design tokens
 │   ├── components/
 │   │   ├── analytics/          # Analytics charts, savings rate
+│   │   ├── app/                # Shell routes, navigation, realtime sync, behaviors
 │   │   ├── brand/              # Logo, branding
 │   │   ├── cards/              # Reusable card components (dashboard, analytics, monthly)
 │   │   ├── categories/         # Category picker, management, budget sheet
@@ -95,6 +96,7 @@ Key design principles:
 │   │   ├── navigation/         # Nav bar, auth guard, profile menu
 │   │   ├── obligations/        # Bills and Loans specific components
 │   │   ├── reconciliation/     # Statement review panel
+│   │   ├── splitwise/          # Group views, invite sheets, expense forms
 │   │   ├── transactions/       # Add/edit sheet, transaction list item
 │   │   └── ui/                 # Core design system primitives (Button, Card, Input, Select, Sheet, Switch)
 │   ├── context/
@@ -124,11 +126,14 @@ Key design principles:
 │   └── pages/
 │       ├── Dashboard.jsx
 │       ├── Transactions.jsx
-│       ├── Bills.jsx
-│       ├── Loans.jsx
+│       ├── Obligations.jsx
+│       ├── BillsPage.jsx
+│       ├── LoansPage.jsx
+│       ├── Splitwise.jsx
 │       ├── Analytics.jsx
 │       ├── Monthly.jsx
 │       ├── Reconciliation.jsx
+│       ├── InviteLanding.jsx
 │       ├── Settings.jsx
 │       ├── Guide.jsx
 │       ├── About.jsx
@@ -148,8 +153,10 @@ Key design principles:
 │       └── *.mjs               # Integration + E2E scripts (require live Supabase)
 ├── supabase/
 │   ├── schema.sql              # Full DB schema (idempotent snapshot)
+│   ├── migrations/             # Incremental SQL migrations
 │   └── functions/
-│       └── bug-report-notify/  # Slack/Discord webhook function
+│       ├── bug-report-notify/  # Slack/Discord webhook function
+│       └── delete-account/     # Account deletion Edge Function
 └── docs/                       # Internal design docs
 ```
 
@@ -390,28 +397,35 @@ Any static hosting that supports SPA routing works. Build with `npm run build` a
 
 ## Release process
 
-1. Pull latest and install dependencies:
+Releases follow the PR-based workflow described in `AGENTS.md` (never push directly to `main`):
+
+1. Branch from the latest `origin/main` and install dependencies cleanly:
    ```bash
-   git pull && npm install
+   git fetch origin && git checkout -b release/vX.Y.Z origin/main
+   npm ci
    ```
 
-2. Run the full local check:
+2. Run the full local verification suite:
    ```bash
-   npm run test:unit -- --run && npm run build && npm run test:deploy-readiness
+   npm run lint
+   npm run test:unit -- --run
+   npm run test:no-network
+   npm run build
+   npm audit --omit=dev --audit-level=high
    ```
 
 3. Update `src/lib/changelog.js` with the new version entry (5 items max per version).
 
 4. Bump `version` in `package.json` to match.
 
-5. Commit and tag:
+5. Stage changed files by name, commit, push the branch, and open a PR for maintainer review:
    ```bash
-   git add -A && git commit -m "release: vX.Y.Z"
-   git tag -a vX.Y.Z -m "Release vX.Y.Z"
-   git push origin main --tags
+   git add package.json src/lib/changelog.js
+   git commit -m "release: vX.Y.Z"
+   git push -u origin release/vX.Y.Z
    ```
 
-6. Deploy to Vercel and smoke test:
+6. Once CI (`lint`, `unit-tests`, `version-changelog-check`, `build`, `deploy-readiness`, `runtime-verification`) passes and a maintainer merges the PR, tag the merge commit on `main` (if tagging) and smoke test production:
    - Sign in → add a transaction → add a bill → verify dashboard refreshes
    - Check PWA install prompt on mobile
 

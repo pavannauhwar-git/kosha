@@ -27,8 +27,7 @@ export function useAppMutation(mutationFn, { context, meta, mutationKey, ...opti
     // caller gets an error immediately instead of a mutation stuck in isPending.
     networkMode: 'always',
     // A write whose response was lost may already have committed, so a blind
-    // retry can insert it twice. Callers whose write is idempotent can opt in
-    // with `retry: MUTATION_RETRY` from src/lib/mutationRetry.js.
+    // retry can insert it twice.
     retry: false,
     mutationFn: async (args) => {
       // Writes are NOT queued offline. Offline saves fail fast with a clear message.

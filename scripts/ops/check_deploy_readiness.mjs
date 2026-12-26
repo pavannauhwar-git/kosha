@@ -137,7 +137,7 @@ async function main() {
       p_user_id: user.id,
     })
 
-    if (!error) return
+    if (!error) throw new Error('mark_liability_paid accepted a liability that does not exist')
     assertNoMissingFunctionError(error, 'mark_liability_paid')
 
     // Expected for readiness probe: invalid liability id or business guard error.
@@ -200,7 +200,7 @@ async function main() {
       ],
     })
 
-    if (!error) return
+    if (!error) throw new Error('split_create_expense accepted a group that does not exist')
     assertNoMissingFunctionError(error, 'split_create_expense')
     const msg = String(error.message || '')
     if (
@@ -224,7 +224,7 @@ async function main() {
       p_note: 'probe',
     })
 
-    if (!error) return
+    if (!error) throw new Error('split_record_settlement accepted a group that does not exist')
     assertNoMissingFunctionError(error, 'split_record_settlement')
     const msg = String(error.message || '')
     if (
@@ -243,7 +243,7 @@ async function main() {
       p_role: 'viewer',
     })
 
-    if (!error) return
+    if (!error) throw new Error('split_create_group_invite accepted a group that does not exist')
     assertNoMissingFunctionError(error, 'split_create_group_invite')
     const msg = String(error.message || '')
     if (
@@ -260,7 +260,7 @@ async function main() {
       p_token: 'readiness-probe-token',
     })
 
-    if (!error) return
+    if (!error) throw new Error('split_consume_group_invite accepted a probe token that does not exist')
     assertNoMissingFunctionError(error, 'split_consume_group_invite')
     const msg = String(error.message || '')
     if (
