@@ -227,7 +227,12 @@ export function optimisticallyInsertSplitExpense(groupId, expense) {
   queryClient.setQueryData(key, (old) => {
     if (!old) return [expense]
     if (old.some(e => e.id === expense.id)) {
-      return old.map(e => e.id === expense.id ? expense : e)
+      return old.map(e => {
+        if (e.id !== expense.id) return e
+        return expense.transactions === undefined && e.transactions !== undefined
+          ? { ...expense, transactions: e.transactions }
+          : expense
+      })
     }
     return [expense, ...old]
   })

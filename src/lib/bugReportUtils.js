@@ -62,6 +62,10 @@ export async function compressImage(file) {
       return file
     }
 
+    // Fill a white backdrop before drawing so transparent PNG pixels do not
+    // turn black when encoded as JPEG.
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(0, 0, width, height)
     ctx.drawImage(bitmap, 0, 0, width, height)
 
     const blob = await new Promise(resolve => {
