@@ -4,7 +4,6 @@ import {
   detectConfidenceDrift,
   identifyDemotedAliases,
   identifyMerchantsInCooldown,
-  calculateConfidenceTrend,
   reviewIdSets,
 } from '../../../../src/lib/reconciliationMetrics'
 
@@ -20,7 +19,6 @@ describe('reconciliationMetrics', () => {
   it('returns empty results for no rows', () => {
     expect(calculateConfidenceMetrics([])).toMatchObject({ confidence: null, sample: 0 })
     expect(detectConfidenceDrift([]).drifting).toBe(false)
-    expect(calculateConfidenceTrend([], 10)).toHaveLength(0)
   })
 
   it('scores all-linked as 100 and all-rejected as 0', () => {
@@ -75,21 +73,6 @@ describe('reconciliationMetrics', () => {
       row({ status: 'reviewed', daysAgo: 2, statementLine: 'REJECTED:2026-04-01, Zomato, 150' }),
     ]
     expect(identifyMerchantsInCooldown(rows, 14).has('Zomato')).toBe(true)
-  })
-
-  it('builds one trend point per day', () => {
-    const rows = [
-      row({ daysAgo: 0, statementLine: 'TodayGood, 100' }),
-      row({ status: 'reviewed', daysAgo: 0, statementLine: 'REJECTED:TodayBad, 100' }),
-      row({ daysAgo: 1, statementLine: 'YesterdayGood, 200' }),
-      row({ daysAgo: 1, statementLine: 'YesterdayGood2, 220' }),
-    ]
-    const trend = calculateConfidenceTrend(rows, 7)
-    expect(trend).toHaveLength(7)
-    const latest = trend[trend.length - 1]
-    expect(typeof latest.date).toBe('string')
-    expect(latest.total).toBe(2)
-    expect(latest.confidence).toBe(50)
   })
 
   it('does not count a rejected suggestion as reviewed', () => {

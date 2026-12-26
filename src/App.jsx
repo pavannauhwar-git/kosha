@@ -1,5 +1,5 @@
 import { BrowserRouter, useLocation } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { getMuiTheme } from './lib/muiTheme'
@@ -94,6 +94,7 @@ function AppShell() {
 
 export default function App() {
   const [mode, setMode] = useState(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+  const muiTheme = useMemo(() => getMuiTheme(mode), [mode])
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -105,7 +106,7 @@ export default function App() {
   }, [])
 
   return (
-    <ThemeProvider theme={getMuiTheme(mode)}>
+    <ThemeProvider theme={muiTheme}>
       <CssBaseline />
       <MotionConfig reducedMotion="user">
         <BrowserRouter>

@@ -103,7 +103,7 @@ export default function KoshaErrorPage({
                 <img
                   src={imageUrl}
                   alt="Error illustration"
-                  className="w-48 h-48 object-contain illustration drop-shadow-xl"
+                  className="w-36 h-36 sm:w-48 sm:h-48 object-contain illustration drop-shadow-xl"
                 />
               </motion.div>
               <h1 ref={headingRef} tabIndex="-1" className="text-[24px] font-bold leading-tight tracking-tight text-ink">

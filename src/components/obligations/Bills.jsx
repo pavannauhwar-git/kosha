@@ -390,6 +390,16 @@ export default function Bills({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusBillId, pending, paid, pendingLoading, paidLoading])
 
+  const highlightTimerRef = useRef(null)
+  const highlightScrollTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+      if (highlightScrollTimerRef.current) clearTimeout(highlightScrollTimerRef.current)
+    }
+  }, [])
+
   useEffect(() => {
     if (!focusBillId || focusRanForRef.current === focusBillId) return
 
@@ -403,20 +413,24 @@ export default function Bills({
     scrollBillToIndex(focusIndex, { behavior: 'smooth', block: 'center' })
 
     setHighlightedBillId(focusBillId)
-    setTimeout(() => {
+    if (highlightScrollTimerRef.current) clearTimeout(highlightScrollTimerRef.current)
+    highlightScrollTimerRef.current = setTimeout(() => {
+      highlightScrollTimerRef.current = null
       const el = document.getElementById(`bill-${focusBillId}`)
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 70)
 
-    const timeoutId = setTimeout(() => setHighlightedBillId(null), 2400)
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = setTimeout(() => {
+      highlightTimerRef.current = null
+      setHighlightedBillId(null)
+    }, 2400)
 
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       next.delete('focus')
       return next
     }, { replace: true })
-
-    return () => clearTimeout(timeoutId)
   }, [focusBillId, billRows, scrollBillToIndex, setSearchParams])
 
   async function handleExportCsv() {

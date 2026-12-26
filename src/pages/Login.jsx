@@ -428,6 +428,7 @@ export default function Login() {
                 <p className="text-label text-ink-2 text-center mt-4">
                   Remembered your password?{' '}
                   <button
+                    type="button"
                     onClick={() => {
                       setMode('signin')
                       setError(null)
@@ -442,6 +443,7 @@ export default function Login() {
                 <p className="text-label text-ink-2 text-center mt-4">
                   Opened the wrong page?{' '}
                   <button
+                    type="button"
                     onClick={() => {
                       setMode('signin')
                       setError(null)
@@ -456,6 +458,7 @@ export default function Login() {
                 <p className="text-label text-ink-2 text-center mt-4">
                   {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
                   <button
+                    type="button"
                     onClick={() => {
                       setMode(mode === 'signin' ? 'signup' : 'signin')
                       setError(null)

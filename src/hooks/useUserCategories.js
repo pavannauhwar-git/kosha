@@ -139,7 +139,7 @@ export const USER_CATEGORIES_QUERY_KEY = categoryQueryKey // factory: USER_CATEG
  * Create a new custom category for the current user.
  * Returns the category object (with .id = slug).
  */
-export async function createUserCategory({ label, type, icon = 'Tag' }) {
+export async function createUserCategory({ label, type, icon = 'Tag', color: customColor = null, bg: customBg = null }) {
   const authUserId = getAuthUserId()
   const userId = getActiveWalletUserId()
 
@@ -167,7 +167,9 @@ export async function createUserCategory({ label, type, icon = 'Tag' }) {
     const palette = CUSTOM_COLORS_BY_TYPE[type] || FALLBACK_CUSTOM_COLORS
     const sameTypeCount = active.filter((cat) => cat?.type === type).length
     const colorIndex = sameTypeCount % palette.length
-    const { color, bg } = palette[colorIndex]
+    const fallbackSwatch = palette[colorIndex]
+    const color = customColor || fallbackSwatch.color
+    const bg = customBg || fallbackSwatch.bg
 
     // Optimistic update
     const optimistic = {
@@ -240,7 +242,7 @@ export async function createUserCategory({ label, type, icon = 'Tag' }) {
  * Edit a custom category (label/icon).
  * Slug is intentionally preserved so existing transactions keep their category id.
  */
-export async function updateUserCategory({ dbId, label, icon = 'Tag' }) {
+export async function updateUserCategory({ dbId, label, icon = 'Tag', color: customColor = null, bg: customBg = null }) {
   const authUserId = getAuthUserId()
   const userId = getActiveWalletUserId()
 
@@ -264,19 +266,25 @@ export async function updateUserCategory({ dbId, label, icon = 'Tag' }) {
     }
     const optimistic = prev.map((cat) => (
       cat.dbId === dbId
-        ? { ...cat, label: trimmed, icon: icon || cat.icon || 'Tag' }
+        ? {
+          ...cat,
+          label: trimmed,
+          icon: icon || cat.icon || 'Tag',
+          ...(customColor ? { color: customColor } : {}),
+          ...(customBg ? { bg: customBg } : {}),
+        }
         : cat
     ))
     queryClient.setQueryData(categoryQueryKey(userId), optimistic)
     registerCustomCategories(optimistic)
 
     try {
+      const updates = { label: trimmed, icon }
+      if (customColor) updates.color = customColor
+      if (customBg) updates.bg = customBg
       const { data, error } = await supabase
         .from('user_categories')
-        .update({
-          label: trimmed,
-          icon,
-        })
+        .update(updates)
         .eq('id', dbId)
         .eq('user_id', userId)
         .select(COLUMNS)

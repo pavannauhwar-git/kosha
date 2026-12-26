@@ -49,13 +49,6 @@ export function resolvePostAuthPath(fallback = '/') {
   return fallback
 }
 
-export function getInviteToken(locationSearch = '') {
-  const queryToken = new URLSearchParams(locationSearch || '').get('invite')
-  if (queryToken) return queryToken
-
-  return readPendingInvite(PENDING_WALLET_INVITE_KEY)
-}
-
 export async function createInvite({ supabaseClient, userId }) {
   if (!supabaseClient) throw new Error('supabaseClient is required')
   if (!userId) throw new Error('userId is required')

@@ -547,7 +547,7 @@ export default function Guide() {
                   type="button"
                   disabled={selectedIndex <= 0}
                   onClick={() => moveFeature(-1)}
-                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-warning-bg hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-warning-text font-semibold text-[13px] transition-[transform,opacity] duration-150 w-full"
+                  className="flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-kosha-surface-2 border border-kosha-border hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-ink font-semibold text-[13px] transition-[transform,opacity] duration-150 w-full"
                 >
                   <ArrowLeft size={14} />
                   <span>Prev</span>

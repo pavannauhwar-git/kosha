@@ -211,11 +211,17 @@ export default function Reconciliation() {
   )
 
   const statementSummary = useMemo(() => {
+    let valid = 0
+    let matched = 0
+    let highConfidence = 0
+    let linkedSuggestions = 0
+    for (const row of statementMatches) {
+      if (row.entry.isValid) valid += 1
+      if (row.best) matched += 1
+      if (row.confidence === 'high') highConfidence += 1
+      if (row.best?.txn?.id && linkedIdSet.has(row.best.txn.id)) linkedSuggestions += 1
+    }
     const total = statementMatches.length
-    const valid = statementMatches.filter((row) => row.entry.isValid).length
-    const matched = statementMatches.filter((row) => !!row.best).length
-    const highConfidence = statementMatches.filter((row) => row.confidence === 'high').length
-    const linkedSuggestions = statementMatches.filter((row) => row.best?.txn?.id && linkedIdSet.has(row.best.txn.id)).length
     const conversion = matched > 0 ? Math.round((linkedSuggestions / matched) * 100) : 0
     return { total, valid, matched, highConfidence, linkedSuggestions, conversion }
   }, [statementMatches, linkedIdSet])
@@ -241,12 +247,19 @@ export default function Reconciliation() {
   const statementLimit = statementPage.key === statementPageKey ? statementPage.limit : STATEMENT_PAGE_SIZE
 
   const statementRowsByFilter = useMemo(() => {
-    const unlinked = statementMatches.filter((row) => row.best?.txn?.id && !linkedIdSet.has(row.best.txn.id))
+    const unlinked = []
+    const unmatched = []
+    const invalid = []
+    for (const row of statementMatches) {
+      if (row.best?.txn?.id && !linkedIdSet.has(row.best.txn.id)) unlinked.push(row)
+      if (row.entry.isValid && !row.best) unmatched.push(row)
+      if (!row.entry.isValid) invalid.push(row)
+    }
     return {
       all: statementMatches,
       unlinked,
-      unmatched: statementMatches.filter((row) => row.entry.isValid && !row.best),
-      invalid: statementMatches.filter((row) => !row.entry.isValid),
+      unmatched,
+      invalid,
     }
   }, [statementMatches, linkedIdSet])
   const filteredStatementRows = statementRowsByFilter[statementFilter] || statementMatches
@@ -315,21 +328,38 @@ export default function Reconciliation() {
     [visibleItems, queueStartIndex, queueEndIndex]
   )
 
-  const reviewCounts = useMemo(() => ({
-    queue: insights.candidates.filter((item) => !effectiveReviewedIds.has(item?.txn?.id)).length,
-    linked: insights.candidates.filter((item) => linkedIdSet.has(item?.txn?.id)).length,
-    reviewed: insights.candidates.filter((item) => {
+  const candidateStats = useMemo(() => {
+    let queue = 0
+    let linked = 0
+    let reviewed = 0
+    let missingCategory = 0
+    let missingDetails = 0
+    let duplicates = 0
+    for (const item of insights.candidates) {
       const id = item?.txn?.id
-      return effectiveReviewedIds.has(id) && !linkedIdSet.has(id)
-    }).length,
-  }), [insights.candidates, effectiveReviewedIds, linkedIdSet])
+      const isLinked = linkedIdSet.has(id)
+      const isReviewed = effectiveReviewedIds.has(id)
+      if (!isReviewed) queue += 1
+      if (isLinked) linked += 1
+      else if (isReviewed) reviewed += 1
+      if (item.flags.missingCategory) missingCategory += 1
+      if (item.flags.missingDescription || item.flags.missingPaymentMode) missingDetails += 1
+      if (item.flags.potentialDuplicate) duplicates += 1
+    }
+    return {
+      reviewCounts: { queue, linked, reviewed },
+      qualityCounts: {
+        all: insights.candidates.length,
+        'missing-category': missingCategory,
+        'missing-details': missingDetails,
+        duplicates,
+      },
+      resolved: linked + reviewed,
+    }
+  }, [insights.candidates, effectiveReviewedIds, linkedIdSet])
 
-  const qualityCounts = useMemo(() => ({
-    all: insights.candidates.length,
-    'missing-category': insights.candidates.filter((item) => item.flags.missingCategory).length,
-    'missing-details': insights.candidates.filter((item) => item.flags.missingDescription || item.flags.missingPaymentMode).length,
-    duplicates: insights.candidates.filter((item) => item.flags.potentialDuplicate).length,
-  }), [insights.candidates])
+  const reviewCounts = candidateStats.reviewCounts
+  const qualityCounts = candidateStats.qualityCounts
 
   const reviewProgress = useMemo(() => {
     const total = insights.candidates.length
@@ -337,16 +367,12 @@ export default function Reconciliation() {
       return { total: 0, resolved: 0, queue: 0, pct: 100 }
     }
 
-    const resolved = insights.candidates.filter((item) => {
-      const id = item?.txn?.id
-      return linkedIdSet.has(id) || effectiveReviewedIds.has(id)
-    }).length
-
+    const resolved = candidateStats.resolved
     const queue = Math.max(0, total - resolved)
     const pct = Math.round((resolved / total) * 100)
 
     return { total, resolved, queue, pct }
-  }, [insights.candidates, linkedIdSet, effectiveReviewedIds])
+  }, [insights.candidates, candidateStats.resolved])
 
   const reconciliationFunnel = useMemo(() => {
     if (!needsOverviewInsights) {

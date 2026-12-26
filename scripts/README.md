@@ -5,7 +5,7 @@ This folder contains project scripts used for development, verification, release
 ## Structure
 
 - `load_env.mjs`: Shared env loader for the live Node scripts. Also refuses to run unless `E2E_EXPECTED_PROJECT_REF` matches `VITE_SUPABASE_URL`.
-- `generate_app_icons.py`: PWA icon generator (uses Pillow + Roboto-Black.ttf).
+- `generate_app_icons.py`: PWA icon generator (uses Pillow).
 - `ops/`: Operational and release checks.
 	- `check_deploy_readiness.mjs`
 	- `release_candidate_check.mjs`

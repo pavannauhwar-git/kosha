@@ -181,11 +181,17 @@ export async function installOfflineRoutes(page) {
         ]
       } else if (rpcName === 'get_year_summary') {
         const currentMonth = new Date().getMonth() + 1
-        payload = [
-          { month: currentMonth, type: 'income', is_repayment: false, category: null, investment_vehicle: null, total: 120000 },
-          { month: currentMonth, type: 'expense', is_repayment: false, category: 'housing', investment_vehicle: null, total: 28000 },
-          { month: currentMonth, type: 'investment', is_repayment: false, category: null, investment_vehicle: 'Mutual Funds', total: 25000 },
-        ]
+        payload = {
+          monthly_data: [
+            { month_num: currentMonth, income: 120000, repayments: 0, expense: 28000, investment: 25000 },
+          ],
+          category_data: { housing: 28000 },
+          vehicle_data: { 'Mutual Funds': 25000 },
+          totals: { income: 120000, repayments: 0, expense: 28000, investment: 25000, count: 3 },
+          top5_expenses: [
+            { description: 'Rent', category: 'housing', amount: 28000 },
+          ],
+        }
       } else if (rpcName === 'generate_recurring_transactions') {
         payload = 0
       }

@@ -106,10 +106,10 @@ export default function Transactions() {
   const debouncedSearch = useDebounce(search, 300)
   const isSearchDebouncing = search !== debouncedSearch
   const focusTxnId = searchParams.get('focus')
-  const linkedLoanFilter = searchParams.get('linked_loan') || null
-  const linkedBillFilter = searchParams.get('linked_bill') || null
-  const linkedSplitExpenseFilter = searchParams.get('linked_split_expense') || null
-  const linkedSplitSettlementFilter = searchParams.get('linked_split_settlement') || null
+  const linkedLoanFilter = searchParams.get('linked_loan') || undefined
+  const linkedBillFilter = searchParams.get('linked_bill') || undefined
+  const linkedSplitExpenseFilter = searchParams.get('linked_split_expense') || undefined
+  const linkedSplitSettlementFilter = searchParams.get('linked_split_settlement') || undefined
 
   // Router updates run in a transition, after the filter state changes that
   // come with them, so the URL sync effect below would write the old linked
@@ -1040,7 +1040,7 @@ export default function Transactions() {
                     className={spacingClass}
                   >
                     <div className="list-card overflow-clip">
-                      <div className="flex items-center justify-between px-5 py-3 border-b border-kosha-border bg-kosha-card-header rounded-t-card sticky top-0 z-10">
+                      <div className="flex items-center justify-between px-5 py-3 border-b border-kosha-border bg-kosha-card-header rounded-t-card sticky top-[var(--sticky-top-offset)] z-10">
                         <span className="text-caption font-semibold text-ink-3 uppercase tracking-wide">
                           {dateLabel(dateKey)}
                         </span>

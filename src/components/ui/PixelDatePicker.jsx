@@ -122,12 +122,24 @@ export default function PixelDatePicker({
         case 'ArrowDown':
           nextDate = addDays(viewDate, 7)
           break
-        case 'PageUp':
-          nextDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, viewDate.getDate(), 12)
+        case 'PageUp': {
+          const y = viewDate.getFullYear()
+          const m = viewDate.getMonth() - 1
+          const targetYear = m < 0 ? y - 1 : y
+          const targetMonth = (m + 12) % 12
+          const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate()
+          nextDate = new Date(targetYear, targetMonth, Math.min(viewDate.getDate(), lastDay), 12)
           break
-        case 'PageDown':
-          nextDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, viewDate.getDate(), 12)
+        }
+        case 'PageDown': {
+          const y = viewDate.getFullYear()
+          const m = viewDate.getMonth() + 1
+          const targetYear = m > 11 ? y + 1 : y
+          const targetMonth = m % 12
+          const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate()
+          nextDate = new Date(targetYear, targetMonth, Math.min(viewDate.getDate(), lastDay), 12)
           break
+        }
         case 'Home':
           nextDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1, 12)
           break

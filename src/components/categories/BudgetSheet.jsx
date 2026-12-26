@@ -241,11 +241,12 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       inputMode="decimal"
                       pattern="[0-9.]*"
                       name={`budget-${cat.id}`}
+                      aria-label={`${cat.label} monthly budget`}
                       placeholder="—"
                       value={draft}
                       onChange={(e) => handleDraftChange(cat.id, e.target.value)}
                       disabled={Boolean(saving)}
-                      className="w-[72px] h-7 rounded-chip border border-kosha-border bg-kosha-surface
+                      className="w-[76px] min-h-[36px] h-9 rounded-chip border border-kosha-border bg-kosha-surface
                                  text-[12px] font-semibold text-ink tabular-nums text-right px-2
                                  focus:outline-none focus:ring-1 focus:ring-brand/40
                                  disabled:opacity-50 placeholder:text-ink-4"
@@ -256,7 +257,8 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       type="button"
                       onClick={() => handleSave(cat.id)}
                       disabled={Boolean(saving)}
-                      className="h-7 px-2 rounded-chip bg-brand text-brand-on text-[11px] font-semibold
+                      aria-label={`Set ${cat.label} budget`}
+                      className="min-h-[36px] h-9 px-3 rounded-chip bg-brand text-brand-on text-[11px] font-semibold
                                  disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                     >
                       {isSaving ? '…' : 'Set'}
@@ -267,7 +269,8 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       type="button"
                       onClick={() => handleDelete(cat.id)}
                       disabled={Boolean(saving)}
-                      className="h-7 px-2 rounded-chip bg-expense-bg text-expense-text text-[11px] font-semibold
+                      aria-label={`Remove ${cat.label} budget`}
+                      className="min-h-[36px] min-w-[36px] h-9 px-2.5 rounded-chip bg-expense-bg text-expense-text text-[13px] font-semibold
                                  disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                     >
                       {isSaving ? '…' : '×'}

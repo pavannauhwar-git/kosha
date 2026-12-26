@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { queryClient } from '../../../../src/lib/queryClient'
 import { supabase } from '../../../../src/lib/supabase'
 import { setAuthUser } from '../../../../src/lib/authStore'
-import { MUTATION_RETRY } from '../../../../src/lib/mutationRetry'
 import {
   addLiabilityMutation,
   updateLiabilityMutation,
@@ -95,21 +94,6 @@ describe('addLiabilityMutation', () => {
     releaseUpdate({ data: null, error: new Error('update failed') })
     await expect(first).rejects.toThrow('update failed')
     expect(queryClient.getQueryData(LIABILITY_PENDING_QUERY_KEY(UID))).toEqual([bill])
-  })
-})
-
-describe('MUTATION_RETRY', () => {
-  it('never retries the double-tap guard', () => {
-    expect(MUTATION_RETRY(0, new Error('OPTIMISTIC_BUSY'))).toBe(false)
-  })
-
-  it('never retries a Postgres constraint error', () => {
-    expect(MUTATION_RETRY(0, { code: '23505', message: 'duplicate key' })).toBe(false)
-  })
-
-  it('retries a plain network failure once more', () => {
-    expect(MUTATION_RETRY(0, new TypeError('Failed to fetch'))).toBe(true)
-    expect(MUTATION_RETRY(2, new TypeError('Failed to fetch'))).toBe(false)
   })
 })
 

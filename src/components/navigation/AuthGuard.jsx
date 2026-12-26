@@ -69,7 +69,7 @@ function TransactionsSkeleton() {
       <div className="flex gap-2">
         <S className="h-8 w-20 rounded-pill" delay={20} />
         <S className="h-8 w-24 rounded-pill" delay={40} />
-        <S className="h-8 w-18 rounded-pill" delay={60} />
+        <S className="h-8 w-[72px] rounded-pill" delay={60} />
       </div>
       {/* Transaction rows */}
       <div className="space-y-4 pt-1">
