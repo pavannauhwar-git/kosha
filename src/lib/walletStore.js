@@ -116,13 +116,13 @@ export function setActiveWalletUserId(userId) {
   //   2. A defensive predicate: evict any query whose LAST key segment is a
   //      UUID that is not the wallet we are switching to. This catches new
   //      user-scoped query families that were never added to the list.
-  queryClient.removeQueries({
-    predicate: (query) => {
-      const key = query.queryKey
-      if (Array.isArray(key) && WALLET_INVALIDATION_LIST.includes(key[0])) return true
-      const last = Array.isArray(key) ? key[key.length - 1] : null
-      if (typeof last === 'string' && UUID_RE.test(last) && last !== userId) return true
-      return false
-    },
-  })
+  const predicate = (query) => {
+    const key = query.queryKey
+    if (Array.isArray(key) && WALLET_INVALIDATION_LIST.includes(key[0])) return true
+    const last = Array.isArray(key) ? key[key.length - 1] : null
+    if (typeof last === 'string' && UUID_RE.test(last) && last !== userId) return true
+    return false
+  }
+  void queryClient.cancelQueries({ predicate })
+  queryClient.removeQueries({ predicate })
 }

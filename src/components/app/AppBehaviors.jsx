@@ -16,6 +16,7 @@ import {
   ALL_TIME_BALANCE_DATE,
   futureTransactionsSummaryKey,
   fetchFutureTransactionSummary,
+  inFlightDeletedTxnIds,
 } from '../../hooks/useTransactions'
 import { M3_SPRING_SNAPPY } from '../../lib/animations'
 import { fromRupees, toRupees } from '../../lib/paise'
@@ -23,7 +24,7 @@ import { ROUTE_PRELOADERS } from './AppRoutes'
 import { NAV, BOTTOM_NAV_HIDE_ON } from './Navigation'
 
 export const DASHBOARD_RECENT_COLUMNS =
-  'id, date, created_at, type, amount, description, category, investment_vehicle, is_repayment, payment_mode, notes, source_transaction_id, linked_split_expense_id, linked_split_settlement_id, linked_bill_id, linked_loan_id'
+  'id, user_id, date, created_at, type, amount, description, category, investment_vehicle, is_repayment, payment_mode, notes, source_transaction_id, linked_split_expense_id, linked_split_settlement_id, linked_bill_id, linked_loan_id'
 
 const _scrollPositions = new Map()
 
@@ -96,6 +97,7 @@ export function RecurringSync() {
 
 export function DashboardWarmPrefetch() {
   const { user } = useAuth()
+  const activeWalletUserId = useActiveWallet()
 
   useEffect(() => {
     if (!user?.id) return
@@ -107,7 +109,8 @@ export function DashboardWarmPrefetch() {
     const todayISO = `${year}-${String(month).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
     const runPrefetch = async () => {
-      const targetUserId = getActiveWalletUserId() || user.id
+      const targetUserId = activeWalletUserId || getActiveWalletUserId() || user.id
+      if (cancelled) return
       try {
         await Promise.all([
           queryClient.prefetchQuery({
@@ -119,10 +122,11 @@ export function DashboardWarmPrefetch() {
                 .eq('user_id', targetUserId)
                 .order('date', { ascending: false })
                 .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
                 .limit(5)
 
               if (error) throw error
-              return data || []
+              return (data || []).filter((r) => !inFlightDeletedTxnIds.has(r.id))
             },
             staleTime: 15 * 1000,
           }),
@@ -172,7 +176,7 @@ export function DashboardWarmPrefetch() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [user?.id])
+  }, [user?.id, activeWalletUserId])
 
   return null
 }
@@ -214,17 +218,24 @@ export function QueryErrorRecovery({ inline = false } = {}) {
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
+    let timerId = null
     const syncErrorState = () => {
-      const errored = qc.getQueryCache().findAll({
-        predicate: (q) => q.state.status === 'error' && q.getObserversCount() > 0,
-      })
-      setTimeout(() => {
+      if (timerId !== null) clearTimeout(timerId)
+      timerId = setTimeout(() => {
+        timerId = null
+        const errored = qc.getQueryCache().findAll({
+          predicate: (q) => q.state.status === 'error' && q.getObserversCount() > 0,
+        })
         setHasErrors(errored.length > 0)
       }, 0)
     }
 
     syncErrorState()
-    return qc.getQueryCache().subscribe(syncErrorState)
+    const unsubscribe = qc.getQueryCache().subscribe(syncErrorState)
+    return () => {
+      if (timerId !== null) clearTimeout(timerId)
+      unsubscribe()
+    }
   }, [qc])
 
   useEffect(() => {

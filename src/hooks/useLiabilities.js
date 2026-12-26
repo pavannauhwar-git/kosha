@@ -459,10 +459,18 @@ export async function markLiabilityPaidMutation(input, __testOverrides = null) {
       await queryClient.cancelQueries({ queryKey: ['transactions'] })
       await queryClient.cancelQueries({ queryKey: ['transactionsRecent'] })
 
-      optimisticallyMarkLiabilityPaid(paidOn ? { ...liability, paid_at: paidOn } : liability, targetUserId, { optimistic: false })
-
       const rpcRow = Array.isArray(result) ? result[0] : result
       const txnId = rpcRow?.transaction_id || tempId
+
+      optimisticallyMarkLiabilityPaid(
+        {
+          ...(paidOn ? { ...liability, paid_at: paidOn } : liability),
+          linked_transaction_id: txnId,
+          payment_txn_created: true,
+        },
+        targetUserId,
+        { optimistic: false }
+      )
 
       optimisticallyUpsertTransactionInCache({
         id: txnId,
@@ -518,7 +526,16 @@ export async function linkTransactionToBillMutation({ bill, transactionId, paidO
     const result = await markPaid(bill, { transactionId, paidOn })
     suppress('liabilities')
     suppress('transactions')
-    optimisticallyMarkLiabilityPaid({ ...bill, paid_at: paidOn || null }, targetUserId, { optimistic: false })
+    optimisticallyMarkLiabilityPaid(
+      {
+        ...bill,
+        paid_at: paidOn || null,
+        linked_transaction_id: transactionId,
+        payment_txn_created: false,
+      },
+      targetUserId,
+      { optimistic: false }
+    )
     refreshLiabilityAndTransactionCachesInBackground({
       invalidateLiabilityFn: invalidateLiabilityCache,
       invalidateTransactionFn: invalidateTransactionCache,

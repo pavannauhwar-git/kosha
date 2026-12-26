@@ -140,13 +140,14 @@ export const USER_CATEGORIES_QUERY_KEY = categoryQueryKey // factory: USER_CATEG
  * Returns the category object (with .id = slug).
  */
 export async function createUserCategory({ label, type, icon = 'Tag' }) {
-  return withOptimisticGuard(['userCategories'], async () => {
-    const authUserId = getAuthUserId()
-    const userId = getActiveWalletUserId()
+  const authUserId = getAuthUserId()
+  const userId = getActiveWalletUserId()
 
-    if (userId !== authUserId) {
-      throw new Error('Shared wallets are view-only. You cannot create categories here.')
-    }
+  if (userId !== authUserId) {
+    throw new Error('Shared wallets are view-only. You cannot create categories here.')
+  }
+
+  return withOptimisticGuard(['userCategories', userId], async () => {
 
     const labelError = categoryLabelError(label)
     if (labelError) throw new Error(labelError)
@@ -205,16 +206,20 @@ export async function createUserCategory({ label, type, icon = 'Tag' }) {
       if (error) throw error
 
       const created = toCategory(data)
-      const afterCreate = (queryClient.getQueryData(categoryQueryKey(userId)) || []).map((cat) => (
-        cat.id === slug ? created : cat
-      ))
-      queryClient.setQueryData(categoryQueryKey(userId), afterCreate)
-      registerCustomCategories(afterCreate)
+      if (getActiveWalletUserId() === userId) {
+        const afterCreate = (queryClient.getQueryData(categoryQueryKey(userId)) || []).map((cat) => (
+          cat.id === slug ? created : cat
+        ))
+        queryClient.setQueryData(categoryQueryKey(userId), afterCreate)
+        registerCustomCategories(afterCreate)
+      }
 
       return created
     } catch (e) {
-      queryClient.setQueryData(categoryQueryKey(userId), prev)
-      registerCustomCategories(prev)
+      if (getActiveWalletUserId() === userId) {
+        queryClient.setQueryData(categoryQueryKey(userId), prev)
+        registerCustomCategories(prev)
+      }
       const message = String(e?.message || '')
       const code = String(e?.code || '')
 
@@ -236,13 +241,14 @@ export async function createUserCategory({ label, type, icon = 'Tag' }) {
  * Slug is intentionally preserved so existing transactions keep their category id.
  */
 export async function updateUserCategory({ dbId, label, icon = 'Tag' }) {
-  return withOptimisticGuard(['userCategories'], async () => {
-    const authUserId = getAuthUserId()
-    const userId = getActiveWalletUserId()
+  const authUserId = getAuthUserId()
+  const userId = getActiveWalletUserId()
 
-    if (userId !== authUserId) {
-      throw new Error('Shared wallets are view-only. You cannot edit categories here.')
-    }
+  if (userId !== authUserId) {
+    throw new Error('Shared wallets are view-only. You cannot edit categories here.')
+  }
+
+  return withOptimisticGuard(['userCategories', userId], async () => {
 
     if (!dbId) {
       throw new Error('Category id is required')
@@ -279,16 +285,20 @@ export async function updateUserCategory({ dbId, label, icon = 'Tag' }) {
       if (error) throw error
 
       const updated = toCategory(data)
-      const next = (queryClient.getQueryData(categoryQueryKey(userId)) || []).map((cat) => (
-        cat.dbId === dbId ? updated : cat
-      ))
-      queryClient.setQueryData(categoryQueryKey(userId), next)
-      registerCustomCategories(next)
+      if (getActiveWalletUserId() === userId) {
+        const next = (queryClient.getQueryData(categoryQueryKey(userId)) || []).map((cat) => (
+          cat.dbId === dbId ? updated : cat
+        ))
+        queryClient.setQueryData(categoryQueryKey(userId), next)
+        registerCustomCategories(next)
+      }
 
       return updated
     } catch (e) {
-      queryClient.setQueryData(categoryQueryKey(userId), prev)
-      registerCustomCategories(prev)
+      if (getActiveWalletUserId() === userId) {
+        queryClient.setQueryData(categoryQueryKey(userId), prev)
+        registerCustomCategories(prev)
+      }
 
       const message = String(e?.message || '')
       const code = String(e?.code || '')
@@ -303,13 +313,14 @@ export async function updateUserCategory({ dbId, label, icon = 'Tag' }) {
 }
 
 async function setCategoryArchived(dbId, archived) {
-  return withOptimisticGuard(['userCategories'], async () => {
-    const authUserId = getAuthUserId()
-    const userId = getActiveWalletUserId()
+  const authUserId = getAuthUserId()
+  const userId = getActiveWalletUserId()
 
-    if (userId !== authUserId) {
-      throw new Error('Shared wallets are view-only. You cannot change categories here.')
-    }
+  if (userId !== authUserId) {
+    throw new Error('Shared wallets are view-only. You cannot change categories here.')
+  }
+
+  return withOptimisticGuard(['userCategories', userId], async () => {
 
     const prev = queryClient.getQueryData(categoryQueryKey(userId)) || []
     const target = prev.find(c => c.dbId === dbId)
@@ -337,8 +348,10 @@ async function setCategoryArchived(dbId, archived) {
       if (error) throw error
       return target ? { ...target, archived } : null
     } catch (e) {
-      queryClient.setQueryData(categoryQueryKey(userId), prev)
-      registerCustomCategories(prev)
+      if (getActiveWalletUserId() === userId) {
+        queryClient.setQueryData(categoryQueryKey(userId), prev)
+        registerCustomCategories(prev)
+      }
       if (!archived && (String(e?.message || '').includes('duplicate') || String(e?.code || '') === '23505')) {
         throw new Error('Another category already uses this name. Rename it first.')
       }
