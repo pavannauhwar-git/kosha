@@ -77,7 +77,7 @@
   },
   "src/pages/Transactions.jsx": {
     "react-hooks/set-state-in-effect": {
-      "count": 4
+      "count": 3
     }
   }
 }
