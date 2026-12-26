@@ -1,9 +1,7 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { fmt } from '../../../lib/utils'
 import { dayKey } from '../../../lib/dayKey'
 import { MONTH_SHORT } from '../../../lib/constants'
-import { M3_EASE_DECELERATE } from '../../../lib/animations'
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -47,41 +45,6 @@ const HeatmapCell = memo(function HeatmapCell({ day, onHover, onLeave }) {
     />
   )
 })
-
-/* ── Month sparkline bar ──────────────────────────────────────────────── */
-function MonthSparkline({ monthTotals, year }) {
-  const shouldReduceMotion = useReducedMotion()
-  const max = Math.max(...monthTotals.map((m) => m.total), 1)
-  return (
-    <div className="flex items-end gap-1 mt-3" style={{ height: 36 }}>
-      {monthTotals.map((m, idx) => {
-        const hasSpend = m.total > 0
-        const pct = hasSpend ? Math.max(10, Math.round((m.total / max) * 100)) : 6
-        return (
-          <div
-            key={`${year}-${m.month}`}
-            className="flex-1 h-full flex flex-col items-center justify-end"
-            title={`${MONTH_SHORT[m.month]}: ${fmt(Math.round(m.total))}`}
-          >
-            <motion.div
-              initial={shouldReduceMotion ? false : { scaleY: 0, opacity: 0.4 }}
-              animate={{ scaleY: 1, opacity: hasSpend ? 0.9 : 0.35 }}
-              transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.36, delay: Math.min(idx * 0.015, 0.16), ease: M3_EASE_DECELERATE }}
-              className="origin-bottom w-full rounded-t-[3px]"
-              style={{
-                height: `${pct}%`,
-                minHeight: hasSpend ? 4 : 2,
-                backgroundColor: hasSpend ? 'var(--ds-primary)' : 'var(--ds-border-strong)',
-              }}
-            />
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-
 
 /* ── CalendarHeatmap ──────────────────────────────────────────────────── */
 export default function CalendarHeatmap({ dailyTotals = {}, year, loading }) {
@@ -360,19 +323,6 @@ export default function CalendarHeatmap({ dailyTotals = {}, year, loading }) {
               ))}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* ── Month sparkline ────────────────────────────────────────── */}
-      <div className="mt-2">
-        <MonthSparkline monthTotals={monthTotals} year={year} />
-        <div className="flex items-center gap-1 mt-1.5">
-          {MONTH_SHORT.map((m) => (
-            <span key={m} className="text-[11px] text-ink-3 flex-1 text-center leading-none">
-              <span className="sm:hidden">{m[0]}</span>
-              <span className="hidden sm:inline">{m}</span>
-            </span>
-          ))}
         </div>
       </div>
 
