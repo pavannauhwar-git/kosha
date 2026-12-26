@@ -6,6 +6,8 @@ import {
 } from './useTransactions'
 import { useAppMutation } from './useAppMutation'
 import { useAppToast } from '../context/ToastContext'
+import { toToastMessage } from '../lib/errorTaxonomy'
+import { retryWhileBusy } from '../lib/mutationRetry'
 import { readLocalStorage } from '../lib/safeStorage'
 import { useUndoableDelete } from './useUndoableDelete'
 
@@ -26,14 +28,14 @@ export function useTransactionDeleter(activeWalletUserId, data) {
 
   const { schedule, undo } = useUndoableDelete({
     commit: async (id) => {
-      const ok = await commitDelete(id)
+      const ok = await retryWhileBusy(() => commitDelete(id))
       if (ok === false) {
         throw new Error('Switched wallets before delete finished. Deletion canceled.')
       }
       return ok
     },
     restore: ({ txn, walletUserId }) => optimisticallyUpsertTransactionInCache(txn, walletUserId),
-    onError: (e) => pushToast(e.message || 'Could not delete transaction.', { duration: 4200 }),
+    onError: (e) => pushToast(toToastMessage(e, 'Could not delete transaction.'), { duration: 4200 }),
     windowMs: DELETE_UNDO_WINDOW_MS,
   })
 
@@ -43,10 +45,10 @@ export function useTransactionDeleter(activeWalletUserId, data) {
 
     if (!txn || shouldCommitDeleteImmediately()) {
       try {
-        await removeNow(id)
+        await retryWhileBusy(() => removeNow(id))
         return true
       } catch (e) {
-        pushToast(e.message || 'Could not delete transaction.', { duration: 4200 })
+        pushToast(toToastMessage(e, 'Could not delete transaction.'), { duration: 4200 })
         throw e
       }
     }

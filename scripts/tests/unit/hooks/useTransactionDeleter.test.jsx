@@ -135,4 +135,27 @@ describe('useTransactionDeleter', () => {
       { duration: 4200 },
     )
   })
+
+  it('retries commit when another save holds the lock and never shows raw OPTIMISTIC_BUSY', async () => {
+    const toast = mockToast()
+    const mutateAsyncSpy = vi.fn()
+      .mockRejectedValueOnce(new Error('OPTIMISTIC_BUSY'))
+      .mockResolvedValueOnce(true)
+    UseAppMutation.useAppMutation.mockReturnValue({ mutateAsync: mutateAsyncSpy })
+
+    const row = { id: 'txn-busy', amount: 100 }
+    const { result } = renderHook(() => useTransactionDeleter('wallet-1', [row]))
+
+    await act(async () => {
+      result.current.handleDelete('txn-busy')
+    })
+
+    await act(async () => {
+      await vi.runAllTimersAsync()
+    })
+
+    expect(mutateAsyncSpy).toHaveBeenCalledTimes(2)
+    expect(UseTransactions.optimisticallyUpsertTransactionInCache).not.toHaveBeenCalled()
+    expect(toast.pushToast).not.toHaveBeenCalledWith('OPTIMISTIC_BUSY', expect.anything())
+  })
 })
