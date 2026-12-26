@@ -340,6 +340,13 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
     const nextMonth = { ...monthData }
     if (txn.type === 'expense') {
       nextMonth.expense = toRupees(clampZeroP(fromRupees(nextMonth.expense || 0) + impactP))
+      if (monthData.byCategory && typeof monthData.byCategory === 'object' && txn.category) {
+        const nextByCategory = { ...monthData.byCategory }
+        const nextCatP = clampZeroP(fromRupees(nextByCategory[txn.category] || 0) + impactP)
+        if (nextCatP > 0n) nextByCategory[txn.category] = toRupees(nextCatP)
+        else delete nextByCategory[txn.category]
+        nextMonth.byCategory = nextByCategory
+      }
     } else if (txn.type === 'income') {
       if (txn.is_repayment) {
         nextMonth.repayments = toRupees(clampZeroP(fromRupees(nextMonth.repayments || 0) + impactP))
@@ -348,6 +355,22 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
       }
     } else if (txn.type === 'investment') {
       nextMonth.investment = toRupees(clampZeroP(fromRupees(nextMonth.investment || 0) + impactP))
+      if (monthData.byVehicle && typeof monthData.byVehicle === 'object') {
+        const vehicle = txn.investment_vehicle || 'Other'
+        const nextByVehicle = { ...monthData.byVehicle }
+        const nextVehP = clampZeroP(fromRupees(nextByVehicle[vehicle] || 0) + impactP)
+        if (nextVehP > 0n) nextByVehicle[vehicle] = toRupees(nextVehP)
+        else delete nextByVehicle[vehicle]
+        nextMonth.byVehicle = nextByVehicle
+      }
+    }
+    if (typeof monthData.balance === 'number') {
+      nextMonth.balance = toRupees(
+        fromRupees(nextMonth.earned || 0)
+        + fromRupees(nextMonth.repayments || 0)
+        - fromRupees(nextMonth.expense || 0)
+        - fromRupees(nextMonth.investment || 0)
+      )
     }
     queryClient.setQueryData(monthKey, nextMonth)
   }
@@ -371,6 +394,16 @@ function adjustAggregatesForTransaction(txn, targetUserId, sign) {
   const currentBalance = queryClient.getQueryData(todayBalanceKey)
   if (typeof currentBalance === 'number' && txnDate <= todayISO) {
     queryClient.setQueryData(todayBalanceKey, toRupees(fromRupees(currentBalance) + diffP))
+  }
+
+  // 3. Today's spend — keys are ['todayExpenses', date, userId].
+  if (txn.type === 'expense' && txnDate === todayISO) {
+    const todayEntries = queryClient.getQueriesData({ queryKey: ['todayExpenses', todayISO, targetUserId] })
+    for (const [key, currentTotal] of todayEntries) {
+      if (typeof currentTotal !== 'number') continue
+      if (key?.[1] !== todayISO || key?.[2] !== targetUserId) continue
+      queryClient.setQueryData(key, toRupees(clampZeroP(fromRupees(currentTotal) + impactP)))
+    }
   }
 
   // Keep the future-dated summary in lockstep with all-time balance so
@@ -1099,18 +1132,18 @@ export function optimisticallyDeleteTransactionFromCache(id, targetUserId) {
   for (const [key, rows] of listEntries) {
     const queryTargetId = key?.[2]
     if (queryTargetId && queryTargetId !== targetUserId) continue
+    if (!Array.isArray(rows)) continue
 
-    const baseRows = Array.isArray(rows) ? rows : []
-    queryClient.setQueryData(key, baseRows.filter((row) => row?.id !== id))
+    queryClient.setQueryData(key, rows.filter((row) => row?.id !== id))
   }
 
   const recentEntries = queryClient.getQueriesData({ queryKey: ['transactionsRecent'] })
   for (const [key, rows] of recentEntries) {
     const queryTargetId = key?.[2]
     if (queryTargetId && queryTargetId !== targetUserId) continue
+    if (!Array.isArray(rows)) continue
 
-    const baseRows = Array.isArray(rows) ? rows : []
-    queryClient.setQueryData(key, baseRows.filter((row) => row?.id !== id))
+    queryClient.setQueryData(key, rows.filter((row) => row?.id !== id))
   }
 }
 
@@ -1139,8 +1172,8 @@ export function optimisticallyDeleteTransactionsByLoanId(loanId, targetUserId) {
     const entries = queryClient.getQueriesData({ queryKey: family })
     for (const [key, rows] of entries) {
       if (key?.[2] && key[2] !== targetUserId) continue
-      const baseRows = Array.isArray(rows) ? rows : []
-      queryClient.setQueryData(key, baseRows.filter((row) => row?.linked_loan_id !== loanId))
+      if (!Array.isArray(rows)) continue
+      queryClient.setQueryData(key, rows.filter((row) => row?.linked_loan_id !== loanId))
     }
   }
   return deletedTxnIds
@@ -1179,8 +1212,8 @@ export function optimisticallyDeleteTransactionsByBillId(billId, targetUserId, p
     const entries = queryClient.getQueriesData({ queryKey: family })
     for (const [key, rows] of entries) {
       if (key?.[2] && key[2] !== targetUserId) continue
-      const baseRows = Array.isArray(rows) ? rows : []
-      queryClient.setQueryData(key, baseRows
+      if (!Array.isArray(rows)) continue
+      queryClient.setQueryData(key, rows
         .filter((row) => !deletedTxnIds.has(row?.id))
         .map((row) => (row?.linked_bill_id === billId ? { ...row, linked_bill_id: null } : row)))
     }
@@ -1244,32 +1277,6 @@ function applyOptimisticSaveCache({ id, payload, existingTxn, optimisticId, nowI
   }, targetUserId)
 }
 
-function updateTodayExpenseCache({ id, payload, existingTxn, targetUserId }) {
-  const todayISO = todayStr()
-  // An edit can send only the changed fields (Reconciliation sends just the
-  // category), so the after-state is the existing row plus the payload.
-  const after = id ? { ...existingTxn, ...payload } : payload
-  const affectsTodayAfter = after?.type === 'expense' && after?.date === todayISO
-  const affectsTodayBefore = existingTxn?.type === 'expense' && existingTxn?.date === todayISO
-
-  if (!affectsTodayAfter && !affectsTodayBefore) return
-
-  // Keys are ['todayExpenses', date, userId]: only touch today's total for
-  // the wallet the entry belongs to.
-  const todayEntries = queryClient.getQueriesData({ queryKey: ['todayExpenses', todayISO, targetUserId] })
-  for (const [key, currentTotal] of todayEntries) {
-    if (typeof currentTotal !== 'number') continue
-    if (key?.[1] !== todayISO || key?.[2] !== targetUserId) continue
-    if (id) {
-      const oldAmt = affectsTodayBefore ? existingTxn?.amount : 0
-      const newAmt = affectsTodayAfter ? after?.amount : 0
-      queryClient.setQueryData(key, toRupees(fromRupees(currentTotal) - fromRupees(oldAmt) + fromRupees(newAmt)))
-    } else {
-      queryClient.setQueryData(key, toRupees(fromRupees(currentTotal) + fromRupees(payload?.amount)))
-    }
-  }
-}
-
 function refreshTransactionCachesInBackground(invalidateFn, scope) {
   // Defer past the AnimatePresence exit-animation window (~150ms + buffer).
   // Firing refetches immediately can cause state updates on the exiting
@@ -1329,7 +1336,6 @@ export async function saveTransactionMutation({ id, clientId, payload, __testOve
     const existingTxn = id ? getTransactionFromCacheById(id) : null
 
     applyOptimisticSaveCache({ id, payload, existingTxn, optimisticId, nowIso, targetUserId })
-    updateTodayExpenseCache({ id, payload, existingTxn, targetUserId })
 
     const updateFn = __testOverrides?.updateTransaction || updateTransaction
     const addFn = __testOverrides?.addTransaction || addTransaction

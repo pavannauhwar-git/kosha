@@ -128,4 +128,33 @@ describe('queryCacheHelpers', () => {
     expect(invalidate).toHaveBeenCalledTimes(1)
     warnSpy.mockRestore()
   })
+
+  it('snapshots month, balance, todayExpenses, and futureTransactionsSummary even with no cached txn in that month (L5)', () => {
+    const monthKey = ['month', 2025, 11, UID]
+    const todayKey = ['todayExpenses', '2026-03-10', UID]
+    const futureKey = ['futureTransactionsSummary', '2026-03-10', UID]
+    const balKey = ['balance', 'asOf', '2026-03-10', UID]
+
+    queryClient.setQueryData(monthKey, { earned: 500, expense: 100 })
+    queryClient.setQueryData(todayKey, 250)
+    queryClient.setQueryData(futureKey, { count: 2, total: 900 })
+    queryClient.setQueryData(balKey, 1200)
+
+    const snapshot = snapshotEntityAndTransactionCaches({
+      primaryKeys: [],
+      targetUserId: UID,
+    })
+
+    queryClient.setQueryData(monthKey, { earned: 0, expense: 0 })
+    queryClient.setQueryData(todayKey, 0)
+    queryClient.setQueryData(futureKey, { count: 0, total: 0 })
+    queryClient.setQueryData(balKey, 0)
+
+    restoreCacheSnapshot(snapshot)
+
+    expect(queryClient.getQueryData(monthKey)).toEqual({ earned: 500, expense: 100 })
+    expect(queryClient.getQueryData(todayKey)).toBe(250)
+    expect(queryClient.getQueryData(futureKey)).toEqual({ count: 2, total: 900 })
+    expect(queryClient.getQueryData(balKey)).toBe(1200)
+  })
 })

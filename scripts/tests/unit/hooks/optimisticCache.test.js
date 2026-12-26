@@ -5,6 +5,9 @@ import { todayStr } from '../../../../src/lib/utils'
 import { registerCustomCategories } from '../../../../src/lib/categories'
 import {
   buildTransactionSearchOrClause,
+  optimisticallyDeleteTransactionFromCache,
+  optimisticallyDeleteTransactionsByBillId,
+  optimisticallyDeleteTransactionsByLoanId,
   optimisticallyUpsertTransactionInCache,
   saveTransactionMutation,
 } from '../../../../src/hooks/useTransactions'
@@ -125,5 +128,70 @@ describe('optimistic transaction cache', () => {
     expect(clause).toContain('category.eq.custom_gym_a1b2c3')
     expect(clause).toContain('category.eq.custom_gymnastics_d4e5f6')
     registerCustomCategories([])
+  })
+
+  it('leaves unloaded lists as undefined during optimistic deletes (H7)', () => {
+    const unloadedList = ['transactions', { limit: 25 }, UID]
+    const unloadedRecent = ['transactionsRecent', 5, UID]
+    queryClient.setQueryData(unloadedList, undefined)
+    queryClient.setQueryData(unloadedRecent, undefined)
+
+    optimisticallyDeleteTransactionFromCache('txn-1', UID)
+    optimisticallyDeleteTransactionsByLoanId('loan-1', UID)
+    optimisticallyDeleteTransactionsByBillId('bill-1', UID, 'txn-bill')
+
+    expect(queryClient.getQueryData(unloadedList)).toBeUndefined()
+    expect(queryClient.getQueryData(unloadedRecent)).toBeUndefined()
+  })
+
+  it('updates todayExpenses, balance, byCategory, and byVehicle on delete and restores once on undo (M25)', () => {
+    const today = todayStr()
+    const [y, m] = today.split('-').map(Number)
+    const todayKey = ['todayExpenses', today, UID]
+    const monthKey = ['month', y, m, UID]
+    const exp = { ...TXN, id: 'txn-today-exp', date: today, amount: 150, type: 'expense', category: 'food' }
+    const inv = { ...TXN, id: 'txn-today-inv', date: today, amount: 500, type: 'investment', investment_vehicle: 'Stocks' }
+
+    queryClient.setQueryData(['transactions', { limit: 50 }, UID], [exp, inv])
+    queryClient.setQueryData(todayKey, 200)
+    queryClient.setQueryData(monthKey, {
+      earned: 1000,
+      repayments: 0,
+      expense: 200,
+      investment: 500,
+      balance: 300,
+      byCategory: { food: 150, travel: 50 },
+      byVehicle: { Stocks: 500 },
+    })
+
+    optimisticallyDeleteTransactionFromCache(exp.id, UID)
+    expect(queryClient.getQueryData(todayKey)).toBe(50)
+    expect(queryClient.getQueryData(monthKey)).toMatchObject({
+      expense: 50,
+      balance: 450,
+      byCategory: { travel: 50 },
+    })
+
+    // Deleting the same row again (e.g. post-undo-window commit) must not double-subtract.
+    optimisticallyDeleteTransactionFromCache(exp.id, UID)
+    expect(queryClient.getQueryData(todayKey)).toBe(50)
+    expect(queryClient.getQueryData(monthKey).expense).toBe(50)
+
+    // Undo restores totals exactly once.
+    optimisticallyUpsertTransactionInCache(exp, UID)
+    expect(queryClient.getQueryData(todayKey)).toBe(200)
+    expect(queryClient.getQueryData(monthKey)).toMatchObject({
+      expense: 200,
+      balance: 300,
+      byCategory: { travel: 50, food: 150 },
+    })
+
+    // Investment delete updates byVehicle and balance.
+    optimisticallyDeleteTransactionFromCache(inv.id, UID)
+    expect(queryClient.getQueryData(monthKey)).toMatchObject({
+      investment: 0,
+      balance: 800,
+      byVehicle: {},
+    })
   })
 })
