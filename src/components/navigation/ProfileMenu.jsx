@@ -115,7 +115,7 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
           aria-label={open ? 'Close profile menu' : 'Open profile menu'}
           className={`w-9 h-9 rounded-full bg-kosha-surface-2
                      flex items-center justify-center overflow-hidden
-                     active:scale-95 transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)]
+                     active:scale-95 transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ds-spring-fast)]
                      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20
                      border border-kosha-border shadow-sm hover:shadow-md
                      ${isViewingPartner ? 'ring-2 ring-warning-text/60 ring-offset-1 ring-offset-kosha-bg' : ''}`}
@@ -170,9 +170,9 @@ export default function ProfileMenu({ className = '', dropUp = false }) {
           transition: {
             timeout: typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
               ? 0
-              : { enter: 220, exit: 140 },
+              : { enter: 240, exit: 140 },
             easing: {
-              enter: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+              enter: 'cubic-bezier(0.34, 1.42, 0.64, 1)',
               exit: 'cubic-bezier(0.3, 0, 0.8, 0.15)',
             },
           },

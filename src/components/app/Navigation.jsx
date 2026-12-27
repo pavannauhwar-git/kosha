@@ -7,7 +7,7 @@ import { useActiveWallet } from '../../lib/walletStore'
 import { queryClient } from '../../lib/queryClient'
 import { supabase } from '../../lib/supabase'
 import { hapticTap } from '../../lib/haptics'
-import { M3_EASE_ACCELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_EASE_ACCELERATE, M3_SPRING_SPATIAL } from '../../lib/animations'
 import { ROUTE_PRELOADERS } from './AppRoutes'
 import { TRANSACTION_LIST_COLUMNS, TRANSACTION_INSIGHTS_COLUMNS, fetchMonthSummary, fetchYearSummary } from '../../hooks/useTransactions'
 import { LIABILITY_PENDING_QUERY_KEY, LIABILITY_MONTH_QUERY_KEY, fetchLiabilitiesByPaid, fetchLiabilitiesForMonth } from '../../hooks/useLiabilities'
@@ -316,7 +316,7 @@ export function BottomNav() {
                     layout="position"
                     className="nav-icon-bg"
                     initial={false}
-                    transition={M3_SPRING_SNAPPY}
+                    transition={M3_SPRING_SPATIAL}
                   />
                 )}
                 <motion.span
@@ -327,7 +327,7 @@ export function BottomNav() {
                     scale: isActive ? 1 : 0.72,
                   }}
                   transition={isActive
-                    ? M3_SPRING_SNAPPY
+                    ? M3_SPRING_SPATIAL
                     : { duration: 0.14, ease: M3_EASE_ACCELERATE }
                   }
                 >
@@ -341,7 +341,7 @@ export function BottomNav() {
                     scale: isActive ? 0.72 : 1,
                   }}
                   transition={!isActive
-                    ? M3_SPRING_SNAPPY
+                    ? M3_SPRING_SPATIAL
                     : { duration: 0.14, ease: M3_EASE_ACCELERATE }
                   }
                 >

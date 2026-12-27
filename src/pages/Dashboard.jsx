@@ -999,7 +999,7 @@ export default function Dashboard() {
         )}
 
         {/* ── Recent transactions ───────────────────────────────── */}
-        <div className="fade-up fade-up-3">
+        <div className="fade-up fade-up-8">
           {recentLoading ? <DashboardRecentSkeleton /> : (
             <DashboardRecentTransactions
               recent={recent}

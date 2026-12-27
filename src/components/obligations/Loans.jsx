@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_EASE_DECELERATE, M3_SPRING_SPATIAL } from '../../lib/animations'
 
 import {
   Plus, X, Check, DownloadSimple, ArrowDownLeft, ArrowUpRight,
@@ -803,7 +803,7 @@ export default function Loans({
                 layoutId="loans-tab-pill"
                 aria-hidden="true"
                 className={`absolute inset-0 rounded-card ${t.pillClass}`}
-                transition={M3_SPRING_SNAPPY}
+                transition={M3_SPRING_SPATIAL}
               />
             )}
             <span className="relative z-10">{t.label} ({t.count})</span>
@@ -813,9 +813,9 @@ export default function Loans({
 
       <motion.div
         key={tab}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SPATIAL}
         className="space-y-3"
       >
 
