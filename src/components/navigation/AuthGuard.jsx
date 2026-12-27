@@ -31,8 +31,8 @@ function DashboardSkeleton() {
 
       {/* Stat chips row */}
       <div className="grid grid-cols-2 gap-2.5">
-        <S className="h-24 rounded-2xl" delay={40} />
-        <S className="h-24 rounded-2xl" delay={80} />
+        <S className="h-24 rounded-card" delay={40} />
+        <S className="h-24 rounded-card" delay={80} />
       </div>
 
       {/* Section label */}
@@ -99,13 +99,13 @@ function MonthlySkeleton() {
       </div>
 
       {/* MonthHeroCard */}
-      <S className="h-[200px] w-full rounded-3xl" delay={20} />
+      <S className="h-[200px] w-full rounded-hero" delay={20} />
 
       {/* Month-over-month snapshot */}
-      <S className="h-28 w-full rounded-2xl" delay={40} />
+      <S className="h-28 w-full rounded-card" delay={40} />
 
       {/* Month close summary */}
-      <S className="h-36 w-full rounded-2xl" delay={60} />
+      <S className="h-36 w-full rounded-card" delay={60} />
 
       {/* Category breakdown rows */}
       <div className="space-y-3 pt-1">
@@ -135,10 +135,10 @@ function AnalyticsSkeleton() {
       <S className="h-10 w-28 mx-auto rounded-pill" />
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3">
-        {[0,1,2,3].map(i => <S key={i} className="h-20 rounded-2xl" delay={i * 30} />)}
+        {[0,1,2,3].map(i => <S key={i} className="h-20 rounded-card" delay={i * 30} />)}
       </div>
       {/* Bar chart area */}
-      <S className="h-52 w-full rounded-2xl" delay={60} />
+      <S className="h-52 w-full rounded-card" delay={60} />
       {/* Bottom legend */}
       <div className="flex gap-4 justify-center">
         <S className="h-3 w-16 rounded-pill" delay={80} />
@@ -160,7 +160,7 @@ function BillsSkeleton() {
         <S className="h-10 w-1/2 rounded-lg" />
       </div>
       {/* Summary Box */}
-      <S className="h-24 w-full rounded-2xl" />
+      <S className="h-24 w-full rounded-card" />
       {/* Bill cards */}
       <S className="h-4 w-28 mt-4" />
       <div className="space-y-4">
@@ -185,9 +185,9 @@ function SimplePageSkeleton() {
       {/* Header */}
       <S className="h-8 w-40 mt-2 mb-6" />
       <div className="space-y-4">
-        <S className="h-20 w-full rounded-2xl" />
-        <S className="h-20 w-full rounded-2xl" />
-        <S className="h-20 w-full rounded-2xl" />
+        <S className="h-20 w-full rounded-card" />
+        <S className="h-20 w-full rounded-card" />
+        <S className="h-20 w-full rounded-card" />
       </div>
     </div>
   )

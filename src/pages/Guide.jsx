@@ -383,7 +383,7 @@ export default function Guide() {
 
         <section className="fade-up fade-up-2 w-full">
           <p className="section-label mb-1.5">Start here</p>
-          <div className="card p-3.5 space-y-2">
+          <div className="card p-4 space-y-2">
             {START_HERE.map((step, i) => (
               <div key={step} className="mini-panel px-3 py-2.5 flex items-start gap-2.5">
                 <div className="w-5 h-5 rounded-full bg-brand-container border border-brand/15 flex items-center justify-center shrink-0 mt-0.5">
@@ -470,7 +470,7 @@ export default function Guide() {
 
         <section className="fade-up fade-up-4 w-full">
           <p className="section-label mb-1.5">Playbook cadence</p>
-          <div className="card p-3.5 space-y-2">
+          <div className="card p-4 space-y-2">
             <div className="mini-panel px-3 py-2.5">
               <p className="text-[12px] text-ink-2"><span className="font-semibold text-ink">Daily:</span> Dashboard pulse + quick capture</p>
             </div>
@@ -525,7 +525,7 @@ export default function Guide() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-[20px] font-bold text-ink leading-tight">{selectedFeature.title}</h2>
-                <p className="text-[12.5px] text-ink-3 mt-0.5 font-medium">{selectedFeature.subtitle}</p>
+                <p className="text-[13px] text-ink-3 mt-0.5 font-medium">{selectedFeature.subtitle}</p>
               </div>
               <button
                 type="button"
@@ -575,7 +575,7 @@ export default function Guide() {
             {/* Recommended Workflow */}
             <div className="space-y-1.5">
               <p className="text-[11px] font-bold text-ink-3 uppercase tracking-wider">Recommended workflow</p>
-              <div className="space-y-1 text-[12.5px] text-ink-2 leading-relaxed">
+              <div className="space-y-1 text-[13px] text-ink-2 leading-relaxed">
                 {selectedFeature.workflow.map((step, idx) => (
                   <p key={step} className="flex items-start gap-1">
                     <span className="font-bold text-accent-text shrink-0">{idx + 1}.</span>

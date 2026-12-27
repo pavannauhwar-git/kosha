@@ -304,7 +304,7 @@ export default function InviteLanding() {
               animate={{ opacity: 1, scale: 1 }}
               className="card p-8 text-center"
             >
-              <div className="mx-auto w-16 h-16 rounded-2xl bg-expense-bg flex items-center justify-center mb-6">
+              <div className="mx-auto w-16 h-16 rounded-card bg-expense-bg flex items-center justify-center mb-6">
                 <XCircle size={32} weight="duotone" className="text-expense-text" />
               </div>
               <h2 className="text-[20px] font-bold text-ink mb-2">Invitation Error</h2>

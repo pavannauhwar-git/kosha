@@ -79,7 +79,7 @@ export default memo(function SpendingPaceTracker({ dailyExpenseTotals, now, drif
   const wowTone = driftData.wowPct == null ? 'text-ink-3' : driftData.wowPct <= 0 ? 'text-income-text' : 'text-warning-text'
 
   return (
-    <div className="card p-3.5 border-0">
+    <div className="card p-4 border-0">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div>
           <p className="section-label">Weekly spend drift</p>

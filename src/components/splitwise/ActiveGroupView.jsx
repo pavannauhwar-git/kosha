@@ -102,7 +102,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
         </div>
       </div>
 
-      <div className="card p-3.5">
+      <div className="card p-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <p className="section-label">Members</p>
           {isGroupAdmin && !activeGroup?.is_archived && (
@@ -202,7 +202,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
         )}
       </div>
 
-      <div className="card p-3.5">
+      <div className="card p-4">
         <p className="section-label mb-2">Who Paid For What</p>
         {memberSpendingStats.length === 0 ? (
           <p className="text-[12px] text-ink-3">No members to show.</p>
@@ -249,7 +249,7 @@ const ActiveGroupView = memo(function ActiveGroupView({
         </Button>
       </div>
 
-      <div className="card p-3.5">
+      <div className="card p-4">
         <p className="section-label mb-2">Suggested Settlements</p>
         {suggestedTransfers.length === 0 ? (
           <div className="py-4 text-center">

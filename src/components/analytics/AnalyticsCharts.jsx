@@ -395,7 +395,7 @@ export const CashflowWaterfallChart = memo(function CashflowWaterfallChart({
   const investShare = outflowSharePct(investment, income)
 
   return (
-    <div className="card p-3.5 border-0">
+    <div className="card p-4 border-0">
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <div>
           <p className="text-label font-semibold text-ink">Net movement waterfall</p>

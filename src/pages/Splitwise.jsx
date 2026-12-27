@@ -417,7 +417,7 @@ export default function Splitwise() {
                   ))}
                 </div>
 
-                <div className="card p-3 mb-3">
+                <div className="card p-4 mb-3">
                   <p className="text-[11px] text-ink-3 mb-2">Participants ({methodLabel} split)</p>
                   <div className="space-y-2">
                     {expenseMembers.map((member) => {

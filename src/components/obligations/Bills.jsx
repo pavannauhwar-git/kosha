@@ -691,7 +691,7 @@ export default function Bills({
 
         {/* ── Summary card ─────────────────────────────────────────────── */}
         {tab === 'pending' && visiblePending.length > 0 && (
-          <div className="card p-3.5 sm:p-4">
+          <div className="card p-4">
             <div className="flex items-start justify-between gap-3 border-b border-kosha-border pb-4">
               <div>
                 <p className="section-label mb-0.5">Total pending</p>
@@ -994,7 +994,7 @@ export default function Bills({
                                     : <DotsThreeVertical size={16} />}
                                 </button>
                                 {overflowBillId === bill.id && (
-                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
+                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-card border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => { setOverflowBillId(null); handleUndoPayment(bill) }}

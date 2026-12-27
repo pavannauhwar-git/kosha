@@ -821,7 +821,7 @@ export default function Loans({
 
         {/* ── Summary card ──────────────────────────────────────────────── */}
         {activeLoans.length > 0 && tab !== 'settled' && (
-          <div className="card p-3.5 sm:p-4">
+          <div className="card p-4">
             <div className="grid grid-cols-1 gap-3">
               {tab === 'given' ? (
                 <div className="mini-panel px-3 py-2.5">
@@ -965,7 +965,7 @@ export default function Loans({
                     initial={isOptimistic ? { opacity: 0, y: 10 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
-                    className={`card p-3 sm:p-3.5 ${highlightLoanId === loan.id ? 'txn-focus-highlight' : ''}`}
+                    className={`card p-4 ${highlightLoanId === loan.id ? 'txn-focus-highlight' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       {/* Active loan layout */}
@@ -1119,7 +1119,7 @@ export default function Loans({
                                   <DotsThreeVertical size={15} />
                                 </button>
                                 {overflowLoanId === loan.id && (
-                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
+                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-card border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => { setOverflowLoanId(null); handleDelete(loan.id) }}
