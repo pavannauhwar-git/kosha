@@ -616,7 +616,7 @@ export default function Splitwise() {
                       key={banner.id}
                       type="button"
                       onClick={() => changeBanner(banner.id)}
-                      className={`relative flex flex-col items-start gap-1 p-1 overflow-hidden transition-[box-shadow,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] rounded-card ${savedBannerId === banner.id ? 'ring-2 ring-brand ring-offset-1' : ''}`}
+                      className={`relative flex flex-col items-start gap-1 p-1 overflow-hidden transition-[box-shadow,transform] duration-200 ease-[var(--ds-spring-fast)] active:scale-[0.98] rounded-card ${savedBannerId === banner.id ? 'ring-2 ring-brand ring-offset-1' : ''}`}
                     >
                       <div className="h-20 w-full rounded-card overflow-hidden bg-kosha-surface-2 border border-kosha-border object-cover">
                         <img src={banner.src} alt={banner.name} className="h-full w-full object-cover" loading="lazy" />

@@ -29,7 +29,7 @@ import FormField from '../ui/FormField'
 
 
 import { fmtDate, todayStr } from '../../lib/utils'
-import { M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_EASE_DECELERATE, M3_SPRING_SPATIAL } from '../../lib/animations'
 import { nextRecurringDate, nextRecurringDateAfter, RECURRENCE_OPTIONS } from '../../lib/recurrence'
 import { hapticSuccess, hapticError, hapticSelection } from '../../lib/haptics'
 import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
@@ -903,7 +903,7 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
                     layoutId="add-txn-type-pill"
                     aria-hidden="true"
                     className={`absolute inset-0 rounded-card ${t.bg}`}
-                    transition={M3_SPRING_SNAPPY}
+                    transition={M3_SPRING_SPATIAL}
                   />
                 )}
                 <span className="relative z-10">{t.label}</span>
@@ -1152,7 +1152,7 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
+                  transition={{ duration: 0.2, ease: M3_EASE_DECELERATE }}
                   style={{ overflow: 'hidden' }}
                 >
                   <div className="px-4 pb-3 pt-1">
