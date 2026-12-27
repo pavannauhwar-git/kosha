@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import Sheet from './Sheet'
 import Button from './Button'
-import { M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_SPRING_SPATIAL } from '../../lib/animations'
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   month: 'long',
@@ -215,7 +215,7 @@ export default function PixelDatePicker({
                 setMonthDir(-1)
                 setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1, 12))
               }}
-              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.95]"
+              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)] active:scale-[0.95]"
               aria-label="Previous month"
             >
               <CaretLeft size={16} />
@@ -228,7 +228,7 @@ export default function PixelDatePicker({
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * 12 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * -12 }}
-                  transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SNAPPY}
+                  transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SPATIAL}
                   className="text-[15px] font-semibold text-ink tracking-tight"
                 >
                   {MONTH_FORMATTER.format(viewDate)}
@@ -242,7 +242,7 @@ export default function PixelDatePicker({
                 setMonthDir(1)
                 setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))
               }}
-              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.95]"
+              className="w-9 h-9 rounded-full border border-kosha-border bg-kosha-surface-2 text-ink-2 flex items-center justify-center transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)] active:scale-[0.95]"
               aria-label="Next month"
             >
               <CaretRight size={16} />
@@ -264,7 +264,7 @@ export default function PixelDatePicker({
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: monthDir * -24 }}
-                transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SNAPPY}
+                transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SPATIAL}
                 className="grid grid-cols-7 gap-1.5"
               >
             {monthGrid.map((day) => {

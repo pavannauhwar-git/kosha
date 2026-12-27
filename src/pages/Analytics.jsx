@@ -1,7 +1,7 @@
 import { useCategoryLabel } from '../hooks/useUserCategories'
 import { lazy, Suspense, useState, useMemo } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { M3_SPRING_SNAPPY } from '../lib/animations'
+import { M3_SPRING_SPATIAL } from '../lib/animations'
 import { useYearSummary, useYearDailyExpenseTotals, useBalanceAsOf } from '../hooks/useTransactions'
 import { fmt, todayStr } from '../lib/utils'
 import { isActiveMonth, positiveMonthCount, rankedCategoryShare } from '../lib/analyticsMetrics'
@@ -259,12 +259,12 @@ export default function Analytics() {
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
-          transition={M3_SPRING_SNAPPY}
+          transition={M3_SPRING_SPATIAL}
           className="page-stack overflow-x-clip"
         >
           {hasYearData ? (
             <>
-              <div className="fade-up fade-up-1 card p-3.5 border-0">
+              <div className="fade-up fade-up-1 card p-4 border-0">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div>
                     <p className="text-[11px] text-ink-3 tracking-wide">Year summary</p>
@@ -316,7 +316,7 @@ export default function Analytics() {
               {(yearHealthSignal || expenseConcentrationSignal) && (
                 <div className="fade-up fade-up-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {yearHealthSignal && (
-                    <div className="card p-3.5 border-0">
+                    <div className="card p-4 border-0">
                       <p className="text-[11px] text-ink-3 tracking-wide">Year health score</p>
                       <p className={`text-[18px] font-semibold tabular-nums mt-1 ${bandTextClass(yearHealthSignal.band)}`}>
                         {yearHealthSignal.score}/100
@@ -331,7 +331,7 @@ export default function Analytics() {
                   )}
 
                   {expenseConcentrationSignal && (
-                    <div className="card p-3.5 border-0">
+                    <div className="card p-4 border-0">
                       <p className="text-[11px] text-ink-3 tracking-wide">Expense concentration</p>
                       <p className={`text-[18px] font-semibold tabular-nums mt-1 ${bandTextClass(expenseConcentrationSignal.band)}`}>
                         {expenseConcentrationSignal.topThreePct}%

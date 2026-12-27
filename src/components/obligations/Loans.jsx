@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { M3_EASE_DECELERATE, M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_EASE_DECELERATE, M3_SPRING_SPATIAL } from '../../lib/animations'
 
 import {
   Plus, X, Check, DownloadSimple, ArrowDownLeft, ArrowUpRight,
@@ -803,7 +803,7 @@ export default function Loans({
                 layoutId="loans-tab-pill"
                 aria-hidden="true"
                 className={`absolute inset-0 rounded-card ${t.pillClass}`}
-                transition={M3_SPRING_SNAPPY}
+                transition={M3_SPRING_SPATIAL}
               />
             )}
             <span className="relative z-10">{t.label} ({t.count})</span>
@@ -813,15 +813,15 @@ export default function Loans({
 
       <motion.div
         key={tab}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.18, ease: M3_EASE_DECELERATE }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={shouldReduceMotion ? { duration: 0.01 } : M3_SPRING_SPATIAL}
         className="space-y-3"
       >
 
         {/* ── Summary card ──────────────────────────────────────────────── */}
         {activeLoans.length > 0 && tab !== 'settled' && (
-          <div className="card p-3.5 sm:p-4">
+          <div className="card p-4">
             <div className="grid grid-cols-1 gap-3">
               {tab === 'given' ? (
                 <div className="mini-panel px-3 py-2.5">
@@ -965,7 +965,7 @@ export default function Loans({
                     initial={isOptimistic ? { opacity: 0, y: 10 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.22, ease: M3_EASE_DECELERATE }}
-                    className={`card p-3 sm:p-3.5 ${highlightLoanId === loan.id ? 'txn-focus-highlight' : ''}`}
+                    className={`card p-4 ${highlightLoanId === loan.id ? 'txn-focus-highlight' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       {/* Active loan layout */}
@@ -1119,7 +1119,7 @@ export default function Loans({
                                   <DotsThreeVertical size={15} />
                                 </button>
                                 {overflowLoanId === loan.id && (
-                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-2xl border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
+                                  <div className="absolute right-0 top-full mt-1 z-30 bg-kosha-surface rounded-card border border-kosha-border shadow-apple-card min-w-[200px] overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => { setOverflowLoanId(null); handleDelete(loan.id) }}
@@ -1273,7 +1273,7 @@ export default function Loans({
                         onClick={() => setPayAmount(String(o.value))}
                         className="px-3 py-1.5 rounded-pill text-xs font-semibold border
                                    bg-kosha-surface text-ink-2 border-kosha-border disabled:opacity-50
-                                   active:scale-[0.97] transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                                   active:scale-[0.97] transition-[transform,background-color,border-color] duration-200 ease-[var(--ds-spring-fast)]"
                       >
                         {o.label} ({fmt(Number(o.value))})
                       </button>
@@ -1337,7 +1337,7 @@ export default function Loans({
                     type="button"
                     disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'given' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:opacity-50
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ds-spring-fast)] active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'given'
                         ? 'bg-income-bg text-income-text border-income-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}
@@ -1348,7 +1348,7 @@ export default function Loans({
                     type="button"
                     disabled={isAddSaving}
                     onClick={() => setForm(f => ({ ...f, direction: 'taken' }))}
-                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:opacity-50
+                    className={`h-11 flex items-center justify-center gap-2 rounded-card text-[13px] font-semibold border transition-[transform,background-color,border-color,color] duration-200 ease-[var(--ds-spring-fast)] active:scale-[0.97] disabled:opacity-50
                       ${form.direction === 'taken'
                         ? 'bg-expense-bg text-expense-text border-expense-border'
                         : 'bg-kosha-surface text-ink-3 border-kosha-border'}`}

@@ -34,7 +34,7 @@ function StepDots({ current, total }) {
       {Array.from({ length: total }).map((_, i) => (
         <span
           key={i}
-          className={`h-1.5 rounded-pill ${shouldReduceMotion ? '' : 'transition-[width,background-color] duration-[250ms] ease-[cubic-bezier(0.05,0.7,0.1,1)]'}`}
+          className={`h-1.5 rounded-pill ${shouldReduceMotion ? '' : 'transition-[width,background-color] duration-[250ms] ease-[var(--md-sys-motion-easing-emphasized-decelerate)]'}`}
           style={{
             width: i === current ? 20 : 6,
             background: i === current ? C.brand : C.brandBorder,

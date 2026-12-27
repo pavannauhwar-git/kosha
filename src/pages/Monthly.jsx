@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { M3_SPRING_SNAPPY } from '../lib/animations'
+import { M3_SPRING_SPATIAL } from '../lib/animations'
 import { useNavigate } from 'react-router-dom'
 import { useMonthSummary, useTransactions, useMonthExpenseDailyTotals } from '../hooks/useTransactions'
 import { useBudgets, budgetMap as buildBudgetMap } from '../hooks/useBudgets'
@@ -554,7 +554,7 @@ export default function Monthly() {
           initial={pageDirection === 0 ? false : { opacity: 0, x: pageDirection * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: pageDirection === 0 ? 0 : pageDirection * -16 }}
-          transition={M3_SPRING_SNAPPY}
+          transition={M3_SPRING_SPATIAL}
           className="page-stack overflow-x-clip"
         >
           {monthError && !data ? (
@@ -605,7 +605,7 @@ export default function Monthly() {
           </div>
 
           {monthOverMonthSignal && (
-            <div className="fade-up fade-up-2 card p-3.5 border-0">
+            <div className="fade-up fade-up-2 card p-4 border-0">
               <SectionHeader
                 className="mb-2"
                 title="Month-over-month snapshot"
@@ -636,7 +636,7 @@ export default function Monthly() {
           )}
 
           {monthlyActionQueue.length > 0 && (
-            <div className="fade-up fade-up-3 card p-3.5 border-0">
+            <div className="fade-up fade-up-3 card p-4 border-0">
               <SectionHeader
                 className="mb-2"
                 title="Monthly action queue"
@@ -748,7 +748,7 @@ export default function Monthly() {
           {heavyReady && (categoryVelocitySignal || budgetPressureSignal || dailyVariabilitySignal) && (
             <div className="fade-up fade-up-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {categoryVelocitySignal && (
-                <div className="card p-3.5 border-0">
+                <div className="card p-4 border-0">
                   <p className="text-[11px] text-ink-3 tracking-wide">Highest category velocity</p>
                   <p className="text-[14px] font-semibold text-ink mt-1 truncate" title={categoryVelocitySignal.label}>
                     {categoryVelocitySignal.label}
@@ -763,7 +763,7 @@ export default function Monthly() {
               )}
 
               {budgetPressureSignal && (
-                <div className="card p-3.5 border-0">
+                <div className="card p-4 border-0">
                   <p className="text-[11px] text-ink-3 tracking-wide">Budget pressure</p>
                   <p className={`text-[14px] font-semibold mt-1 ${bandTextClass(budgetPressureSignal.tone)}`}>
                     {budgetPressureSignal.tone === 'high' ? 'Overrun detected' : budgetPressureSignal.tone === 'watch' ? 'Near limit' : 'Within limits'}
@@ -778,7 +778,7 @@ export default function Monthly() {
               )}
 
               {dailyVariabilitySignal && (
-                <div className="card p-3.5 border-0">
+                <div className="card p-4 border-0">
                   <p className="text-[11px] text-ink-3 tracking-wide">Daily variability</p>
                   <p className={`text-[14px] font-semibold mt-1 ${bandTextClass(dailyVariabilitySignal.tone)}`}>
                     {dailyVariabilitySignal.tone === 'high' ? 'Chaotic pattern' : dailyVariabilitySignal.tone === 'watch' ? 'Volatile pattern' : 'Stable pattern'}

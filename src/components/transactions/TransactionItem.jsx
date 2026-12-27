@@ -159,7 +159,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
       ariaLabel={title}
     >
       <div className="flex items-center gap-3 mb-4 text-left">
-        <div className="w-11 h-11 rounded-2xl bg-brand-container flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-card bg-brand-container flex items-center justify-center shrink-0">
           <ArrowSquareOut size={20} weight="duotone" color="var(--ds-primary)" />
         </div>
         <div>
@@ -168,7 +168,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
         </div>
       </div>
 
-      <div className="bg-kosha-surface-2 rounded-2xl px-4 py-3 mb-5 text-left">
+      <div className="bg-kosha-surface-2 rounded-card px-4 py-3 mb-5 text-left">
         <p className="text-[14px] font-semibold text-ink mb-0.5 truncate">{txn.description}</p>
         <p className={`text-[13px] font-medium tabular-nums ${amountClass(txn.type, txn.is_repayment)}`}>
           {amountPrefix(txn.type)}{fmt(txn.amount)}
@@ -178,7 +178,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-brand-container bg-brand-container/40 p-4 mb-5 text-left">
+      <div className="rounded-card border border-brand-container bg-brand-container/40 p-4 mb-5 text-left">
         <p className="text-[13px] text-ink leading-relaxed">
           {infoMessage}
         </p>
@@ -188,7 +188,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
         type="button"
         onClick={handleGoToSource}
         disabled={navigating}
-        className="w-full h-12 rounded-2xl bg-brand text-brand-on font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
+        className="w-full h-12 rounded-card bg-brand text-brand-on font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
       >
         {navigating ? (
           <CircleNotch size={18} className="animate-spin" />
@@ -209,7 +209,7 @@ function LinkedTransactionInfoSheet({ open, txn, onClose }) {
             type="button"
             onClick={handleUndo}
             disabled={undoing || navigating}
-            className="w-full h-12 mt-3 rounded-2xl border border-expense-border bg-kosha-surface text-expense-text font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
+            className="w-full h-12 mt-3 rounded-card border border-expense-border bg-kosha-surface text-expense-text font-semibold text-[15px] flex items-center justify-center gap-2 active:opacity-80 disabled:opacity-60 transition-opacity"
           >
             {undoing ? <CircleNotch size={18} className="animate-spin" /> : <ArrowUDownLeft size={18} weight="bold" />}
             {undoing ? 'Undoing…' : confirmUndo ? 'Tap again to undo' : undoLabel}
@@ -453,7 +453,7 @@ function TransactionItem({
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDuplicateTap}
               className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
             >
               <CopySimple size={18} weight="bold" color="var(--c-brand)" />
               <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -466,7 +466,7 @@ function TransactionItem({
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDeleteTap}
               className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                       active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                       active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
               style={{ backgroundColor: deleteBg, color: deleteFg }}
             >
               <span>

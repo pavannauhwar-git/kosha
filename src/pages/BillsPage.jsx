@@ -27,7 +27,7 @@ export default function BillsPage() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-9 h-9 rounded-full flex items-center justify-center bg-kosha-surface-2 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
+          className="w-9 h-9 rounded-full flex items-center justify-center bg-kosha-surface-2 transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to home"
         >
           <House size={16} className="text-ink-2" />

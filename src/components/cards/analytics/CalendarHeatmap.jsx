@@ -35,7 +35,7 @@ const HeatmapCell = memo(function HeatmapCell({ day, onHover, onLeave }) {
         border: `1px solid ${border}`,
         backgroundColor: bg,
         cursor: 'default',
-        transition: 'transform 120ms cubic-bezier(0.2,0,0,1)',
+        transition: 'transform 120ms var(--ds-spring-fast)',
         flexShrink: 0,
       }}
       className="hover:scale-125 hover:z-10 relative"

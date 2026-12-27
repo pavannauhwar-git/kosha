@@ -5,7 +5,7 @@ import Input from '../ui/Input'
 import Select from '../ui/Select'
 import FilterRow from '../common/FilterRow'
 import SectionHeader from '../common/SectionHeader'
-import { M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_SPRING_SPATIAL } from '../../lib/animations'
 import { PAYMENT_MODES } from '../../lib/categories'
 import { MONTH_SHORT } from '../../lib/constants'
 import { formatMonthInputLabel, monthInputFromDate } from '../../lib/dateUtils'
@@ -116,7 +116,7 @@ function SlidingPillTrack({ activeKey, pillClassName, children }) {
           initial={false}
           animate={{ x: pill.left, width: pill.width }}
           style={{ top: pill.top, height: pill.height }}
-          transition={shouldAnimate ? M3_SPRING_SNAPPY : { duration: 0 }}
+          transition={shouldAnimate ? M3_SPRING_SPATIAL : { duration: 0 }}
         />
       )}
       {typeof children === 'function' ? children(hasRect) : children}
@@ -211,7 +211,7 @@ export default function TransactionFilterBar({
               initial={{ opacity: 0, y: -4, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.97 }}
-              transition={M3_SPRING_SNAPPY}
+              transition={M3_SPRING_SPATIAL}
               className="mt-3 flex flex-wrap gap-2"
             >
               <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-pill bg-brand-container text-on-brand-container border border-brand/20">
@@ -309,7 +309,7 @@ export default function TransactionFilterBar({
               initial={{ opacity: 0, y: -8, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.985 }}
-              transition={M3_SPRING_SNAPPY}
+              transition={M3_SPRING_SPATIAL}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -438,7 +438,7 @@ export default function TransactionFilterBar({
               initial={{ opacity: 0, y: -8, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.985 }}
-              transition={M3_SPRING_SNAPPY}
+              transition={M3_SPRING_SPATIAL}
               className="mini-panel p-3"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -499,7 +499,7 @@ export default function TransactionFilterBar({
               initial={{ opacity: 0, y: -8, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.985 }}
-              transition={M3_SPRING_SNAPPY}
+              transition={M3_SPRING_SPATIAL}
               className="mini-panel p-3 flex flex-wrap gap-2"
             >
               {PAYMENT_MODES.map(mode => (

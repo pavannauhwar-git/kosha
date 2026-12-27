@@ -429,7 +429,7 @@ export default function Settings() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-95 active:bg-kosha-border"
+          className="w-9 h-9 rounded-pill flex items-center justify-center bg-kosha-surface-2 transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)] active:scale-95 active:bg-kosha-border"
           aria-label="Go to home"
         >
           <House size={16} className="text-ink-2" />
@@ -449,7 +449,7 @@ export default function Settings() {
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-kosha-surface 
                              flex items-center justify-center overflow-hidden 
                              border-2 border-kosha-border shadow-xl cursor-pointer 
-                             active:scale-95 transition-all duration-300 
+                             active:scale-95 transition-[transform,border-color,box-shadow] duration-200 ease-[var(--ds-spring-fast)] 
                              hover:border-brand/30 hover:shadow-2xl"
                 >
                   {avatarUrl ? (
@@ -468,7 +468,7 @@ export default function Settings() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="absolute bottom-0 right-0 sm:bottom-0 sm:right-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-kosha-surface text-ink-3 shadow-md border border-kosha-border flex items-center justify-center active:scale-90 transition-all duration-200 disabled:opacity-60 hover:text-brand hover:border-brand/30"
+                  className="absolute bottom-0 right-0 sm:bottom-0 sm:right-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-kosha-surface text-ink-3 shadow-md border border-kosha-border flex items-center justify-center active:scale-90 transition-[transform,color,border-color] duration-200 ease-[var(--ds-spring-fast)] disabled:opacity-60 hover:text-brand hover:border-brand/30"
                   aria-label="Change photo"
                 >
                   <Camera size={13} />

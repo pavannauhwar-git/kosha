@@ -609,7 +609,7 @@ export default function Dashboard() {
             className="absolute right-0 top-0 text-[11px] text-ink-4 tracking-wide"
             style={{
               opacity: isBackgroundFetching ? 1 : 0,
-              transition: 'opacity 200ms cubic-bezier(0.2, 0, 0, 1)',
+              transition: 'opacity 200ms var(--ds-ease-standard)',
               pointerEvents: 'none',
               userSelect: 'none',
             }}
@@ -653,18 +653,18 @@ export default function Dashboard() {
         {heroLoading && !isNewUser && (
           <div className="space-y-3" aria-hidden="true">
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="card p-3.5 border-0 h-[86px]">
+              <div className="card p-4 border-0 min-h-[86px]">
                 <div className="h-3 w-24 rounded-full shimmer opacity-65" />
                 <div className="mt-3 h-5 w-20 rounded-full shimmer opacity-80" />
                 <div className="mt-2 h-2.5 w-24 rounded-full shimmer opacity-55" />
               </div>
-              <div className="card p-3.5 border-0 h-[86px]">
+              <div className="card p-4 border-0 min-h-[86px]">
                 <div className="h-3 w-20 rounded-full shimmer opacity-65" />
                 <div className="mt-3 h-5 w-16 rounded-full shimmer opacity-80" />
                 <div className="mt-2 h-2.5 w-24 rounded-full shimmer opacity-55" />
               </div>
             </div>
-            <div className="card p-3.5 border-0 h-[126px]">
+            <div className="card p-4 border-0 h-[126px]">
               <div className="h-3 w-28 rounded-full shimmer opacity-65" />
               <div className="mt-3 h-2 w-full rounded-pill shimmer opacity-75" />
               <div className="mt-3 h-2 w-4/5 rounded-pill shimmer opacity-65" />
@@ -683,7 +683,7 @@ export default function Dashboard() {
 
         {!heroLoading && attentionItems.length > 0 && (
           <div className="card-spring-in fade-up-2">
-            <div className="card p-3.5 border-0">
+            <div className="card p-4 border-0">
               <div className="flex items-start justify-between gap-2 mb-2.5">
                 <div>
                   <p className="text-[11px] text-ink-3 tracking-wide">Attention inbox</p>
@@ -723,7 +723,7 @@ export default function Dashboard() {
 
         {!heroLoading && !isNewUser && attentionItems.length === 0 && (earned > 0 || spent > 0) && (
           <div className="card-spring-in fade-up-2">
-            <div className="card p-3.5 border-0">
+            <div className="card p-4 border-0">
               <div className="flex items-start justify-between gap-2 mb-2.5">
                 <div>
                   <p className="text-[11px] text-ink-3 tracking-wide">Attention inbox</p>
@@ -792,7 +792,7 @@ export default function Dashboard() {
         {!heroLoading && inflow > 0 && (
           <div className="card-spring-in fade-up-3">
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="card p-3.5 border-0">
+              <div className="card p-4 border-0">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-7 h-7 rounded-lg bg-income-bg flex items-center justify-center">
                     <Wallet size={14} className="text-income-text" />
@@ -808,7 +808,7 @@ export default function Dashboard() {
               </div>
 
               {burnRate && (
-                <div className="card p-3.5 border-0">
+                <div className="card p-4 border-0">
                   <div className="flex items-center gap-2 mb-2">
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${burnRate.ahead ? 'bg-warning-bg' : 'bg-income-bg'}`}>
                       <TrendDown size={14} className={burnRate.ahead ? 'text-warning-text' : 'text-income-text'} />
@@ -839,7 +839,7 @@ export default function Dashboard() {
 
         {!heroLoading && runwayBalance && (
           <div className="card-spring-in fade-up-5">
-            <div className="card p-3.5 border-0">
+            <div className="card p-4 border-0">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[11px] text-ink-3 tracking-wide">Runway balance</p>
                 <span className={`text-[11px] font-semibold px-2 py-1 rounded-pill ${runwayBalance.band === 'high' ? 'bg-warning-bg text-warning-text' : runwayBalance.band === 'watch' ? 'bg-brand-container text-on-brand-container' : 'bg-income-bg text-income-text'}`}>
@@ -892,7 +892,7 @@ export default function Dashboard() {
 
         {!heroLoading && categoryPressureSignal && (
           <div className="card-spring-in fade-up-6">
-            <div className="card p-3.5 border-0">
+            <div className="card p-4 border-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] text-ink-3 tracking-wide">Top spend pressure</p>
@@ -936,7 +936,7 @@ export default function Dashboard() {
 
         {showBillsControlSection && (
           <div className="card-spring-in fade-up-7">
-            <div className="card p-3.5 border-0">
+            <div className="card p-4 border-0">
               <div className="flex items-start justify-between gap-2 mb-2.5">
                 <div>
                   <p className="text-[11px] text-ink-3 tracking-wide">Bills control center</p>
@@ -999,7 +999,7 @@ export default function Dashboard() {
         )}
 
         {/* ── Recent transactions ───────────────────────────────── */}
-        <div className="fade-up fade-up-3">
+        <div className="fade-up fade-up-8">
           {recentLoading ? <DashboardRecentSkeleton /> : (
             <DashboardRecentTransactions
               recent={recent}

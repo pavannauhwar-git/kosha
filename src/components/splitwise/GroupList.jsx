@@ -16,7 +16,7 @@ const GroupList = memo(function GroupList({
   return (
     <div className="flex flex-col gap-3 md:gap-4">
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="card p-3">
+        <div className="card p-4">
           <p className="text-[11px] text-ink-3">Admin in</p>
           <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
             <p className="text-[15px] font-semibold text-ink tabular-nums">{groupStats.adminActive} active</p>
@@ -25,7 +25,7 @@ const GroupList = memo(function GroupList({
             )}
           </div>
         </div>
-        <div className="card p-3">
+        <div className="card p-4">
           <p className="text-[11px] text-ink-3">Member in</p>
           <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
             <p className="text-[15px] font-semibold text-ink tabular-nums">{groupStats.memberActive} active</p>
@@ -36,7 +36,7 @@ const GroupList = memo(function GroupList({
         </div>
       </div>
 
-      <div className="card p-3.5">
+      <div className="card p-4">
         <div className="flex items-center justify-between mb-2">
           <p className="section-label">Open a trip</p>
           <button

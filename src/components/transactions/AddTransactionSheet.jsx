@@ -29,7 +29,7 @@ import FormField from '../ui/FormField'
 
 
 import { fmtDate, todayStr } from '../../lib/utils'
-import { M3_SPRING_SNAPPY } from '../../lib/animations'
+import { M3_EASE_DECELERATE, M3_SPRING_SPATIAL } from '../../lib/animations'
 import { nextRecurringDate, nextRecurringDateAfter, RECURRENCE_OPTIONS } from '../../lib/recurrence'
 import { hapticSuccess, hapticError, hapticSelection } from '../../lib/haptics'
 import { readLocalStorage, writeLocalStorage } from '../../lib/safeStorage'
@@ -147,7 +147,7 @@ function SwipeManagePickerRow({
             type="button"
             onClick={handleEditTap}
             className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
           >
             <PencilSimple size={20} weight="bold" color="var(--c-brand)" />
             <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -159,7 +159,7 @@ function SwipeManagePickerRow({
             type="button"
             onClick={handleDeleteTap}
             className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                     active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                     active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
             style={{ backgroundColor: 'var(--ds-danger)', color: 'var(--ds-on-danger)' }}
           >
             <Trash size={18} weight="bold" color="currentColor" />
@@ -903,7 +903,7 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
                     layoutId="add-txn-type-pill"
                     aria-hidden="true"
                     className={`absolute inset-0 rounded-card ${t.bg}`}
-                    transition={M3_SPRING_SNAPPY}
+                    transition={M3_SPRING_SPATIAL}
                   />
                 )}
                 <span className="relative z-10">{t.label}</span>
@@ -1152,7 +1152,7 @@ function AddTransactionSheetInner({ open, onClose, editTxn, duplicateTxn, initia
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
+                  transition={{ duration: 0.2, ease: M3_EASE_DECELERATE }}
                   style={{ overflow: 'hidden' }}
                 >
                   <div className="px-4 pb-3 pt-1">

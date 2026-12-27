@@ -39,7 +39,7 @@ const MonthHeroCard = memo(function MonthHeroCard({ month, year, data }) {
   const barPct = Math.max(0, Math.min(100, rate ?? 0)) / 100
 
   return (
-    <div className="card-hero p-5 sm:p-6 relative overflow-hidden">
+    <div className="card-hero card-spring-in fade-up-1 p-5 sm:p-6 relative overflow-hidden">
       <div className="flex items-center justify-between mb-3.5">
         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: heroAccentStrong }}>
           {MONTH_NAMES[safeMonth - 1].slice(0, 3)} {year}
