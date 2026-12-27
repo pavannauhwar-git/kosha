@@ -147,7 +147,7 @@ function SwipeManagePickerRow({
             type="button"
             onClick={handleEditTap}
             className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                     bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
           >
             <PencilSimple size={20} weight="bold" color="var(--c-brand)" />
             <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -159,7 +159,7 @@ function SwipeManagePickerRow({
             type="button"
             onClick={handleDeleteTap}
             className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                     active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                     active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
             style={{ backgroundColor: 'var(--ds-danger)', color: 'var(--ds-on-danger)' }}
           >
             <Trash size={18} weight="bold" color="currentColor" />

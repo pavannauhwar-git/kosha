@@ -453,7 +453,7 @@ function TransactionItem({
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDuplicateTap}
               className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                       bg-brand-container active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
             >
               <CopySimple size={18} weight="bold" color="var(--c-brand)" />
               <span className="text-[11px] font-semibold" style={{ color: 'var(--c-brand)' }}>
@@ -466,7 +466,7 @@ function TransactionItem({
               tabIndex={actionsEnabled ? 0 : -1}
               onClick={handleDeleteTap}
               className="w-[70px] flex flex-col items-center justify-center gap-1 px-1
-                       active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                       active:scale-[0.96] active:opacity-80 transition-[transform,opacity] duration-200 ease-[var(--ds-spring-fast)]"
               style={{ backgroundColor: deleteBg, color: deleteFg }}
             >
               <span>

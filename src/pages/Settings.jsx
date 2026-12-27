@@ -468,7 +468,7 @@ export default function Settings() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="absolute bottom-0 right-0 sm:bottom-0 sm:right-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-kosha-surface text-ink-3 shadow-md border border-kosha-border flex items-center justify-center active:scale-90 transition-all duration-200 disabled:opacity-60 hover:text-brand hover:border-brand/30"
+                  className="absolute bottom-0 right-0 sm:bottom-0 sm:right-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-kosha-surface text-ink-3 shadow-md border border-kosha-border flex items-center justify-center active:scale-90 transition-[transform,color,border-color] duration-200 ease-[var(--ds-spring-fast)] disabled:opacity-60 hover:text-brand hover:border-brand/30"
                   aria-label="Change photo"
                 >
                   <Camera size={13} />

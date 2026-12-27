@@ -214,7 +214,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                         strokeLinecap="round"
                         strokeDasharray={`${Math.min(100, pct) * 0.9425} 94.25`}
                         transform="rotate(-90 18 18)"
-                        style={{ transition: 'stroke-dasharray 0.45s cubic-bezier(0.05, 0.7, 0.1, 1)' }}
+                        style={{ transition: 'stroke-dasharray 0.45s var(--md-sys-motion-easing-emphasized-decelerate)' }}
                       />
                     </svg>
                     <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums tracking-tighter text-ink">
@@ -259,7 +259,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       disabled={Boolean(saving)}
                       aria-label={`Set ${cat.label} budget`}
                       className="min-h-[36px] h-9 px-3 rounded-chip bg-brand text-brand-on text-[11px] font-semibold
-                                 disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                                 disabled:opacity-50 active:scale-95 transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)]"
                     >
                       {isSaving ? '…' : 'Set'}
                     </button>
@@ -271,7 +271,7 @@ export default function BudgetSheet({ open, onClose, budgets = [], byCategory = 
                       disabled={Boolean(saving)}
                       aria-label={`Remove ${cat.label} budget`}
                       className="min-h-[36px] min-w-[36px] h-9 px-2.5 rounded-chip bg-expense-bg text-expense-text text-[13px] font-semibold
-                                 disabled:opacity-50 active:scale-95 transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                                 disabled:opacity-50 active:scale-95 transition-[transform,background-color] duration-200 ease-[var(--ds-spring-fast)]"
                     >
                       {isSaving ? '…' : '×'}
                     </button>

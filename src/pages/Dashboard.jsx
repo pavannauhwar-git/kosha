@@ -609,7 +609,7 @@ export default function Dashboard() {
             className="absolute right-0 top-0 text-[11px] text-ink-4 tracking-wide"
             style={{
               opacity: isBackgroundFetching ? 1 : 0,
-              transition: 'opacity 200ms cubic-bezier(0.2, 0, 0, 1)',
+              transition: 'opacity 200ms var(--ds-ease-standard)',
               pointerEvents: 'none',
               userSelect: 'none',
             }}
