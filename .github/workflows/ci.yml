@@ -119,7 +119,7 @@ jobs:
         run: npm run test:e2e
       - name: Upload Playwright screenshots & report
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-visual-artifacts
           path: |
